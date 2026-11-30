@@ -1,0 +1,63 @@
+# Pubblica l'ANTEPRIMA protetta su www.beactive.vip (cartella BeactiveVIP dell'hosting).
+# Usa SOLO i secret di questo repository: non tocca in alcun modo il progetto "tariffe".
+# Secret richiesti (Settings > Secrets and variables > Actions):
+#   FTP_SERVER      es. ftp.beactive.vip (o l'host FTP indicato dal pannello)
+#   FTP_USERNAME    utente FTP dedicato, limitato alla cartella BeactiveVIP
+#   FTP_PASSWORD    password di quell'utente
+#   FTP_SERVER_DIR  cartella remota, es. /  (se l'utente è già chiuso in BeactiveVIP) oppure /BeactiveVIP/
+#   FTP_PROTOCOL    ftps (consigliato) oppure ftp
+name: Deploy anteprima beactive.vip
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build anteprima (noindex, senza sitemap)
+        run: npm run build:preview
+
+      - name: Controllo sicurezza anteprima
+        run: |
+          grep -q 'X-Robots-Tag "noindex, nofollow"' dist/.htaccess
+          grep -q 'X-Robots-Tag' dist/web.config
+          test ! -f dist/sitemap.xml
+          ! grep -L 'name="robots" content="noindex, nofollow"' -r dist --include=*.html | grep .
+
+      - name: Verifica secret
+        id: check
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          if [ -z "$FTP_SERVER" ]; then
+            echo "Secret FTP non configurati: build OK, deploy saltato."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload FTP nella cartella BeactiveVIP
+        if: steps.check.outputs.ready == 'true'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
+          local-dir: ./dist/
+          server-dir: ${{ secrets.FTP_SERVER_DIR || '/' }}
+          # Non cancella mai file sul server che non sono nel sito (es. .htpasswd o file caricati a mano).
+          dangerous-clean-slate: false
