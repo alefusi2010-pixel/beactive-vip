@@ -213,7 +213,7 @@ function header(current) {
   };
   return `<header class="header">
   <div class="wrap header__in">
-    <a class="logo" href="/" aria-label="Beactive, home"><img src="/assets/logo.svg" alt="Beactive" width="148" height="36"></a>
+    <a class="logo" href="/" aria-label="Beactive, home"><img src="/assets/logo.svg" alt="Beactive" width="67" height="56"></a>
     <button class="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
     <nav class="nav" id="nav" aria-label="Menu principale">
       <ul>${nav.map(item).join('')}</ul>
@@ -229,7 +229,7 @@ function header(current) {
 const footer = () => `<footer class="footer">
   <div class="wrap footer__grid">
     <div class="footer__brand">
-      <img src="/assets/logo-white.svg" alt="Beactive" width="148" height="36" loading="lazy">
+      <img src="/assets/logo-white.svg" alt="Beactive" width="86" height="72" loading="lazy">
       <p>Fibra FTTH fino a 1 Giga per casa e azienda.</p>
       <a class="trust" href="${site.trustpilot}" rel="noopener" target="_blank">Leggi le recensioni su Trustpilot</a>
     </div>
@@ -266,7 +266,9 @@ function layout(page, body) {
 <meta property="og:description" content="${esc(page.description)}">
 <meta property="og:url" content="${abs(page.path)}">
 <meta property="og:image" content="${site.url}/assets/og.png">
+<link rel="icon" href="/favicon.ico" sizes="16x16">
 <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
 <link rel="stylesheet" href="/assets/style.css">
 ${schemas.map((s) => `<script type="application/ld+json">${JSON.stringify(s)}</script>`).join('\n')}
 ${gtm ? `<script>window.dataLayer=window.dataLayer||[];dataLayer.push(${JSON.stringify(dl(page))});</script>` : ''}
@@ -424,6 +426,7 @@ if (site.preview) {
 const ht = readFileSync(join(ROOT, 'public', site.preview ? 'htaccess.preview' : 'htaccess.production'), 'utf8');
 writeFileSync(join(OUT, '.htaccess'), ht + '\n' + legacyRules());
 cpSync(join(ROOT, 'public', site.preview ? 'web.preview.config' : 'web.production.config'), join(OUT, 'web.config'));
+cpSync(join(ROOT, 'public/favicon.ico'), join(OUT, 'favicon.ico'));
 
 function legacyRules() {
   const lines = ['# --- Redirect 301 generati da src/data/legacy.mjs ---', '<IfModule mod_rewrite.c>', 'RewriteEngine On'];
