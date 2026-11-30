@@ -26,6 +26,20 @@ Il collegamento DNS **non è ancora stato fatto**: va creato nel pannello di chi
 
 Non toccare i record DNS di beactive.it né quelli di "tariffe".
 
+## VPS Windows/IIS (la VPS OVH attuale, 51.38.185.23)
+
+La VPS di "tariffe" è un **Windows Server con IIS 10**, senza SSH: i passi 2-5 Linux qui sotto non valgono. Si fa così, da **Desktop remoto** sulla VPS, in **PowerShell come amministratore**.
+
+1. **Setup (una volta).** Copia `deploy/setup-iis.ps1` sulla VPS e lancialo passando la chiave **pubblica** di deploy:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File setup-iis.ps1 -DeployPublicKey "ssh-ed25519 AAAA... deploy beactive-vip"
+   ```
+   Lo script si ferma senza cambiare nulla se beactive.vip è già usato da un altro sito IIS. Poi crea il sito IIS `BeactiveVIP` (cartella `C:\inetpub\BeactiveVIP`, application pool proprio), gli utenti Windows `beactivevip` (solo deploy via chiave SSH, non amministratore) e `anteprima` (ti chiede la password del sito), attiva Basic Auth togliendo l'accesso anonimo, e installa OpenSSH Server aprendo la porta 22. Il sito di "tariffe" non viene toccato.
+2. **Firewall OVH.** Se nel pannello OVH c'è un firewall di rete attivo sull'IP, aggiungi una regola TCP 22 in ingresso (meglio se limitata agli IP di GitHub Actions).
+3. **HTTPS gratuito con win-acme.** Scarica win-acme (wacs.exe, versione x64 trimmed) da https://www.win-acme.com, lancialo come amministratore, scegli *N: Create certificate (default settings)*, poi il sito **BeactiveVIP** e entrambi i nomi beactive.vip e www.beactive.vip. win-acme aggiunge il binding https con SNI solo a quel sito e crea il rinnovo automatico.
+4. **GitHub.** Secret `VPS_HOST` = `51.38.185.23`, `VPS_USER` = `beactivevip`, `VPS_SSH_KEY` = chiave **privata** di deploy; in *Variables* (stessa pagina, scheda Variables) crea `VPS_TARGET` = `iis`. Poi *Actions → Deploy anteprima beactive.vip → Run workflow*.
+5. **Verifica** come al punto 6: `curl -I https://www.beactive.vip` deve dare **401** e `X-Robots-Tag: noindex, nofollow` (header impostato dal `web.config` dell'anteprima).
+
 ## 2. Prepara la VPS (una volta sola)
 
 Collegati in SSH alla VPS e copia lo script `deploy/setup-vps.sh` del repository, poi lancialo:
