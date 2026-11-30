@@ -28,7 +28,7 @@ Richiede Node 18 o superiore.
 | `src/data/offers.mjs` | offerte FiberEvolution (prezzi da verificare prima del go-live) |
 | `src/data/legacy.mjs` | URL non di contenuto: da mantenere sul server (area clienti, ASP, PDF) o da redirigere in 301 |
 | `src/data/comuni.txt` | (facoltativo) altri slug di comuni da generare, uno per riga |
-| `src/assets/` | CSS, JS, logo segnaposto |
+| `src/assets/` | CSS, JS, logo ufficiale (`logo.svg` per fondi chiari, `logo-white.svg` per fondi scuri), favicon |
 | `public/` | `.htaccess` e `web.config` per anteprima e produzione |
 | `docs/DEPLOY-VPS-OVH.md` | istruzioni passo passo: DNS, VPS OVH, SSL, password, deploy da GitHub |
 | `deploy/` | script di preparazione VPS e vhost nginx/Apache per beactive.vip |
@@ -43,7 +43,7 @@ Richiede Node 18 o superiore.
 ## Cosa manca (prossimi passi)
 
 - Migrare i testi reali: articoli del magazine, pagine comuni, pagine legali, configurazione router. Ora contengono un segnaposto e un titolo ricavato dall'URL.
-- Colori e logo ufficiali (in `style.css` i colori sono token segnaposto).
+- Palette completa del brand (il logo è già quello ufficiale e `--brand` usa il suo arancio #F15A29; gli altri colori sono ancora provvisori).
 - Collegare il modulo "Verifica copertura" al servizio esistente.
 - Contatti ufficiali (telefono, email) in `src/data/site.mjs`.
 - Generare tutti i comuni della sitemap attuale (oggi solo quelli presenti nella Top 200), aggiungendoli a `src/data/comuni.txt`.

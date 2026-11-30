@@ -1,8 +1,8 @@
 /* Beactive - foglio di stile del prototipo.
-   I colori sono segnaposto: sostituisci i token qui sotto con quelli del brand. */
+   --brand è l'arancio del logo ufficiale (#F15A29); gli altri colori sono ancora provvisori. */
 :root {
-  --brand: #ff5a1f;
-  --brand-dark: #e2440d;
+  --brand: #f15a29; /* arancio del logo ufficiale */
+  --brand-dark: #d4461a;
   --ink: #0b1f3a;
   --ink-2: #3d4f68;
   --muted: #6b7a90;
@@ -197,3 +197,4 @@ p { margin: 0 0 1em; }
 .footer__legal { margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); font-size: .82rem; color: #8ea0b9; }
 @media (max-width: 960px) { .footer__grid { grid-template-columns: 1fr 1fr; } .footer__brand { grid-column: 1 / -1; } }
 @media (max-width: 520px) { .footer__grid { grid-template-columns: 1fr; } }
+.footer__brand img { margin-bottom: 12px; }
