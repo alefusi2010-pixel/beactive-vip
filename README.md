@@ -1,11 +1,11 @@
 # Nuovo sito Beactive
 
-Prototipo del nuovo www.beactive.it. Sito statico generato con un piccolo script Node (nessuna dipendenza), pubblicabile via FTP su qualsiasi hosting Linux o Windows.
+Prototipo del nuovo www.beactive.it. Sito statico generato con un piccolo script Node (nessuna dipendenza), pubblicabile con rsync/SSH (o FTP) su qualsiasi server.
 
-- **Anteprima riservata**: www.beactive.vip, cartella `BeactiveVIP` su Hosting Solutions. Protetta da password, `noindex` ovunque, niente sitemap, niente GTM.
+- **Anteprima riservata**: www.beactive.vip, cartella `/var/www/BeactiveVIP` sulla VPS OVH. Protetta da password, `noindex` ovunque, niente sitemap, niente GTM.
 - **Produzione**: www.beactive.it, a rifacimento completato.
 
-Progetto separato dal repository `tariffe-it`: cartella, utente FTP e secret sono diversi.
+Progetto separato dal repository `tariffe-it`: cartella, vhost, utente SSH e secret sono diversi.
 
 ## Comandi
 
@@ -29,7 +29,8 @@ Richiede Node 18 o superiore.
 | `src/data/comuni.txt` | (facoltativo) altri slug di comuni da generare, uno per riga |
 | `src/assets/` | CSS, JS, logo segnaposto |
 | `public/` | `.htaccess` e `web.config` per anteprima e produzione |
-| `docs/HOSTING-BEACTIVEVIP.md` | istruzioni passo passo per l'hosting |
+| `docs/DEPLOY-VPS-OVH.md` | istruzioni passo passo: DNS, VPS OVH, SSL, password, deploy da GitHub |
+| `deploy/` | script di preparazione VPS e vhost nginx/Apache per beactive.vip |
 | `docs/top200-copertura.tsv` | rigenerato a ogni build: stato di ciascuna delle top 200 nel nuovo sito |
 
 ## SEO: regole da non rompere

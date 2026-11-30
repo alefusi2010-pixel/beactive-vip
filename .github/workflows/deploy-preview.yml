@@ -1,11 +1,11 @@
-# Pubblica l'ANTEPRIMA protetta su www.beactive.vip (cartella BeactiveVIP dell'hosting).
-# Usa SOLO i secret di questo repository: non tocca in alcun modo il progetto "tariffe".
+# Pubblica l'ANTEPRIMA protetta su www.beactive.vip, nella cartella /var/www/BeactiveVIP della VPS OVH.
+# Usa un utente SSH dedicato (beactivevip) che può scrivere solo lì: non tocca il progetto "tariffe".
 # Secret richiesti (Settings > Secrets and variables > Actions):
-#   FTP_SERVER      es. ftp.beactive.vip (o l'host FTP indicato dal pannello)
-#   FTP_USERNAME    utente FTP dedicato, limitato alla cartella BeactiveVIP
-#   FTP_PASSWORD    password di quell'utente
-#   FTP_SERVER_DIR  cartella remota, es. /  (se l'utente è già chiuso in BeactiveVIP) oppure /BeactiveVIP/
-#   FTP_PROTOCOL    ftps (consigliato) oppure ftp
+#   VPS_HOST       IP o hostname della VPS OVH (es. vps-xxxx.vps.ovh.net)
+#   VPS_USER       beactivevip
+#   VPS_SSH_KEY    chiave PRIVATA di deploy (la pubblica va in /home/beactivevip/.ssh/authorized_keys)
+#   VPS_PORT       (facoltativo) porta SSH, default 22
+#   VPS_PATH       (facoltativo) default /var/www/BeactiveVIP/
 name: Deploy anteprima beactive.vip
 
 on:
@@ -33,31 +33,32 @@ jobs:
       - name: Controllo sicurezza anteprima
         run: |
           grep -q 'X-Robots-Tag "noindex, nofollow"' dist/.htaccess
-          grep -q 'X-Robots-Tag' dist/web.config
           test ! -f dist/sitemap.xml
           ! grep -L 'name="robots" content="noindex, nofollow"' -r dist --include=*.html | grep .
+          ! grep -q 'Disallow: /$' dist/robots.txt
 
       - name: Verifica secret
         id: check
         env:
-          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
         run: |
-          if [ -z "$FTP_SERVER" ]; then
-            echo "Secret FTP non configurati: build OK, deploy saltato."
+          if [ -z "$VPS_HOST" ]; then
+            echo "Secret VPS non configurati: build OK, deploy saltato."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload FTP nella cartella BeactiveVIP
+      - name: Upload via rsync/SSH in /var/www/BeactiveVIP
         if: steps.check.outputs.ready == 'true'
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          protocol: ${{ secrets.FTP_PROTOCOL || 'ftps' }}
-          local-dir: ./dist/
-          server-dir: ${{ secrets.FTP_SERVER_DIR || '/' }}
-          # Non cancella mai file sul server che non sono nel sito (es. .htpasswd o file caricati a mano).
-          dangerous-clean-slate: false
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+          DEST: ${{ secrets.VPS_PATH || '/var/www/BeactiveVIP/' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          rsync -rlz --delete --chmod=D755,F644 -e "ssh -i ~/.ssh/deploy_key -p $PORT" dist/ "$USER@$HOST:$DEST"
