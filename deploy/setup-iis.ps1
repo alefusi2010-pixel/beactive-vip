@@ -47,7 +47,7 @@ if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction Silentl
 function New-RandomPassword { -join ((48..57) + (65..90) + (97..122) + (33, 35, 37, 43, 45) | Get-Random -Count 24 | ForEach-Object { [char]$_ }) }
 if (-not (Get-LocalUser -Name $DeployUser -ErrorAction SilentlyContinue)) {
   New-LocalUser -Name $DeployUser -Password (ConvertTo-SecureString (New-RandomPassword) -AsPlainText -Force) `
-    -PasswordNeverExpires -UserMayNotChangePassword -Description 'Deploy anteprima beactive.vip (solo SSH a chiave)' | Out-Null
+    -PasswordNeverExpires -UserMayNotChangePassword -Description 'Deploy anteprima beactive.vip' | Out-Null
   Add-LocalGroupMember -Group 'Users' -Member $DeployUser -ErrorAction SilentlyContinue
 }
 if (-not (Get-LocalUser -Name $AuthUser -ErrorAction SilentlyContinue)) {
@@ -87,6 +87,20 @@ Set-Content -Encoding ascii -Path "$sshDir\authorized_keys" -Value $DeployPublic
 icacls "C:\Users\$DeployUser" /grant "${DeployUser}:(OI)(CI)F" | Out-Null
 icacls $sshDir /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:F" | Out-Null
 icacls "$sshDir\authorized_keys" /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:F" | Out-Null
+
+# 4b. SSH: il gruppo 'OpenSSH Users' è ammesso da AllowGroups; la chiave è indicata in modo esplicito
+#     perché beactivevip non ha mai fatto login (niente profilo); niente accesso SSH con password.
+Add-LocalGroupMember -Group 'OpenSSH Users' -Member $DeployUser -ErrorAction SilentlyContinue
+$cfg = 'C:\ProgramData\ssh\sshd_config'
+$c = Get-Content $cfg
+if (-not ($c -match "^Match User $DeployUser")) {
+  ($c -replace '^#?PasswordAuthentication yes', 'PasswordAuthentication no') | Set-Content $cfg
+  Add-Content $cfg "`r`nMatch User $DeployUser`r`n       AuthorizedKeysFile C:/Users/$DeployUser/.ssh/authorized_keys"
+  Restart-Service sshd
+}
+if (-not (Get-NetFirewallRule -DisplayName 'SSH deploy beactivevip' -ErrorAction SilentlyContinue)) {
+  netsh advfirewall firewall add rule name="SSH deploy beactivevip" dir=in action=allow protocol=TCP localport=22 profile=any | Out-Null
+}
 
 # 5. Sito IIS dedicato, con il suo application pool
 if (-not (Test-Path "IIS:\AppPools\$SiteName")) { New-WebAppPool -Name $SiteName | Out-Null }
