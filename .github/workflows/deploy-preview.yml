@@ -33,6 +33,7 @@ jobs:
       - name: Controllo sicurezza anteprima
         run: |
           grep -q 'X-Robots-Tag "noindex, nofollow"' dist/.htaccess
+          grep -q 'name="X-Robots-Tag" value="noindex, nofollow"' dist/web.config
           test ! -f dist/sitemap.xml
           ! grep -L 'name="robots" content="noindex, nofollow"' -r dist --include=*.html | grep .
           ! grep -q 'Disallow: /$' dist/robots.txt
@@ -49,8 +50,8 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Upload via rsync/SSH in /var/www/BeactiveVIP
-        if: steps.check.outputs.ready == 'true'
+      - name: Upload via rsync/SSH in /var/www/BeactiveVIP (VPS Linux)
+        if: steps.check.outputs.ready == 'true' && vars.VPS_TARGET != 'iis'
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           HOST: ${{ secrets.VPS_HOST }}
@@ -62,3 +63,20 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           rsync -rlz --delete --chmod=D755,F644 -e "ssh -i ~/.ssh/deploy_key -p $PORT" dist/ "$USER@$HOST:$DEST"
+
+      # VPS Windows/IIS (variabile di repository VPS_TARGET=iis): pacchetto tar via scp,
+      # poi C:\BeactiveVIP-deploy\publish.ps1 (creato da deploy/setup-iis.ps1) lo copia in C:\inetpub\BeactiveVIP.
+      - name: Upload via SSH su VPS Windows/IIS (C:\inetpub\BeactiveVIP)
+        if: steps.check.outputs.ready == 'true' && vars.VPS_TARGET == 'iis'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar -czf site.tgz -C dist .
+          scp -i ~/.ssh/deploy_key -P "$PORT" site.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/site.tgz"
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "$USER@$HOST" powershell -NoProfile -ExecutionPolicy Bypass -File C:\\BeactiveVIP-deploy\\publish.ps1
