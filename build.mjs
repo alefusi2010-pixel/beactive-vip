@@ -213,7 +213,7 @@ function header(current) {
   };
   return `<header class="header">
   <div class="wrap header__in">
-    <a class="logo" href="/" aria-label="Beactive, home"><img src="/assets/logo.svg" alt="Beactive" width="67" height="56"></a>
+    <a class="logo" href="/" aria-label="Beactive, home"><img src="/assets/logo.svg" alt="Beactive" width="82" height="68"></a>
     <button class="burger" aria-label="Apri il menu" aria-expanded="false" aria-controls="nav"><span></span><span></span><span></span></button>
     <nav class="nav" id="nav" aria-label="Menu principale">
       <ul>${nav.map(item).join('')}</ul>
@@ -229,7 +229,7 @@ function header(current) {
 const footer = () => `<footer class="footer">
   <div class="wrap footer__grid">
     <div class="footer__brand">
-      <img src="/assets/logo-white.svg" alt="Beactive" width="86" height="72" loading="lazy">
+      <img src="/assets/logo-white.svg" alt="Beactive" width="110" height="92" loading="lazy">
       <p>Fibra FTTH fino a 1 Giga per casa e azienda.</p>
       <a class="trust" href="${site.trustpilot}" rel="noopener" target="_blank">Leggi le recensioni su Trustpilot</a>
     </div>
