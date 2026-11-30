@@ -47,7 +47,7 @@ if (-not (Get-NetFirewallRule -Name 'OpenSSH-Server-In-TCP' -ErrorAction Silentl
 function New-RandomPassword { -join ((48..57) + (65..90) + (97..122) + (33, 35, 37, 43, 45) | Get-Random -Count 24 | ForEach-Object { [char]$_ }) }
 if (-not (Get-LocalUser -Name $DeployUser -ErrorAction SilentlyContinue)) {
   New-LocalUser -Name $DeployUser -Password (ConvertTo-SecureString (New-RandomPassword) -AsPlainText -Force) `
-    -PasswordNeverExpires -UserMayNotChangePassword -Description 'Deploy anteprima beactive.vip (solo SSH a chiave)' | Out-Null
+    -PasswordNeverExpires -UserMayNotChangePassword -Description 'Deploy anteprima beactive.vip' | Out-Null
   Add-LocalGroupMember -Group 'Users' -Member $DeployUser -ErrorAction SilentlyContinue
 }
 if (-not (Get-LocalUser -Name $AuthUser -ErrorAction SilentlyContinue)) {
