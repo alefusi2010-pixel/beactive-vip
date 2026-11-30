@@ -50,6 +50,15 @@ export const pages = [
     blocks: [{ type: 'offers' }, { type: 'faq', items: faqHome.slice(0, 4) }, { type: 'coverage' }],
   },
   {
+    path: '/offerte-fibra-casa/',
+    template: 'page',
+    title: 'Offerte fibra casa: FTTH fino a 1 Giga | Beactive',
+    description: 'Offerte fibra casa Beactive: FTTH fino a 1 Giga da 13,90 euro, modem incluso, attivazione gratuita e nessuna penale.',
+    h1: 'Offerte fibra casa',
+    intro: 'Fibra FTTH fino a 1 Giga per la tua casa, senza vincoli.',
+    blocks: [{ type: 'offers' }, { type: 'coverage' }],
+  },
+  {
     path: '/offerte-fibra/offerte-fibra-business/',
     template: 'page',
     title: 'Offerte fibra business per aziende e professionisti | Beactive',
@@ -274,6 +283,8 @@ export const pages = [
     ['Fritzbox7590', 'FRITZ!Box 7590'],
     ['Fritzbox5530', 'FRITZ!Box 5530'],
     ['Fritzbox6890', 'FRITZ!Box 6890'],
+    ['Fritzbox4040', 'FRITZ!Box 4040'],
+    ['Fritzbox7430', 'FRITZ!Box 7430'],
   ].map(([slug, name]) => ({
     path: `/configurazione-router/router-fibra/${slug}/`,
     template: 'page',
@@ -294,7 +305,7 @@ export const pages = [
   },
 ];
 
-// Magazine. Gli articoli vengono generati automaticamente da top200.tsv (ogni /news/<categoria>/<slug>/)
+// Magazine. Gli articoli vengono generati automaticamente da seo/mappa-redirect.csv (ogni /news/<categoria>/<slug>/)
 // più quelli elencati qui sotto (dalla sitemap attuale). Gli slug con maiuscole sono quelli reali: non modificarli.
 export const newsCategories = {
   web: 'Web',

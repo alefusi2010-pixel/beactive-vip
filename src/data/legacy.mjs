@@ -11,4 +11,12 @@ export const legacy = [
   { path: '/normecontratti/Fiberevolution_cdc_mutuionline.pdf', action: 'keep', note: 'PDF contrattuale: copiare il file nella stessa cartella' },
   { path: '/beactive-news-copertura-firechat.asp', action: 'redirect', to: '/verifica-copertura/verifica-copertura-fibra/', note: 'vecchia news copertura' },
   { path: '/beactive-news-adsl.asp', action: 'redirect', to: '/offerte-adsl/', note: 'vecchia news ADSL' },
+  { path: '/sso_iscriviti_new.asp', action: 'keep', note: 'registrazione SSO (applicazione attuale)' },
+  { path: '/Shop_Plus.aspx', action: 'keep', note: 'flusso di acquisto (applicazione attuale). Va lasciato noindex fino al go-live' },
+  { path: '/normecontratti/Fiberevolution_condizioni_di_contratto.pdf', action: 'keep', note: 'PDF contrattuale: copiare il file nella stessa cartella' },
+  { path: '/rassegnastampa/2014-2015/www.aranzulla.it-aprile2015.pdf', action: 'keep', note: 'PDF rassegna stampa: copiare il file nella stessa cartella' },
+  { path: '/beactive-news-internet-browser.asp', action: 'redirect', to: '/news/', note: 'vecchia news (destinazione da confermare)' },
+  { path: '/company', action: 'redirect', to: '/company/', note: 'variante senza slash' },
+  { path: '/accesso-bp', action: 'redirect', to: '/accesso-bp/', note: 'variante senza slash' },
+  { path: '/news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display', action: 'redirect', to: '/news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display/', note: 'variante senza slash' },
 ];

@@ -41,17 +41,29 @@ export function articleTitle(slug) {
 }
 
 // ---------- raccolta pagine ----------
-const top200 = readFileSync(join(ROOT, 'src/data/top200.tsv'), 'utf8')
-  .split('\n')
-  .filter((l) => l && !l.startsWith('#'))
-  .map((l) => {
-    const [rank, path, clicks, impressions] = l.split('\t');
-    return { rank: +rank, path, clicks: +clicks, impressions: +impressions };
-  });
+// Elenco master degli URL da preservare: seo/mappa-redirect.csv (export del foglio "Mappa redirect",
+// Search Console 16 mesi + landing GA4). La build fallisce se uno di questi URL non è coperto.
+function parseCsv(text) {
+  const rows = []; let row = []; let f = ''; let q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === ',') { row.push(f); f = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += c;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  const [head, ...data] = rows.filter((r) => r.some((x) => x.trim()));
+  return data.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+}
+const mappa = parseCsv(readFileSync(join(ROOT, 'seo/mappa-redirect.csv'), 'utf8')).map((r) => ({
+  rank: r['#'], path: r['Path'], priority: r['Priorità'], action: r['Azione proposta'],
+}));
 
 const all = new Map(pages.map((p) => [p.path, p]));
 
-const articlePaths = [...new Set([...top200.map((r) => r.path), ...extraArticles])].filter((p) => /^\/news\/[^/]+\/[^/]+\/$/.test(p));
+const articlePaths = [...new Set([...mappa.map((r) => r.path), ...extraArticles].map((p) => (/^\/news\/[^/]+\/[^/]+$/.test(p) ? p + '/' : p)))].filter((p) => /^\/news\/[^/]+\/[^/]+\/$/.test(p));
 const articles = articlePaths.map((path) => {
   const [, , cat, slug] = path.split('/');
   return { path, cat, slug, title: articleTitle(slug) };
@@ -89,7 +101,7 @@ all.set('/news/', {
   h1: 'Digital magazine',
 });
 
-const comuni = [...new Set(top200.map((r) => r.path).filter((p) => /^\/copertura-fibra-comuni\/[^/]+\.html$/.test(p)))].map((path) => {
+const comuni = [...new Set(mappa.map((r) => r.path).filter((p) => /^\/copertura-fibra-comuni\/[^/]+\.html$/.test(p)))].map((path) => {
   const slug = path.split('/').pop().replace(/\.html$/, '');
   return { path, slug, name: comuneName(slug) };
 });
@@ -423,22 +435,18 @@ function legacyRules() {
   return lines.join('\n') + '\n';
 }
 
-// ---------- controllo Top 200 ----------
-const missing = [];
-for (const r of top200) {
-  if (all.has(r.path)) continue;
+// ---------- controllo URL da preservare ----------
+const status = (r) => {
+  if (all.has(r.path)) return 'PAGINA (stesso URL)';
   const l = legacy.find((x) => x.path === r.path);
-  if (l) continue;
-  missing.push(r);
-}
-const report = top200.map((r) => {
-  if (all.has(r.path)) return `${r.rank}\t${r.path}\tPAGINA (stesso URL)`;
-  const l = legacy.find((x) => x.path === r.path);
-  return `${r.rank}\t${r.path}\t${l ? (l.action === 'redirect' ? '301 -> ' + l.to : 'LEGACY: ' + l.note) : 'MANCANTE'}`;
-});
-writeFileSync(join(ROOT, 'docs/top200-copertura.tsv'), '#\tpath\tstato nel nuovo sito\n' + report.join('\n') + '\n');
+  if (!l) return null;
+  return l.action === 'redirect' ? '301 -> ' + l.to : 'MANTENERE SUL SERVER: ' + l.note;
+};
+const missing = mappa.filter((r) => !status(r));
+writeFileSync(join(ROOT, 'docs/copertura-url.tsv'), '#\tpath\tpriorità\tazione nel foglio\tstato nel nuovo sito\n' +
+  mappa.map((r) => [r.rank, r.path, r.priority, r.action, status(r) || 'MANCANTE'].join('\t')).join('\n') + '\n');
 
 console.log(`Build ${site.preview ? 'ANTEPRIMA (noindex)' : 'PRODUZIONE'} -> ${site.url}`);
 console.log(`Pagine generate: ${all.size} (articoli ${articles.length}, comuni ${comuni.length})`);
-console.log(`Top 200: ${top200.length - missing.length}/200 coperte` + (missing.length ? `, MANCANTI: ${missing.map((m) => m.path).join(', ')}` : ''));
+console.log(`URL da preservare: ${mappa.length - missing.length}/${mappa.length} coperti` + (missing.length ? `, MANCANTI: ${missing.map((m) => m.path).join(', ')}` : ''));
 if (missing.length) process.exitCode = 1;

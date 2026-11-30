@@ -22,7 +22,8 @@ Richiede Node 18 o superiore.
 | Percorso | Contenuto |
 |---|---|
 | `build.mjs` | generatore: template, SEO (canonical, meta, schema.org), sitemap, robots, controllo Top 200 |
-| `src/data/top200.tsv` | le 200 pagine organiche principali da Search Console. Articoli `/news/...` e pagine `/copertura-fibra-comuni/*.html` vengono generati automaticamente da qui |
+| `seo/mappa-redirect.csv` | elenco master dei 289 URL da preservare (export del foglio "Mappa redirect", Search Console 16 mesi + GA4). Articoli `/news/...` e pagine `/copertura-fibra-comuni/*.html` vengono generati automaticamente da qui |
+| `seo/top200-pagine.csv` | export della scheda "Top 200 pagine" (clic, impressioni, keyword, sessioni GA4, priorità) |
 | `src/data/pages.mjs` | pagine istituzionali e commerciali, con lo stesso URL del sito attuale |
 | `src/data/offers.mjs` | offerte FiberEvolution (prezzi da verificare prima del go-live) |
 | `src/data/legacy.mjs` | URL non di contenuto: da mantenere sul server (area clienti, ASP, PDF) o da redirigere in 301 |
@@ -31,12 +32,12 @@ Richiede Node 18 o superiore.
 | `public/` | `.htaccess` e `web.config` per anteprima e produzione |
 | `docs/DEPLOY-VPS-OVH.md` | istruzioni passo passo: DNS, VPS OVH, SSL, password, deploy da GitHub |
 | `deploy/` | script di preparazione VPS e vhost nginx/Apache per beactive.vip |
-| `docs/top200-copertura.tsv` | rigenerato a ogni build: stato di ciascuna delle top 200 nel nuovo sito |
+| `docs/copertura-url.tsv` | rigenerato a ogni build: stato di ciascuno dei 289 URL nel nuovo sito |
 
 ## SEO: regole da non rompere
 
 1. Il `path` di una pagina deve essere **identico** all'URL attuale: stesso slash finale, stesse maiuscole, stessa estensione `.html`.
-2. La build fallisce se una delle top 200 non è né una pagina né una voce di `legacy.mjs`.
+2. La build fallisce se uno degli URL di `seo/mappa-redirect.csv` non è né una pagina né una voce di `legacy.mjs`.
 3. Il canonical punta sempre a www.beactive.it, anche nell'anteprima.
 
 ## Cosa manca (prossimi passi)

@@ -135,6 +135,6 @@ Nel nuovo sito questo è già incluso: in produzione tutte le pagine, comuni com
 
 Quando il rifacimento è completo e approvato:
 1. `npm run build` (versione produzione: indicizzabile, con sitemap e GTM).
-2. Gli URL delle top 200 sono identici a quelli attuali, quindi per quelle pagine non servono redirect. I pochi vecchi `.asp` sono già rediretti in 301 (vedi `src/data/legacy.mjs` e `docs/top200-copertura.tsv`).
+2. I 289 URL della mappa (`seo/mappa-redirect.csv`) restano identici o hanno già il loro 301: vedi `src/data/legacy.mjs` e `docs/copertura-url.tsv`. Le 3 destinazioni "301 da definire" del foglio sono provvisorie e vanno confermate.
 3. L'area clienti e gli script ASP segnati `keep` in `src/data/legacy.mjs` (login, SDD, PDF contrattuali) devono continuare a funzionare: vanno lasciati sul server attuale o inoltrati lì.
 4. Dopo il go-live invia `https://www.beactive.it/sitemap.xml` in Search Console e controlla gli errori di copertura per 4-6 settimane.
