@@ -46,7 +46,7 @@
 45.0	/verifica-copertura/copertura-open-fiber/	A - critica	Mantenere URL	PAGINA (stesso URL)
 46.0	/news/device/Mesh-Wi-Fi-cose-e-quando-conviene-usarlo/	B - alta	Mantenere URL	PAGINA (stesso URL)
 47.0	/news/curiosity/Fibra-ottica-e-interferenze-elettromagnetiche-cosa-succede/	B - alta	Mantenere URL	PAGINA (stesso URL)
-48.0	/beactive-news-copertura-firechat.asp	A - critica	301 da definire	301 -> /verifica-copertura/verifica-copertura-fibra/
+48.0	/beactive-news-copertura-firechat.asp	A - critica	301	301 -> /verifica-copertura/verifica-copertura-fibra/
 49.0	/configurazione-router/router-fibra/Fritzbox5530/	A - critica	Mantenere URL	PAGINA (stesso URL)
 50.0	/news/web/Come-configurare-un-server-multimediale-domestico/	B - alta	Mantenere URL	PAGINA (stesso URL)
 51.0	/news/app/Come-annullare-il-rinnovo-automatico-delle-tue-applicazioni/	B - alta	Mantenere URL	PAGINA (stesso URL)
@@ -75,7 +75,7 @@
 74.0	/news/web/Manutenzione-della-fibra-ottica-problemi-comuni-e-soluzioni/	B - alta	Mantenere URL	PAGINA (stesso URL)
 75.0	/news/web/Come-passare-a-Beactive-senza-cambiare-numero-fisso/	B - alta	Mantenere URL	PAGINA (stesso URL)
 76.0	/news/device/Con-i-Ray-Ban-Meta-ora-la-traduzione-e-anche-in-italiano/	B - alta	Mantenere URL	PAGINA (stesso URL)
-77.0	/beactive-news-internet-browser.asp	B - alta	301 da definire	301 -> /news/
+77.0	/beactive-news-internet-browser.asp	B - alta	301	301 -> /news/
 78.0	/news/entertainment/Fibra-ottica-e-trasmissione-televisiva-IPTV-e-streaming/	B - alta	Mantenere URL	PAGINA (stesso URL)
 79.0	/configurazione-router/router-fibra/Fritzbox7590/	B - alta	Mantenere URL	PAGINA (stesso URL)
 80.0	/news/app/Impara-una-lingua-straniera-con-Chat-GPT/	B - alta	Mantenere URL	PAGINA (stesso URL)
@@ -172,7 +172,7 @@
 171.0	/news/curiosity/Fibra-ottica-e-connessioni-domestiche-FTTH,-FTTC-e-FTTB/	C - media	Mantenere URL	PAGINA (stesso URL)
 172.0	/news/web/Diritto-alloblio-come-scomparire-da-internet/	C - media	Mantenere URL	PAGINA (stesso URL)
 173.0	/news/app/I-dialetti-italiani-li-traduce-lAI-di-Google-Translate/	C - media	Mantenere URL	PAGINA (stesso URL)
-174.0	/beactive-news-adsl.asp	C - media	301 da definire	301 -> /offerte-adsl/
+174.0	/beactive-news-adsl.asp	C - media	301	301 -> /offerte-adsl/
 175.0	/news/curiosity/Perche-la-connessione-rallenta-la-sera/	C - media	Mantenere URL	PAGINA (stesso URL)
 176.0	/news/entertainment/Smart-TV-e-fibra-come-ottenere-la-massima-qualita-video/	C - media	Mantenere URL	PAGINA (stesso URL)
 177.0	/news/curiosity/Come-creare-un-sistema-di-irrigazione-smart-con-Internet/	C - media	Mantenere URL	PAGINA (stesso URL)
@@ -201,7 +201,7 @@
 200.0	/news/tutorial/A-tu-per-tu-con-i-led-del-router-FritzBox-7590/	C - media	Mantenere URL	PAGINA (stesso URL)
 GA4-1	/Shop_Plus.aspx	A - critica	Mantenere funzionante	MANTENERE SUL SERVER: flusso di acquisto (applicazione attuale). Va lasciato noindex fino al go-live
 GA4-2	/accesso-bp	B - alta	Mantenere URL	301 -> /accesso-bp/
-GA4-3	/company	B - alta	301.0	301 -> /company/
+GA4-3	/company	B - alta	301	301 -> /company/
 GA4-4	/news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display	C - media	Mantenere URL	301 -> /news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display/
 30gg-31	/news/device/-IP-pubblico-e-CGNAT-facciamo-chiarezza/	Da valutare	Mantenere URL	PAGINA (stesso URL)
 30gg-37	/news/tutorial/Stampante-Wi-Fi-che-non-si-collega-Risolvi-con-noi/	Da valutare	Mantenere URL	PAGINA (stesso URL)
