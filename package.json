@@ -1,0 +1,12 @@
+{
+  "name": "beactive-vip",
+  "private": true,
+  "type": "module",
+  "description": "Nuovo sito Beactive: generatore statico. Anteprima su www.beactive.vip, produzione su www.beactive.it",
+  "engines": { "node": ">=18" },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:preview": "PREVIEW=1 node build.mjs",
+    "serve": "node serve.mjs"
+  }
+}

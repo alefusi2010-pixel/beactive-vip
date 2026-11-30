@@ -1,0 +1,20 @@
+# Nuovo sito Beactive - ANTEPRIMA RISERVATA (www.beactive.vip) - server Apache
+# 1) Nessuna pagina deve finire su Google: header noindex su TUTTO il dominio.
+# 2) Accesso solo con password (HTTP Basic Auth, configurata nel vhost).
+Options -Indexes
+DirectoryIndex index.html
+ErrorDocument 404 /404.html
+AddDefaultCharset UTF-8
+
+<IfModule mod_headers.c>
+Header always set X-Robots-Tag "noindex, nofollow"
+</IfModule>
+
+# La password è nel vhost del server (deploy/apache-beactive.vip.conf o nginx), non qui:
+# così un deploy non può mai toglierla per errore.
+
+<IfModule mod_rewrite.c>
+RewriteEngine On
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>

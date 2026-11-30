@@ -1,0 +1,64 @@
+# Pubblica l'ANTEPRIMA protetta su www.beactive.vip, nella cartella /var/www/BeactiveVIP della VPS OVH.
+# Usa un utente SSH dedicato (beactivevip) che può scrivere solo lì: non tocca il progetto "tariffe".
+# Secret richiesti (Settings > Secrets and variables > Actions):
+#   VPS_HOST       IP o hostname della VPS OVH (es. vps-xxxx.vps.ovh.net)
+#   VPS_USER       beactivevip
+#   VPS_SSH_KEY    chiave PRIVATA di deploy (la pubblica va in /home/beactivevip/.ssh/authorized_keys)
+#   VPS_PORT       (facoltativo) porta SSH, default 22
+#   VPS_PATH       (facoltativo) default /var/www/BeactiveVIP/
+name: Deploy anteprima beactive.vip
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-preview
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build anteprima (noindex, senza sitemap)
+        run: npm run build:preview
+
+      - name: Controllo sicurezza anteprima
+        run: |
+          grep -q 'X-Robots-Tag "noindex, nofollow"' dist/.htaccess
+          test ! -f dist/sitemap.xml
+          ! grep -L 'name="robots" content="noindex, nofollow"' -r dist --include=*.html | grep .
+          ! grep -q 'Disallow: /$' dist/robots.txt
+
+      - name: Verifica secret
+        id: check
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_HOST" ]; then
+            echo "Secret VPS non configurati: build OK, deploy saltato."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload via rsync/SSH in /var/www/BeactiveVIP
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+          DEST: ${{ secrets.VPS_PATH || '/var/www/BeactiveVIP/' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          rsync -rlz --delete --chmod=D755,F644 -e "ssh -i ~/.ssh/deploy_key -p $PORT" dist/ "$USER@$HOST:$DEST"
