@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Apparati beactive fibra | router fibra | Fritz!Box</title>
+<meta name="description" content="come configurare una memoria USB collegata al FRITZ!Box | Configurazione fibra parametri | come configurare router fibra | configurare una condivisione sicura in Internet per le memorie USB">
+<link rel="canonical" href="https://www.beactive.it/configurazione-router/fritzbox-configurare-una-memoria-usb/">
+<link rel="icon" href="https://www.beactive.it/img/loghi/favicon.ico">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Vai al contenuto</a>
+<header class="site-header"><div class="wrap">
+<a aria-label="Beactive, home" class="logo" href="/"><img alt="" class="logo-b" src="/internet-casa/loghi/logo-beactive.png" height="106" width="110"/><img alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="logo-w" src="/offerte-fibra-img/loghi/logo-beactive-scritta.png" height="65" width="126"/></a>
+<nav aria-label="Menu principale" class="main-nav">
+<a href="/offerte-internet-casa/">Offerte</a>
+<a href="/verifica-copertura/verifica-copertura-fibra/">Copertura</a>
+<a href="/copertura-fibra-comuni/">Comuni aree bianche</a>
+<a href="/news/">Guide e news</a>
+<a href="/supporto-offerte-fibra-adsl/">Assistenza</a>
+<a href="/company/">Azienda</a>
+</nav>
+<a class="area-link" href="/accesso-areariservata/">Area clienti</a>
+<a class="btn btn-sm" href="/#offerte">Scopri le offerte</a>
+</div></header>
+<main id="main">
+<nav aria-label="Percorso" class="crumbs wrap"><ol><li><a href="/">Home</a></li><li><a href="/configurazione-router/">Configurazione router</a></li><li aria-current="page">Configurare una memoria USB collegata al FRITZ!Box</li></ol></nav><section class="hero"><div class="wrap"><div class="hero-text"><h1>Configurare una memoria USB collegata al FRITZ!Box</h1><h2><strong>Gestione Router Fritz!Box fibra</strong></h2></div><div class="hero-media"><img alt="gestione - router fibra - modem voip" src="/configurazione-router/router-fibra/router-fibra-fritzbox.png" loading="lazy"/></div></div></section><div class="content"><div class="wrap narrow"><section class="blk"><h2>Puoi avere i router fibra <br/>Fritz!Box 7530 <strong>GRATIS </strong> con l'offerta fibra Fiberevolution <img alt="" class="ico" src="/offerte-fibra-img/img/bollino-ws-fr.png" loading="lazy"/><img alt="" class="ico" src="/offerte-fibra-img/img/bollino-wd-f.png" loading="lazy"/></h2>
+<h3>Naviga con l'offerta fibra 1 Giga<br/></h3>
+<h3><strong>FRITZ!Box Wi-Fi 7 incluso con FiberEvolution Full</strong><br/></h3>
+<p>a soli 15,90 € al mese (per i primi 6 mesi)</p>
+<p><i>Promo valida per i primi 6 mesi, poi 25,90 € al mese</i></p>
+<div class="cta-box"><p>Scopri subito se la fibra arriva a casa tua.</p><a class="btn" href="/verifica-copertura/verifica-copertura-fibra/">Verifica copertura</a></div>
+<hr/>
+<h1>Configurare una memoria USB collegata al FRITZ!Box</h1>
+<p>Le memorie USB collegate al FRITZ!Box possono essere utilizzate come posizione centrale di archiviazione nella rete locale ("Memoria NAS"). In questo modo tutti i computer, smartphone e altri dispositivi connessi al FRITZ!Box possono accedere ai propri file molto semplicemente con un browser oppure anche tramite il protocollo Server Message Block (SMB), ad esempio con Windows Explorer su computer Windows.</p>
+<p>Inoltre, è possibile configurare una condivisione sicura in Internet per le memorie USB e accedere quindi ai propri file in qualsiasi momento attraverso Internet.</p>
+<h4>Requisiti / Limitazioni</h4>
+<ul><li>La memoria USB deve essere formattata con il file system NTFS, FAT/FAT32 o ext2/ext3/ext4 e può disporre al massimo di quattro partizioni, ciascuna con una dimensione massima di 4 Terabyte. <p>Nota:Se la memoria USB è formattata con un file system diverso, è possibile utilizzarla con il FRITZ!Box tramite il programma <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/25_Collegare-una-memoria-USB-al-computer-tramite-la-connessione-remota-USB/" rel="noopener" target="_blank">FRITZ!Box USB Remote Connection</a>.</p></li></ul>
+<p>Nota:Tutte le indicazioni sulle funzioni e le impostazioni in questa guida fanno riferimento al <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/2_Eseguire-l-aggiornamento-di-FRITZ-OS/" rel="noopener" target="_blank">FRITZ!OS attuale</a> del FRITZ!Box.</p>
+</section><section class="blk"><h2>1 Preparativi</h2>
+<h3>Disattivare la connessione remota USB per la memoria USB nel FRITZ!Box</h3>
+<p>È possibile accedere contemporaneamente da diversi dispositivi a una memoria USB collegata al FRITZ!Box solo se la memoria USB non è stata configurata per l'utilizzo con il programmaFRITZ!Box USB Remote Connection.</p>
+<ol> <li>Cliccare <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1_Accedere-all-interfaccia-utente-del-FRITZ-Box/" rel="noopener" target="_blank">nell'interfaccia utente del FRITZ!Box</a> su "Rete locale" (o "Rete domestica").</li> <li>Cliccare nel menu "Rete locale" su "USB / Memorie".</li> <li>Cliccare sulla scheda di registro "Connessione remota USB".</li> <li>Se l'opzione "Memorie USB" è attivata, disattivare questa opzione.</li> <li>Cliccare su "Applica" per salvare le impostazioni.</li> </ol>
+<h3>Collegamento della memoria USB al FRITZ!Box</h3>
+<ol> <li>Collegare la memoria USB alla porta USB del FRITZ!Box. <p><strong>Importante:</strong>Il FRITZ!Box alimenta i dispositivi USB, in conformità alle specifiche USB 3.0, con un totale di massimo 900 mA. Per un consumo di corrente maggiore, collegare i dispositivi USB al FRITZ!Box tramite un hub USB dotato di alimentazione propria (hub USB attivo).</p></li> </ol>
+</section><section class="blk"><h2>2 Configurare gli utenti FRITZ!Box</h2>
+<p>Per l'accesso ai contenuti della memoria NAS è necessario un account con nome utente e password. Questi dati per gli utenti vengono determinati nel FRITZ!Box con la configurazione di un utente FRITZ!Box:</p>
+<ol> <li>Cliccare <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1_Accedere-all-interfaccia-utente-del-FRITZ-Box/" rel="noopener" target="_blank">nell'interfaccia utente del FRITZ!Box</a> su "Sistema".</li> <li>Cliccare nel menu "Sistema" su "Utenti FRITZ!Box".</li> <li>Cliccare sul pulsante <img alt="Modifica" class="ico" src="/img/nuove/2.svg" loading="lazy"/> (Modifica) per l'utente che deve accedere da Internet alla memoria NAS. Se non è ancora stato configurato alcun utente:<ol><li>Cliccare sul pulsante "Aggiungere utente".</li> <li>Inserire nei rispettivi campi un nome e una password per l'utente.</li> </ol> </li> <li>Attivare l'opzione "Accesso a contenuti NAS".</li> <li>Cliccare sul pulsante "Aggiungi cartella".</li> <li>Se l'utente deve poter accedere a <strong>tutte le memorie</strong> collegate al FRITZ!Box, attivare l'opzione "Tutte le memorie disponibili sul FRITZ!Box". <ul><li>Se l'utente deve poter accedere solo a <strong>una determinata memoria</strong> o una determinata cartella, attivare l'opzione "Seleziona cartella". <p><strong>ATTENZIONE!</strong>Abilitando tutte le unità e cartelle è possibile accedere anche all'archivio dei fax e dei messaggi della segreteria telefonica così come a una memoria online configurata.</p></li></ul></li><li>Determinare nella sezione "Cartella" i diritti di lettura e/o scrittura per l'accesso alla memoria.</li> <li>Cliccare su "Applica" per salvare le impostazioni.</li> </ol>
+</section><section class="blk"><h2>3 Configurare l'accesso nella rete locale</h2>
+<p>Alle impostazioni di fabbrica il FRITZ!Box è già protetto con una password. Se è stata disattivata la password di protezione del FRITZ!Box, attivarla nuovamente:</p>
+<ol> <li>Cliccare <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1_Accedere-all-interfaccia-utente-del-FRITZ-Box/" rel="noopener" target="_blank">nell'interfaccia utente del FRITZ!Box</a> su "Sistema".</li> <li>Cliccare nel menu "Sistema" su "Utenti FRITZ!Box".</li> <li>Cliccare sulla scheda di registro "Accesso dalla rete locale" (o "Registrazione nella rete domestica").</li> <li>Se ogni utente deve poter accedere al FRITZ!Box con una <strong>password individuale</strong>, attivare l'opzione "Accesso con nome utente FRITZ!Box e password" (o "Registrazione con nome utente FRITZ!Box e password"). <ul> <li>Se tutti gli utenti devono poter accedere al FRITZ!Box con una <strong>password comune</strong>, attivare l'opzione "Accesso con la password del FRITZ!Box" (o "Registrazione con la password per il FRITZ!Box") e inserire una password per l'accesso all'interfaccia utente del FRITZ!Box.</li> </ul> </li> <li>Cliccare su "Applica" per salvare le impostazioni.</li> </ol>
+</section><section class="blk"><h2>4 Configurare la memoria NAS</h2>
+<ol> <li>Cliccare <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1_Accedere-all-interfaccia-utente-del-FRITZ-Box/" rel="noopener" target="_blank">nell'interfaccia utente del FRITZ!Box</a> su "Rete locale" (o "Rete domestica").</li> <li>Cliccare nel menu "Rete locale" su "USB / Memorie".</li> <li>Attivare la funzione di memoria NAS del FRITZ!Box.</li> <li>Attivare nella sezione "Abilitazione nella rete locale" (o "Abilitazione rete domestica") l'opzione "Accesso tramite un'unità di rete (SMB) attivo".</li> <li>Cliccare su "Applica" per salvare le impostazioni.</li> </ol>
+</section><section class="blk"><h2>5 Accedere alle memorie USB</h2>
+<p>Esistono diverse possibilità per accedere alle memorie USB collegate al FRITZ!Box. Quale modalità di accesso è la migliore dipende da se si vuole accedere da remoto alla memoria o se ci si trova nella rete locale e se si utilizza un computer o uno smartphone oppure tablet:</p>
+<p><strong>Accedere alla memoria NAS nella rete locale</strong></p>
+<p>Nella rete locale è possibile accedere alle memorie USB collegate al FRITZ!Box molto semplicemente con un browser tramite <a href="http://fritz.nas" rel="noopener" target="_blank">http://fritz.nas</a>.</p>
+<p>Se si utilizza preferibilmente Windows Explorer oppure il Finder di macOS o un altro programma che utilizza il protocollo Server Message Block (SMB), è anche possibile configurare le memorie USB sul computer come <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/543_Configurare-al-computer-una-memoria-NAS-come-unita-di-rete/" rel="noopener" target="_blank">unità di rete</a>.</p>
+<p>Con <a href="https://it.avm.de/prodotti/fritzapp/myfritzapp/" rel="noopener" target="_blank">MyFRITZ!App</a> su smartphone e tablet con Android o iOS è possibile non solo accedere alle memorie USB, ma anche informarsi in qualsiasi momento sulle chiamate, messaggi vocali e altri eventi, gestire i propri dispositivi Smart Home e controllare il consumo di energia dei dispositivi collegati.</p>
+<p><strong>Accedere alla memoria NAS via Internet</strong></p>
+<p>Tramite una <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1217_Accedere-a-FRITZ-NAS-via-Internet/" rel="noopener" target="_blank">condivisione sicura in Internet</a> è anche possibile accedere in qualsiasi momento da remoto alle memorie USB collegate al FRITZ!Box, mentre su smartphone e tablet si consiglia di utilizzare <a href="https://it.avm.de/prodotti/fritzapp/myfritzapp/" rel="noopener" target="_blank">MyFRITZ!App</a>.</p>
+<p>Se si desidera consentire ad altre persone soltanto l'accesso a determinati file o cartelle, è possibile condividerli facilmente con un <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/1213_Condividere-i-contenuti-di-FRITZ-NAS-tramite-link-di-condivisione/" rel="noopener" target="_blank">link di condivisione</a>. In questo modo, ad esempio, è possibile consentire ad amici e parenti l'accesso alle immagini e ai video dell'ultima vacanza, senza che possano modificare o cancellare questi file sulla memoria USB.</p>
+<p>Se al posto di un browser si utilizza preferibilmente un programma FTP come Cyberduck, FileZilla o WinSCP, è possibile accedere da remoto alle memorie USB collegate al FRITZ!Box anche tramite <a href="https://it.avm.de/assistenza/fritzbox/fritzbox-7530/banca-dati-informativa/publication/show/24_Accedere-via-Internet-alla-memoria-NAS-tramite-FTP/" rel="noopener" target="_blank">FTP/FTPS</a>.</p>
+<p><b>CONNESSIONE CON LA NOSTRA CHIAVETTA UMTS</b> <br/> - Il firmware del Fritzbox deve essere aggiornato alla versione OS 06.83 (dovrebbe essere comunque installata di default) <br/> - Inserire la Chiavetta UMTS Huawei E3531 nel PC e configurarla prima di metterla nella Porta USB del Fritzbox. <br/> - Nel Menu Impostazioni di connessione, sotto la voce CONNESSIONE MOBILE abilitare il ROAMING DATI cliccando su ATTIVA. <br/> - Nel Menu GESTIONE DEL PROFILO inserire: <br/>Nome Profilo: Beactive <br/> Nome Utente: ppp <br/> Password: ppp <br/> APN: internet.btitalia.it <br/> La spia della chiavetta diventerà BLU FISSA, e nella HOME vi diràche siete connessi. Iniziando a navigare la spia della chiavetta diventerà celeste. A questo punto potete inserirla nella presa USB del Fritzbox e Abilitare il Tethering USB dal menu RETE MOBILE. <br/><b>N.B</b> <br/> Potreste trovare alcuni router già configurati, perchè già configurati da noi, date comunque uno sguardo alla configurazione e effettuate i test di connessione</p>
+<hr/>
+<p><strong>AVM Content</strong></p>
+<p>Wi-Fi intelligente per massima velocità wireless e una portata molto maggiore. Testa con i prodotti versatili della famiglia FRITZ!Box Internet, la telefonia e multimedia alla massima velocità su qualsiasi tipo di connessione.</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritz-mesh-set/"><img alt="" src="/img/nuove/fritz-mesh-set-7530-1200-640x400.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritz-mesh-set/"> Vai al prodotto </a> FRITZ! Mesh Set</p>
+<p>Scopri il fantastico team per rete Mesh: FRITZ!Box 7530 e FRITZ!Repeater 1200. Ampia portata ed alta velocità e un'architettura hardware all'avanguardia fanno del 7530 e del 1200 i professionisti nella rete locale: tutto a un prezzo eccellente.</p>
+<p><img alt="Più Wi-Fi in ogni stanza" class="ico" src="/img/nuove/mesh-alternativ.svg" loading="lazy"/></p>
+<p>Più Wi-Fi in ogni stanza</p>
+<p><img alt="Sistema intelligente per la migliore ricezione " class="ico" src="/img/nuove/wlanmonitor.svg" loading="lazy"/></p>
+<p>Sistema intelligente per la migliore ricezione </p>
+<p><img alt="Ampliamento semplice e flessibile " class="ico" src="/img/nuove/wps.svg" loading="lazy"/></p>
+<p>Ampliamento semplice e flessibile </p>
+<p><img alt="Una sola rete per tutti i dispositivi " class="ico" src="/img/nuove/wlan1.svg" loading="lazy"/></p>
+<p>Una sola rete per tutti i dispositivi </p>
+<p><img alt="Facilità d'uso e app smart " class="ico" src="/img/nuove/fritzapp-alternativ.svg" loading="lazy"/></p>
+<p>Facilità d'uso e app smart </p>
+<p><img alt="DSL, telefonia e smart home integrati" class="ico" src="/img/nuove/haus.svg" loading="lazy"/></p>
+<p>DSL, telefonia e smart home integrati</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-7590/"><img alt="" src="/img/nuove/fritzbox-7590-left-de-640x400.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-7590/"> Vai al prodotto </a> FRITZ!Box 7590</p>
+<p>Scopri i vantaggi del potente FRITZ!Box sulla porta basata su IP per l'intera ampiezza di banda della comunicazione: Internet veloce, telefonia comoda e piacere multimediale.</p>
+<p><img alt="DSL fino a 300 Mbit/s per tutte le connessioni DSL " class="ico" src="/img/nuove/vectoring300.svg" loading="lazy"/></p>
+<p>DSL fino a 300 Mbit/s per tutte le connessioni DSL </p>
+<p><img alt="Wi-Fi fino a 1.733 + 800 Mbit/s" class="ico" src="/img/nuove/dualwlan.svg" loading="lazy"/></p>
+<p>Wi-Fi fino a 1.733 + 800 Mbit/s</p>
+<p><img alt="per 6 telefoni cordless, segreteria inclusa " class="ico" src="/img/nuove/decttelefon.svg" loading="lazy"/></p>
+<p>per 6 telefoni cordless, segreteria inclusa </p>
+<p><img alt="Centralino per DECT, IP, ISDN e analogica" class="ico" src="/img/nuove/telefon-alternativ.svg" loading="lazy"/></p>
+<p>Centralino per DECT, IP, ISDN e analogica</p>
+<p><img alt="4 porte LAN Gigabit, 1 porta WAN Gigabit, 2 porte USB 3.0 " class="ico" src="/img/nuove/netzwerk.svg" loading="lazy"/></p>
+<p>4 porte LAN Gigabit, 1 porta WAN Gigabit, 2 porte USB 3.0 </p>
+<p><img alt="Media server, NAS, MyFRITZ!, Smart Home" class="ico" src="/img/nuove/fritzos.svg" loading="lazy"/></p>
+<p>Media server, NAS, MyFRITZ!, Smart Home</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-7530/"><img alt="" src="/img/nuove/fritzbox-7530-left-de-640x400.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-7530/"> Vai al prodotto </a> FRITZ!Box 7530</p>
+<p>Con il FRITZ!Box 7530 disponi di primo accesso ideale alla rete locale veloce con il Supervectoring 35b. Oltre al modem ADSL/VDSL e a un router Wi-Fi riuniti in un solo dispositivo, il FRITZ!Box 7530 dispone anche di un centralino telefonico DECT integrato, di Ethernet a Gigabit, di una porta USB e del media server.</p>
+<p><img alt="DSL fino a 300 Mbit/s per tutte le connessioni DSL " class="ico" src="/img/nuove/vectoring300.svg" loading="lazy"/></p>
+<p>DSL fino a 300 Mbit/s per tutte le connessioni DSL </p>
+<p><img alt="Wi-Fi fino a 866 Mbit/s a 2,4 e 5 GHz" class="ico" src="/img/nuove/dualwlan.svg" loading="lazy"/></p>
+<p>Wi-Fi fino a 866 Mbit/s a 2,4 e 5 GHz</p>
+<p><img alt="per 6 telefoni cordless, segreteria inclusa " class="ico" src="/img/nuove/decttelefon.svg" loading="lazy"/></p>
+<p>per 6 telefoni cordless, segreteria inclusa </p>
+<p><img alt="Centralino per connessioni basate su IP " class="ico" src="/img/nuove/telefon-alternativ.svg" loading="lazy"/></p>
+<p>Centralino per connessioni basate su IP </p>
+<p><img alt="Rete con 4 porte LAN Gigabit, 1 porta USB 3.0" class="ico" src="/img/nuove/netzwerk.svg" loading="lazy"/></p>
+<p>Rete con 4 porte LAN Gigabit, 1 porta USB 3.0</p>
+<p><img alt="Media server, NAS, MyFRITZ!, Smart Home" class="ico" src="/img/nuove/fritzos.svg" loading="lazy"/></p>
+<p>Media server, NAS, MyFRITZ!, Smart Home</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-4040/"><img alt="" src="/img/nuove/fritzbox-4040-left-de-640x400.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-4040/"> Vai al prodotto </a> FRITZ!Box 4040</p>
+<p>Il FRITZ!Box 4040 è versatile e perfetto per la connessione alla rete locale su qualsiasi modem via cavo, DSL e in fibra.</p>
+<p><img alt="WAN Gigabit su modem DSL e via cavo" class="ico" src="/img/nuove/dsl.svg" loading="lazy"/></p>
+<p>WAN Gigabit su modem DSL e via cavo</p>
+<p><img alt="Wi-Fi fino a 866 Mbit/s a 2,4 e 5 GHz" class="ico" src="/img/nuove/dualwlan.svg" loading="lazy"/></p>
+<p>Wi-Fi fino a 866 Mbit/s a 2,4 e 5 GHz</p>
+<p><img alt="4 porte LAN Gigabit, 1 porta USB 3.0, 1 porta USB 2.0 " class="ico" src="/img/nuove/netzwerk.svg" loading="lazy"/></p>
+<p>4 porte LAN Gigabit, 1 porta USB 3.0, 1 porta USB 2.0 </p>
+<p><img alt="Media server, NAS, MyFRITZ!, Smart Home" class="ico" src="/img/nuove/fritzos.svg" loading="lazy"/></p>
+<p>Media server, NAS, MyFRITZ!, Smart Home</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-4020/"><img alt="" src="/img/nuove/fritzbox-4020-left-de-640x400.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-4020/"> Vai al prodotto </a> FRITZ!Box 4020</p>
+<p>Il FRITZ!Box 4020 permette un accesso semplice alla rete locale sul modem via cavo, DSL e in fibra.</p>
+<p><img alt="WAN su modem DSL e via cavo" class="ico" src="/img/nuove/dsl.svg" loading="lazy"/></p>
+<p>WAN su modem DSL e via cavo</p>
+<p><img alt="Wi-Fi fino a 450 Mbit/s a 2,4 GHz" class="ico" src="/img/nuove/wlan450.svg" loading="lazy"/></p>
+<p>Wi-Fi fino a 450 Mbit/s a 2,4 GHz</p>
+<p><img alt="Rete con 4 porte Fast-Ethernet, 1 porta USB 2.0 " class="ico" src="/img/nuove/netzwerk.svg" loading="lazy"/></p>
+<p>Rete con 4 porte Fast-Ethernet, 1 porta USB 2.0 </p>
+<p><img alt="Media server, NAS, MyFRITZ!, Smart Home" class="ico" src="/img/nuove/fritzos.svg" loading="lazy"/></p>
+<p>Media server, NAS, MyFRITZ!, Smart Home</p>
+<p><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-6890-lte/"><img alt="" src="/img/nuove/csm-fritzbox-6890-lte-left-de-640x500-43a7feaf84.svg" loading="lazy"/></a><a href="/configurazione-router/fritzbox-configurare-una-memoria-usb/prodotti/fritzbox/fritzbox-6890-lte/"> Vai al prodotto </a> FRITZ!Box 6890 LTE</p>
+<p>Il FRITZ!Box 6890 LTE ti connette a Internet con la telefonia mobile. Qualunque sia la ricezione della rete, recupera sempre la velocità ottimale.</p>
+<p><img alt="Wi-Fi fino a 1.733 + 800 Mbit/s" class="ico" src="/img/nuove/dualwlan.svg" loading="lazy"/></p>
+<p>Wi-Fi fino a 1.733 + 800 Mbit/s</p>
+<p><img alt="Internet via rete mobile fino a 300 Mbit/s " class="ico" src="/img/nuove/lte.svg" loading="lazy"/></p>
+<p>Internet via rete mobile fino a 300 Mbit/s </p>
+<p><img alt="Centralino per DECT, IP, ISDN e analogica" class="ico" src="/img/nuove/telefon-alternativ.svg" loading="lazy"/></p>
+<p>Centralino per DECT, IP, ISDN e analogica</p>
+<p><img alt="4 porte LAN Gigabit, 1 porta WAN Gigabit, 1 porta USB 3.0 " class="ico" src="/img/nuove/netzwerk.svg" loading="lazy"/></p>
+<p>4 porte LAN Gigabit, 1 porta WAN Gigabit, 1 porta USB 3.0 </p>
+<p><img alt="DSL fino a 300 Mbit/s con opzione di fallback LTE " class="ico" src="/img/nuove/vectoring300.svg" loading="lazy"/></p>
+<p>DSL fino a 300 Mbit/s con opzione di fallback LTE </p>
+<p><img alt="Media server, NAS, MyFRITZ!, Smart Home" class="ico" src="/img/nuove/fritzos.svg" loading="lazy"/></p>
+<p>Media server, NAS, MyFRITZ!, Smart Home</p></section></div></div><section class="offers" id="offerte"><div class="wrap"><h2>Le offerte Beactive</h2><p class="sub">Contratto a tempo indeterminato: puoi recedere quando vuoi.</p><div class="sym-strip"><b>1 Giga simmetrico</b><span>Su Base e Full scarichi e carichi alla stessa velocità: 1 Giga in download e 1 Giga in upload. Videochiamate, backup e cloud senza attese.</span></div><div class="offer-grid"><div class="offer"><p class="name">FiberEvolution Base</p><div class="speed" aria-label="1 Giga in download e 1 Giga in upload, simmetrico"><span class="sp-dir"><i aria-hidden="true">↓</i><b>1 Giga</b><small>download</small></span><span class="sp-dir"><i aria-hidden="true">↑</i><b>1 Giga</b><small>upload</small></span><span class="sp-sym">Simmetrica</span></div><div class="price"><b>13,90 €</b><span>/mese per 6 mesi</span></div><p class="then">Poi 24,90 €/mese</p><ul><li>Chiamate illimitate verso fissi e mobili</li><li>Usi il tuo modem</li></ul><div class="note">Attivazione 29 € (19,90 € nei comuni in area bianca) · Nessun vincolo di durata</div><a class="btn" href="https://shop.beactive.it/Shop_Plus.aspx?step=2&amp;o=f_1" rel="noopener" target="_blank">Scegli Base</a></div><div class="offer hl"><span class="tag">Con modem Wi-Fi 7</span><img loading="lazy" alt="FRITZ!Box Wi-Fi 7 incluso" class="offer-pic" src="/internet-casa/img/fritzbox-5530.png"/><p class="name">FiberEvolution Full</p><div class="speed" aria-label="1 Giga in download e 1 Giga in upload, simmetrico"><span class="sp-dir"><i aria-hidden="true">↓</i><b>1 Giga</b><small>download</small></span><span class="sp-dir"><i aria-hidden="true">↑</i><b>1 Giga</b><small>upload</small></span><span class="sp-sym">Simmetrica</span></div><div class="price"><b>15,90 €</b><span>/mese per 6 mesi</span></div><p class="then">Poi 25,90 €/mese</p><ul><li>Chiamate illimitate verso fissi e mobili</li><li>FRITZ!Box Wi-Fi 7 incluso</li></ul><div class="note">Attivazione 29 € (19,90 € nei comuni in area bianca) · Nessun vincolo di durata</div><a class="btn" href="https://shop.beactive.it/Shop_Plus.aspx?step=2&amp;o=f_2" rel="noopener" target="_blank">Scegli Full</a></div><div class="offer iper"><span class="tag tag-iper">Nuovo · Premium</span><p class="name">IperFiber</p><div class="speed sp-iper" aria-label="2,5 Giga in download e 1 Giga in upload"><span class="sp-dir"><i aria-hidden="true">↓</i><b>2,5 Giga</b><small>download</small></span><span class="sp-dir"><i aria-hidden="true">↑</i><b>1 Giga</b><small>upload</small></span><span class="sp-sym">Premium · QoS</span></div><div class="price"><b>17,90 €</b><span>/mese per 6 mesi</span></div><p class="then">Poi 27,90 €/mese</p><ul><li><strong>Connettività Premium 2500/1000</strong> con QoS prioritario: il tuo traffico passa per primo</li><li><strong>Assistenza in 1 ora</strong>: presa in carico del problema entro un'ora, anche in modo proattivo, prima che te ne accorga</li><li><strong>Servizio Flexy</strong>: fino a 40 giorni l'anno puoi ridurre la velocità a 5 Mb/s e non paghi il canone in quel periodo</li><li><strong>App dedicata con AI</strong> per gestire da solo ogni funzione della tua connessione</li><li>Chiamate illimitate e FRITZ!Box Wi-Fi 7 inclusi</li></ul><div class="note">Attivazione 39 € (29,90 € nei comuni in area bianca) · Nessun vincolo di durata</div><a class="btn" href="https://shop.beactive.it/Shop_Plus.aspx?step=2&amp;o=f_3" rel="noopener" target="_blank">Scegli IperFiber</a></div></div><p class="fine">Chiamate: scatto alla risposta 0,20 €. Recesso entro 36 mesi: si restituiscono gli sconti ricevuti con la promo (canone e 80 € di sconto sull'attivazione). Prezzi IVA inclusa.</p></div></section>
+</main>
+<footer class="site-footer"><div class="wrap cols"><div><div class="h">Offerte</div><a href="/offerte-internet-casa/">Offerte internet casa</a><a href="/offerte-fibra/offerte-fibra-casa/">Offerte fibra casa</a><a href="/internet-senza-linea-telefonica/">Internet senza linea telefonica</a><a href="/offerte-open-fiber/">Offerte Open Fiber</a><a href="/offerte-internet-business/">Offerte internet business</a><a href="/offerte-fibra/offerte-fibra-business/">Offerte fibra business</a><a href="/offerte-adsl/offerte-adsl-casa/">Offerte ADSL casa</a><a href="/offerte-adsl/offerte-adsl-business/">Offerte ADSL business</a></div><div><div class="h">Copertura</div><a href="/verifica-copertura/verifica-copertura-fibra/">Verifica copertura fibra</a><a href="/verifica-copertura/copertura-open-fiber/">Copertura Open Fiber</a><a href="/copertura-fibra-comuni/">Copertura comuni Open Fiber</a><a href="/fibra-ottica/">Fibra ottica</a><a href="/wi-fi-casa/">Wi-Fi casa</a></div><div><div class="h">Assistenza</div><a href="/supporto-offerte-fibra-adsl/">Supporto offerte internet</a><a href="/supporto-offerte-fibra-adsl/metodi-pagamento/">Metodi di pagamento</a><a href="/configurazione-router/">Configurazione router</a><a href="/accesso-areariservata/">Area clienti</a><a href="https://blog.beactive.it/">Blog</a></div><div><div class="h">Beactive</div><a href="/company/">Company</a><a href="/news/">Digital magazine</a><a href="/lavora-con-noi/">Lavora con noi</a><a href="/accesso-bp/">Partner</a><a href="/family.html">Beactive per il sociale</a></div></div><div class="wrap legal">ACTIVENETWORK S.p.A. · P. IVA 01599530563 · Via Caldera 21, 20153 Milano · <a href="/privacy">Privacy e trasparenza</a> · <a href="/cookies/">Policy cookies</a> · <a href="https://activenetwork.it/informativa-consumatori.asp" rel="noopener" target="_blank">Informativa per i consumatori</a></div></footer>
+
+</body>
+</html>

@@ -7,6 +7,13 @@ Prototipo del nuovo www.beactive.it. Sito statico generato con un piccolo script
 
 Progetto separato dal repository `tariffe-it`: cartella, vhost, utente SSH e secret sono diversi.
 
+## Novità dicembre 2026: sito completo in `sito/`
+
+La build ora pubblica le **201 pagine rifatte** con la nuova grafica (178 di www.beactive.it e 23 del blog), che stanno in `sito/` come HTML statico: stessi URL di oggi, prezzi reali (Base, Full e la nuova IperFiber), 1 Giga simmetrico in evidenza, recensioni Trustpilot, blocco "comuni aree bianche" in home. Dettagli in `sito/LEGGIMI.md`.
+
+- `npm run build:preview` / `npm run build` usano `build-static.mjs`: copiano `sito/` in `dist/`, mettono il blog sotto `/blog/`, mandano al sito attuale i link e le immagini che non fanno parte delle 201 pagine e, in anteprima, aggiungono `noindex` a ogni pagina.
+- Il vecchio generatore resta disponibile con `npm run build:generatore` (e `build:generatore:preview`).
+
 ## Comandi
 
 ```bash

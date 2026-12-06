@@ -1,0 +1,31 @@
+# Beactive – nuovo sito (pacchetto statico)
+
+Versione del 6 dicembre 2026. Ricostruito dall'anteprima di riferimento
+https://claude.ai/artifact/TTWFkkff4v6dU9rdy9soyo con le stesse modifiche.
+
+## Contenuto
+
+- `www/` – 178 pagine di www.beactive.it, una cartella per URL (`/percorso/` → `percorso/index.html`). Stessi indirizzi di oggi, canonical su se stesse.
+- `blog/` – 23 articoli di blog.beactive.it (`/index.php/AAAA/MM/GG/slug/` → stessa cartella con `index.html`).
+- `www/assets/site.css`, `blog/assets/site.css` – foglio di stile unico della nuova grafica.
+- `www/img/nuove/` – 57 illustrazioni SVG che sostituiscono le immagini mancanti (404 sul sito attuale o ospitate su siti esterni).
+- `www/internet-casa/loghi/`, `www/offerte-fibra-img/loghi/`, `www/img/loghi/` – logo e favicon.
+- `elenco-pagine.csv` – URL, file e titolo di ogni pagina.
+
+Le altre immagini puntano ai percorsi già presenti sul server attuale (`/internet-casa/img/...`, `/wp-content/uploads/...`): non vanno spostate.
+
+## Modifiche rispetto al sito attuale
+
+- **Prezzi reali ovunque**: Base 13,90 € per 6 mesi poi 24,90 €; Full 15,90 € per 6 mesi poi 25,90 € con FRITZ!Box Wi-Fi 7; attivazione 29 € (19,90 € nei comuni in area bianca). Contratto a tempo indeterminato; recesso entro 36 mesi = restituzione degli sconti della promo (canone e 80 € di attivazione). Tolta l'offerta Plus. Corrette anche meta description e dati strutturati con prezzi vecchi.
+- **1 Giga simmetrico in evidenza**: 1 Giga in download e 1 Giga in upload mostrati nell'apertura della home, in ogni card offerta (Base e Full) e nel box offerta degli articoli, con una fascia che spiega cosa vuol dire simmetrico.
+- **Nuova offerta IperFiber** (terza card in tutte le 42 pagine con il blocco offerte): connettività Premium 2500/1000 Mb/s con QoS prioritario; assistenza con presa in carico entro 1 ora, anche proattiva; servizio Flexy (fino a 40 giorni l'anno a 5 Mb/s senza pagare il canone); app dedicata con funzioni AI; chiamate illimitate e FRITZ!Box Wi-Fi 7. 17,90 € al mese per 6 mesi, poi 27,90 €; attivazione 39 € (29,90 € in area bianca). Il pulsante punta a `Shop_Plus.aspx?step=2&o=f_3`: **il codice prodotto f_3 va creato nello shop**.
+- **Comuni aree bianche**: fascia dedicata in home subito sotto l'apertura, con ricerca del comune che porta a `/copertura-fibra-comuni/<comune>.html`, e voce "Comuni aree bianche" nel menu di tutte le pagine. Le ~5.900 pagine comune non sono nel pacchetto e restano come sono.
+- **Recensioni Trustpilot** in home (testo statico: per tenerle aggiornate sostituire il blocco con il widget TrustBox ufficiale).
+- **FAQ a fisarmonica** con `<details>`, senza JavaScript.
+- Lo **shop** resta quello attuale.
+
+## Da sapere prima della pubblicazione
+
+- Le pagine `.asp` rifatte in HTML (es. `default.asp`) vanno servite al loro indirizzo attuale senza essere eseguite come script: da verificare con chi gestisce il server.
+- I commenti sotto gli articoli sono quelli originali e possono citare prezzi vecchi: sono opinioni dei clienti, non sono stati modificati.
+- La pagina `/offerta-internet-casa-plus/` è diventata la **pagina di IperFiber** (stesso URL, per non perdere il posizionamento): titolo, descrizione, caratteristiche, costi, confronto con Base e Full e FAQ.
