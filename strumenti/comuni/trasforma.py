@@ -81,6 +81,9 @@ CSS_EXTRA = """
 .offerta.premium .tag{background:#7ee2a8;color:#0b3d2e}
 .offerta.premium .att{background:rgba(255,94,19,.16);color:#ffd9c4}
 .offerta.premium .dettagli{color:#7ee2a8}
+.offerta .prezzo{white-space:nowrap}
+.offerta .prezzo small{font-size:22px}
+.offerta .btn{font-size:17px}
 """
 
 CSS_FILES = {}  # testo stile originale -> nome del file css nel nuovo sito
@@ -173,6 +176,8 @@ def trasforma_comune(slug, h):
                   '<p>Base, Full, IperFiber o IperFiber Mobile: completi l\'ordine online in pochi minuti.</p>')
     # link alla mappa inesistente sul sito attuale -> pagina indice dei comuni
     h = h.replace('href="copertura-fibra-aree-bianche.html', 'href="/copertura-fibra-comuni/')
+    # loghi: stessi file nel nuovo sito
+    h = h.replace('src="https://www.beactive.it/internet-casa/', 'src="/internet-casa/').replace('src="https://www.beactive.it/offerte-fibra-img/', 'src="/offerte-fibra-img/')
     # palette nel corpo (disegno del borgo, stili in linea)
     h = ricolora(h)
     return h

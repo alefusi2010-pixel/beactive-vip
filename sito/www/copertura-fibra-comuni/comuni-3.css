@@ -266,3 +266,7 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .offerta.premium .tag{background:#7ee2a8;color:#0b3d2e}
 .offerta.premium .att{background:rgba(255,94,19,.16);color:#ffd9c4}
 .offerta.premium .dettagli{color:#7ee2a8}
+
+.offerta .prezzo{white-space:nowrap}
+.offerta .prezzo small{font-size:22px}
+.offerta .btn{font-size:17px}
