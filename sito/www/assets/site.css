@@ -439,3 +439,18 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 @media(max-width:480px){.fx-week li{padding:8px 2px}.fx-week li span{font-size:10px}.fx-iot-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.fx-week li.off{animation:none}}
 @media(max-width:760px){main#main:has(> .pro-band)>.fx-band{order:3}main#main:has(> .pro-band)>.pro-band{order:4}main#main:has(> .pro-band)>.reviews,main#main:has(> .pro-band)>.content,main#main:has(> .pro-band)>.comuni-band{order:5}}
+
+/* App Beactive (area clienti) */
+.app-card{display:flex;gap:28px;align-items:flex-start;background:#0b3d2e;color:#fff;border-radius:22px;padding:30px}
+.app-icon{flex:0 0 96px;height:96px;border-radius:24px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.app-icon img{width:62px;height:auto}
+.app-text h2{color:#fff;margin:0 0 10px}
+.app-text p{color:#d6eadd;margin:0 0 14px}
+.app-points{list-style:none;padding:0;margin:0 0 20px;display:flex;flex-wrap:wrap;gap:8px}
+.app-points li{background:rgba(126,226,168,.16);color:#7ee2a8;font-weight:600;font-size:14px;padding:6px 12px;border-radius:999px}
+.store-btns{display:flex;flex-wrap:wrap;gap:12px}
+.store-btn{display:inline-flex;align-items:center;gap:10px;background:#000;color:#fff;text-decoration:none;border-radius:12px;padding:9px 18px 9px 14px;border:1px solid rgba(255,255,255,.25)}
+.store-btn:hover{background:#ff5e13;border-color:#ff5e13}
+.store-btn span{display:flex;flex-direction:column;font-weight:700;font-size:17px;line-height:1.1}
+.store-btn small{font-weight:500;font-size:11px;opacity:.8}
+@media (max-width:640px){.app-card{flex-direction:column;padding:24px}.app-icon{flex-basis:auto;width:80px;height:80px}}
