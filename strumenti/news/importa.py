@@ -26,11 +26,17 @@ def get(url):
         try:
             req = urllib.request.Request(urllib.parse.quote(url, safe=':/?&=%,()-'), headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=30) as r:
-                return r.read().decode('utf-8', errors='replace')
+                return decodifica(r.read())
         except Exception as e:  # noqa: BLE001
             err = e
             time.sleep(2 * (t + 1))
     raise RuntimeError(f'{url}: {err}')
+
+
+def decodifica(b):
+    """Le pagine attuali mescolano UTF-8 (testo) e Windows-1252 (title, description): ogni parte col suo."""
+    t = b.decode('utf-8', errors='surrogateescape')
+    return re.sub(r'[\udc80-\udcff]+', lambda m: m.group(0).encode('utf-8', 'surrogateescape').decode('cp1252', errors='replace'), t)
 
 
 def data_iso(testo):
@@ -75,6 +81,14 @@ def estrai(html, cat, slug):
         a['href'] = relativo(a['href'].strip())
     for i in corpo.find_all('img', src=True):
         i['src'] = assoluto(i['src'].strip())
+    # video dei tutorial: restano sul sito attuale, senza partenza automatica
+    for v in corpo.find_all('video', src=True):
+        v['src'] = urllib.parse.quote(assoluto(v['src'].strip()), safe=':/')
+        for a in ('autoplay', 'class'):
+            v.attrs.pop(a, None)
+        v['controls'] = ''
+        v['preload'] = 'metadata'
+        v['playsinline'] = ''
     # i div rimasti vuoti (lettore audio) e i contenitori si sciolgono
     for d in corpo.find_all('div'):
         if not d.get_text(strip=True) and not d.find('img'):

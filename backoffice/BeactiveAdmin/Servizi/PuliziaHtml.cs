@@ -18,6 +18,7 @@ public static partial class PuliziaHtml
         ["ul"] = [], ["ol"] = [], ["li"] = [],
         ["blockquote"] = [], ["code"] = [], ["pre"] = [],
         ["img"] = ["src", "alt", "width", "height", "loading", "title"],
+        ["video"] = ["src", "controls", "preload", "playsinline", "width", "height", "poster"],
         ["figure"] = [], ["figcaption"] = [],
         ["table"] = [], ["thead"] = [], ["tbody"] = [], ["tr"] = [], ["th"] = ["colspan", "rowspan"], ["td"] = ["colspan", "rowspan"],
     };
@@ -50,7 +51,7 @@ public static partial class PuliziaHtml
                 var an = a.Groups[1].Value.ToLowerInvariant();
                 if (!attrConsentiti.Contains(an)) continue;
                 var v = WebUtility.HtmlDecode(a.Groups[3].Success ? a.Groups[3].Value : a.Groups[4].Success ? a.Groups[4].Value : a.Groups[5].Value);
-                if ((an == "href" || an == "src") && !UrlSicuro(v, an == "src")) continue;
+                if ((an == "href" || an == "src" || an == "poster") && !UrlSicuro(v, an != "href")) continue;
                 if (an is "width" or "height" or "colspan" or "rowspan" && !int.TryParse(v, out _)) continue;
                 if (an == "target" && v != "_blank") continue;
                 attr[an] = v;
