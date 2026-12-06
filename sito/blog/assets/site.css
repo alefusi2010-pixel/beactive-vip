@@ -378,3 +378,4 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 @media(max-width:900px){.pro-grid{grid-template-columns:1fr}.pro-text h2{font-size:34px}.pro-stats{grid-template-columns:1fr 1fr 1fr}.pro-steps{grid-template-columns:1fr}}
 @media(max-width:560px){.pro-stats{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.pm-ev li{animation:none;opacity:1;transform:none}.pm-line{animation:none;stroke-dashoffset:0}.pm-scan,.pro-band:before,.pm-dot{animation:none}}
+.comuni-band{margin-bottom:56px}
