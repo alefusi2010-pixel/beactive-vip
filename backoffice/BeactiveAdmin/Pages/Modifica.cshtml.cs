@@ -37,6 +37,7 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
     public List<string> Errori { get; } = new();
     public string UrlSito => opzioni.Value.UrlSito.TrimEnd('/');
 
+    static string T(string? s) => (s ?? "").Trim();
     string NomeUtente => User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity!.Name!;
 
     async Task<bool> Carica(CancellationToken ct, bool forza = false)
@@ -85,9 +86,10 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
     async Task<IActionResult> Salva(CancellationToken ct)
     {
         var (news, _) = await archivio.Leggi(false, ct);
-        Titolo = Titolo.Trim(); Sottotitolo = Sottotitolo.Trim(); TitoloSeo = TitoloSeo.Trim();
-        Descrizione = Descrizione.Trim(); TitoloElenco = TitoloElenco.Trim(); ImmagineAlt = ImmagineAlt.Trim();
-        Corpo = PuliziaHtml.Pulisci(Corpo);
+        Titolo = T(Titolo); Sottotitolo = T(Sottotitolo); TitoloSeo = T(TitoloSeo); Descrizione = T(Descrizione);
+        TitoloElenco = T(TitoloElenco); ImmagineAlt = T(ImmagineAlt); ImmagineUrl = T(ImmagineUrl); NuovoSlug = T(NuovoSlug);
+        Data = T(Data); Categoria = T(Categoria);
+        Corpo = PuliziaHtml.Pulisci((Corpo ?? "").Replace("\r\n", "\n"));
         var pubblica = Azione != "bozza";
 
         // La categoria e l'indirizzo di una news già pubblicata non cambiano (si perderebbe la posizione su Google)

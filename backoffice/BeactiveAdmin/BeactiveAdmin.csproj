@@ -4,6 +4,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>BeactiveAdmin</RootNamespace>
+    <UseAppHost>false</UseAppHost>
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>

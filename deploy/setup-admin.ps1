@@ -1,0 +1,119 @@
+﻿# Prepara il BACK OFFICE NEWS (www.beactive.vip/admin) sulla VPS Windows/IIS. Da lanciare UNA volta
+# in PowerShell "Esegui come amministratore", dopo setup-iis.ps1. Si può rilanciare senza danni.
+#
+# Crea, senza toccare il sito statico né il progetto "tariffe":
+#  - C:\BeactiveVIP-admin\app     il programma (aggiornato dal workflow GitHub "Pubblica back office")
+#  - C:\BeactiveVIP-admin\config  configurazione riservata: token GitHub, utenti, registro (mai nel repository)
+#  - l'application pool "BeactiveVIP-admin" e l'applicazione IIS /admin dentro il sito BeactiveVIP
+#  - C:\BeactiveVIP-deploy\publish-admin.ps1, lanciato via SSH dal workflow
+#
+# Uso:
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
+param(
+  [string] $CreaAmministratore
+)
+$ErrorActionPreference = 'Stop'
+
+$SiteName   = 'BeactiveVIP'
+$PoolName   = 'BeactiveVIP-admin'
+$Root       = 'C:\BeactiveVIP-admin'
+$AppDir     = "$Root\app"
+$ConfigDir  = "$Root\config"
+$DeployDir  = 'C:\BeactiveVIP-deploy'
+$DeployUser = 'beactivevip'
+$AuthUser   = 'anteprima'
+$PoolUser   = "IIS AppPool\$PoolName"
+
+Import-Module WebAdministration
+
+# 0. Creazione del primo amministratore (il programma deve essere già stato pubblicato)
+if ($CreaAmministratore) {
+  if (-not (Test-Path "$AppDir\BeactiveAdmin.dll")) { throw 'Il back office non è ancora stato pubblicato: aspetta il workflow "Pubblica back office" su GitHub e rilancia.' }
+  Push-Location $AppDir
+  try { & dotnet .\BeactiveAdmin.dll utente $CreaAmministratore --amministratore } finally { Pop-Location }
+  exit $LASTEXITCODE
+}
+
+# 1. ASP.NET Core Hosting Bundle (.NET 10): serve a IIS per eseguire il back office
+$ancm = Test-Path "$env:ProgramFiles\IIS\Asp.Net Core Module\V2\aspnetcorev2.dll"
+$runtime = $false
+try { $runtime = [bool](& dotnet --list-runtimes 2>$null | Select-String 'Microsoft.AspNetCore.App 10\.') } catch { }
+if (-not ($ancm -and $runtime)) {
+  Write-Output 'Manca l''ASP.NET Core Hosting Bundle per .NET 10.'
+  Write-Output 'Scaricalo da https://dotnet.microsoft.com/download/dotnet/10.0 (sezione ASP.NET Core Runtime > Windows > Hosting Bundle),'
+  Write-Output 'installalo, poi esegui "iisreset" e rilancia questo script.'
+  exit 1
+}
+
+# 2. Cartelle e permessi
+#    app:    il deploy (beactivevip) scrive, l'app pool e l'utente della Basic Auth leggono
+#    config: solo amministratori e app pool (qui c'è il token GitHub)
+New-Item -ItemType Directory -Force -Path $AppDir, $ConfigDir, "$ConfigDir\chiavi", "$DeployDir\incoming" | Out-Null
+
+# 3. Application pool dedicato (senza codice gestito: ASP.NET Core gira nel suo runtime)
+if (-not (Test-Path "IIS:\AppPools\$PoolName")) { New-WebAppPool -Name $PoolName | Out-Null }
+Set-ItemProperty "IIS:\AppPools\$PoolName" -Name managedRuntimeVersion -Value ''
+Set-ItemProperty "IIS:\AppPools\$PoolName" -Name processModel.loadUserProfile -Value $true
+Set-ItemProperty "IIS:\AppPools\$PoolName" -Name startMode -Value 'AlwaysRunning'
+
+icacls $AppDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${DeployUser}:(OI)(CI)M" `
+  "${PoolUser}:(OI)(CI)RX" "${AuthUser}:(OI)(CI)RX" 'IIS_IUSRS:(OI)(CI)RX' | Out-Null
+icacls $ConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${PoolUser}:(OI)(CI)M" | Out-Null
+
+# 4. Applicazione IIS /admin dentro il sito BeactiveVIP
+if (-not (Test-Path "IIS:\Sites\$SiteName")) { throw "Il sito IIS $SiteName non esiste: lancia prima setup-iis.ps1." }
+if (-not (Get-WebApplication -Site $SiteName -Name 'admin')) {
+  New-WebApplication -Site $SiteName -Name 'admin' -PhysicalPath $AppDir -ApplicationPool $PoolName | Out-Null
+} else {
+  Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name physicalPath -Value $AppDir
+  Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name applicationPool -Value $PoolName
+}
+
+# 5. Token GitHub (fine-grained, solo il repository beactive-vip: Contents lettura e scrittura, Actions lettura)
+$adminJson = "$ConfigDir\admin.json"
+if (-not (Test-Path $adminJson)) {
+  Write-Output ''
+  Write-Output 'Serve un token GitHub per salvare le news. Crealo su https://github.com/settings/personal-access-tokens/new :'
+  Write-Output '  Repository access: Only select repositories > beactive-vip'
+  Write-Output '  Permissions: Contents = Read and write; Actions = Read-only; scadenza a scelta (es. 1 anno)'
+  $sec = Read-Host 'Incolla il token (non viene mostrato)' -AsSecureString
+  $tok = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  if (-not $tok) { throw 'Token vuoto: rilancia lo script quando lo hai.' }
+  @{ Admin = @{ TokenGitHub = $tok; UrlSito = 'https://www.beactive.vip'; ForzaHttps = $true } } |
+    ConvertTo-Json -Depth 3 | Set-Content -Encoding UTF8 $adminJson
+  Remove-Variable tok, sec
+  Write-Output "Token salvato in $adminJson (leggibile solo da amministratori e dal back office)."
+}
+
+# 6. Script di pubblicazione lanciato dal workflow via SSH (sola lettura per beactivevip)
+@'
+$ErrorActionPreference = 'Stop'
+$inc = 'C:\BeactiveVIP-deploy\incoming'
+$zip = Join-Path $inc 'admin.zip'
+$tmp = Join-Path $inc 'admin'
+$app = 'C:\BeactiveVIP-admin\app'
+if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+Expand-Archive -Path $zip -DestinationPath $tmp
+if (-not (Test-Path (Join-Path $tmp 'BeactiveAdmin.dll'))) { throw 'Pacchetto del back office non valido: pubblicazione annullata' }
+# app_offline.htm ferma il programma mentre si copiano i file
+Set-Content -Encoding UTF8 (Join-Path $app 'app_offline.htm') '<!doctype html><meta charset="utf-8"><title>Aggiornamento</title><p>Back office in aggiornamento: riprova tra un minuto.</p>'
+Start-Sleep -Seconds 3
+robocopy $tmp $app /MIR /XF app_offline.htm /XD logs /NFL /NDL /NJH /NP | Out-Null
+$rc = $LASTEXITCODE
+Remove-Item (Join-Path $app 'app_offline.htm') -Force
+Remove-Item $tmp -Recurse -Force; Remove-Item $zip -Force
+if ($rc -ge 8) { throw "robocopy errore $rc" }
+Write-Output 'Back office pubblicato'
+exit 0
+'@ | Set-Content -Encoding UTF8 "$DeployDir\publish-admin.ps1"
+icacls "$DeployDir\publish-admin.ps1" /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:RX" | Out-Null
+
+Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+
+Write-Output ''
+Write-Output 'Fatto. Prossimi passi:'
+Write-Output ' 1. Su GitHub lancia (o aspetta) il workflow "Pubblica back office".'
+Write-Output ' 2. Crea il primo amministratore:  powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore <nome>'
+Write-Output ' 3. Entra su https://www.beactive.vip/admin/ (prima la password dell''anteprima, poi utente e password del back office).'
+Write-Output 'Il sito statico e il progetto "tariffe" non sono stati modificati.'
