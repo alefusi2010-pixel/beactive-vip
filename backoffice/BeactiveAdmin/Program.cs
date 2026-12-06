@@ -50,9 +50,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             }
         };
     });
+// L'accesso vale solo con il login del back office (cookie): l'utente Windows che IIS ricava dalla
+// password dell'anteprima (Basic Auth) non deve mai bastare.
+var soloLogin = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder(CookieAuthenticationDefaults.AuthenticationScheme)
+    .RequireAuthenticatedUser().Build();
 builder.Services.AddAuthorizationBuilder()
-    .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
-    .AddPolicy("Amministratore", p => p.RequireRole(Ruoli.Amministratore));
+    .SetDefaultPolicy(soloLogin)
+    .SetFallbackPolicy(soloLogin)
+    .AddPolicy("Amministratore", p => p.AddAuthenticationSchemes(CookieAuthenticationDefaults.AuthenticationScheme).RequireAuthenticatedUser().RequireRole(Ruoli.Amministratore));
 
 builder.Services.AddRateLimiter(o =>
 {
@@ -99,6 +104,13 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();
 app.UseAuthentication();
+// Conta solo il login del back office: se IIS ha passato un utente Windows (password dell'anteprima), si ignora
+app.Use(async (ctx, next) =>
+{
+    if (ctx.User.Identity is not { IsAuthenticated: true, AuthenticationType: CookieAuthenticationDefaults.AuthenticationScheme })
+        ctx.User = new ClaimsPrincipal(new ClaimsIdentity());
+    await next();
+});
 app.UseAuthorization();
 app.MapRazorPages();
 
