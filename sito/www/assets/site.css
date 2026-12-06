@@ -249,3 +249,23 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .cmp-tbl thead th:last-child{background:var(--orange)}
 .cmp-tbl td:last-child{background:#fff6f1}
 .small{font-size:14px;color:var(--muted)}
+/* Apertura home: card partner FRITZ!Box e velocità */
+.hero-speeds{margin:22px 0 4px}
+.hero-speeds .hero-speed{margin:0}
+.hero-iper{margin:10px 0 0;font-size:16px;color:var(--navy)}
+.hero-iper strong{color:var(--navy)}
+.hero .hero-media:has(.partner-card){flex:0 1 380px;display:flex;justify-content:center}
+.partner-card{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 26px;box-shadow:0 12px 30px rgba(20,48,58,.08);text-align:left}
+.pc-lock{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;color:var(--navy)}
+.hero-media .partner-card img.pc-logo{height:26px;width:auto;max-height:none;border-radius:0;background:none;border:0;padding:0;aspect-ratio:auto}
+.pc-x{color:var(--muted);font-weight:500}
+.pc-fritz{letter-spacing:.5px}
+.hero .partner-card .pc-sub{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+.pc-router{display:flex;justify-content:center;margin:10px 0 6px}
+.pc-router svg{max-width:100%;height:auto}
+.hero .partner-card h3{margin:0;font-size:20px;font-weight:700;line-height:1.25}
+.pc-list{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:15px}
+.pc-list li{position:relative;padding-left:26px}
+.pc-list li::before{content:"";position:absolute;left:2px;top:5px;width:12px;height:7px;border-left:2.4px solid var(--teal);border-bottom:2.4px solid var(--teal);transform:rotate(-45deg)}
+.hero .partner-card .pc-note{margin:12px 0 0;font-size:14px;line-height:1.4;font-weight:700;color:var(--teal)}
+.hero .partner-card .pc-list{font-size:15px;line-height:1.45}
