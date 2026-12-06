@@ -92,7 +92,7 @@
 <p>Abbiamo una pagina per ognuno degli oltre <strong>5.900 comuni in area bianca</strong>: le zone già raggiunte dalla rete FTTH Open Fiber, fino a 1 Giga simmetrico, con attivazione a <strong>19,90 €</strong>.</p>
 <form class="cb-form" onsubmit="return false" role="search" aria-label="Cerca il tuo comune">
 <label for="cb-q">Il tuo comune</label>
-<div class="cb-row"><input id="cb-q" name="q" type="text" autocomplete="off" placeholder="Es. Ischia di Castro" oninput="var s=this.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');var a=document.getElementById('cb-go');a.href=s?'https://www.beactive.it/copertura-fibra-comuni/'+s+'.html':'https://www.beactive.it/copertura-fibra-comuni/';a.textContent=s?'Apri la pagina di '+this.value.trim():'Cerca il comune';">
+<div class="cb-row"><input id="cb-q" name="q" type="text" autocomplete="off" placeholder="Es. Ischia di Castro" oninput="var s=this.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');var a=document.getElementById('cb-go');a.href=s?'/copertura-fibra-comuni/'+s+'.html':'/copertura-fibra-comuni/';a.textContent=s?'Apri la pagina di '+this.value.trim():'Cerca il comune';">
 <a id="cb-go" class="btn" href="/copertura-fibra-comuni/">Cerca il comune</a></div>
 </form>
 <a class="cb-all" href="/copertura-fibra-comuni/">Vedi tutti i comuni in area bianca, regione per regione →</a>
