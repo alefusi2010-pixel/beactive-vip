@@ -30,3 +30,23 @@ Le altre immagini puntano ai percorsi già presenti sul server attuale (`/intern
 - Le pagine `.asp` rifatte in HTML (es. `default.asp`) vanno servite al loro indirizzo attuale senza essere eseguite come script: da verificare con chi gestisce il server.
 - I commenti sotto gli articoli sono quelli originali e possono citare prezzi vecchi: sono opinioni dei clienti, non sono stati modificati.
 - La pagina `/offerta-internet-casa-plus/` è diventata la **pagina di IperFiber** (stesso URL, per non perdere il posizionamento): titolo, descrizione, caratteristiche, costi, confronto con Base e Full e FAQ.
+
+
+## Verifica copertura (pagina /verifica-copertura/verifica-copertura-fibra/)
+
+Il modulo comune → via → civico usa il servizio `https://copertura.beactive.it/api/` (Comune, Indirizzo, Civico, Copertura, CoperturaFibraVera), lo stesso del progetto tariffe.it. Il codice è in `assets/copertura.js` e viene caricato solo nelle pagine che contengono il modulo.
+
+Il browser chiama il servizio direttamente: **su copertura.beactive.it va abilitato il CORS** per i domini del sito, altrimenti il modulo mostra "verifica automatica non disponibile". Con il modulo CORS di IIS, nel web.config del servizio:
+
+```xml
+<system.webServer>
+  <cors enabled="true">
+    <add origin="https://www.beactive.it" />
+    <add origin="https://www.beactive.vip" />
+  </cors>
+</system.webServer>
+```
+
+In alternativa si può fare un proxy sul server del sito (IIS con URL Rewrite + ARR) e cambiare `data-api` del modulo in `/api/copertura/`.
+
+Regole di lettura: FTTH Open Fiber → tutte le offerte, IperFiber compresa; FTTH su altre reti → Base e Full; solo FTTC → Base e Full con velocità stimata; solo ADSL → offerte ADSL; campo AreaBianca valorizzato → prezzi di attivazione per area bianca.
