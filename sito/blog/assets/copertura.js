@@ -1,0 +1,227 @@
+/* Verifica copertura Beactive: comune → via → civico, poi tecnologia disponibile e offerte attivabili.
+   Usa il servizio https://copertura.beactive.it/api/ (lo stesso del progetto tariffe.it).
+   Nessun dato personale: si chiede solo l'indirizzo, e l'evento di analytics non contiene l'indirizzo. */
+(function () {
+  'use strict';
+
+  var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx?step=2&o=';
+  var OFFERTE = {
+    base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
+    full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
+    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_3', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
+    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_4', extra: 'IperFiber + SIM 200 Giga' }
+  };
+
+  /* ---------- lettura delle risposte del servizio (stesse regole di CoperturaFissaInterprete in tariffe.it) ---------- */
+  function S(o, k) { if (!o || typeof o !== 'object' || o[k] == null) return ''; var v = o[k]; return (typeof v === 'string' || typeof v === 'number') ? String(v) : ''; }
+  function si(v) { return v.trim().toUpperCase() === 'SI'; }
+  function attivo(v) { return v.trim().toUpperCase() === 'ATTIVO'; }
+  function mbps(v) { if (!v || !v.trim()) return null; var d = parseFloat(v.replace(',', '.')); return d > 0 ? Math.round(d) : null; }
+
+  function interpreta(cop, fv) {
+    var C = function (k) { return S(cop, k); }, F = function (k) { return S(fv, k); };
+    var comune = C('ComuneOUT');
+    if (!comune.trim() || /NOT FOUND/i.test(C('DescResult'))) return { trovato: false };
+    var t = [], vFtth = mbps(C('VelocitaFTTH'));
+    if (si(F('OpenFiber')) || si(C('OpenFiber'))) {
+      // la rete potrebbe andare oltre (XGS-PON), ma mostriamo la velocità massima delle offerte Beactive
+      t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Open Fiber', v: 2500 });
+    }
+    if (attivo(C('copertura_bts_nga_vula_ftth')))
+      t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'FiberCop (TIM)', v: Math.min(vFtth || 1000, 1000) });
+    if (attivo(C('copertura_evsdl_bts_vula_nga')) && mbps(C('VelocitaEVDSL')))
+      t.push({ cod: 'fttc', nome: 'Fibra misto rame (FTTC)', rete: 'FiberCop (TIM)', v: mbps(C('VelocitaEVDSL')), stima: true });
+    else if (attivo(C('copertura_bts_vula_nga')) && mbps(C('VelocitaVDSL')))
+      t.push({ cod: 'fttc', nome: 'Fibra misto rame (FTTC)', rete: 'FiberCop (TIM)', v: mbps(C('VelocitaVDSL')), stima: true });
+    if (!t.length && C('copertura_bts_asimm_eth') && mbps(C('VelocitaADSL')))
+      t.push({ cod: 'adsl', nome: 'ADSL', rete: 'rete TIM', v: mbps(C('VelocitaADSL')), stima: true });
+    t.sort(function (a, b) { return (b.v || 0) - (a.v || 0); });
+    var ab = (C('AreaBianca') || F('AreaBianca')).trim().toUpperCase();
+    return {
+      trovato: true,
+      comune: comune, via: C('IndirizzoOUT'), civico: C('CivicoOUT'),
+      tecnologie: t,
+      ftthOF: t.some(function (x) { return x.cod === 'ftth' && x.rete === 'Open Fiber'; }),
+      ftth: t.some(function (x) { return x.cod === 'ftth'; }),
+      fttc: t.some(function (x) { return x.cod === 'fttc'; }),
+      adsl: t.some(function (x) { return x.cod === 'adsl'; }),
+      areaBianca: !!ab && ab !== 'NO' && ab !== '0'
+    };
+  }
+
+  /* "VIA XX SETTEMBRE" → "Via XX Settembre"; "LOCALITA' SANT'ANGELO" → "Località Sant'Angelo" */
+  var MIN = ' di del della dei degli delle da dal dalla e in al alla ai agli alle sul sulla d l dell all nell sull dall nel nella nei negli nelle sui sulle con per a ';
+  function leggibile(v) {
+    if (!v) return v;
+    return v.trim().toLowerCase().replace("localita'", 'località').split(/\s+/).map(function (p, i) {
+      if (i > 0 && MIN.indexOf(' ' + p + ' ') >= 0) return p;
+      if (i > 0 && p.length >= 2 && /^m{0,3}(c[md]|d?c{0,3})(x[cl]|l?x{0,3})(i[xv]|v?i{0,3})$/.test(p)) return p.toUpperCase();
+      return p.split("'").map(function (s, j) { return s && (j > 0 || !(i > 0 && MIN.indexOf(' ' + s + ' ') >= 0)) ? s.charAt(0).toUpperCase() + s.slice(1) : s; }).join("'");
+    }).join(' ');
+  }
+  function velocita(v) { return v >= 1000 ? (v / 1000).toString().replace('.', ',') + ' Giga' : v + ' Mega'; }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  /* ---------- widget ---------- */
+  function init(root) {
+    var box = (root || document).querySelector('.cov');
+    if (!box || box.__cov) return;
+    box.__cov = true;
+    var API = (box.getAttribute('data-api') || 'https://copertura.beactive.it/api/').replace(/\/?$/, '/');
+    var f = box.querySelector('form'), out = box.querySelector('.cov-out');
+    var inC = box.querySelector('#cov-comune'), inV = box.querySelector('#cov-via'), inN = box.querySelector('#cov-civico');
+    var btn = box.querySelector('.cov-btn');
+    var scelta = { comune: '', via: '', civico: '' };
+    var cache = {};
+
+    function get(path) {
+      if (cache[path]) return cache[path];
+      var p = fetch(API + path, { headers: { Accept: 'application/json' } }).then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      });
+      cache[path] = p; p.catch(function () { delete cache[path]; });
+      return p;
+    }
+    function U(s) { return encodeURIComponent(s.trim().toUpperCase()); }
+
+    function aggiornaStato() {
+      inV.disabled = !scelta.comune;
+      inN.disabled = !scelta.via;
+      btn.disabled = !(scelta.comune && scelta.via && inN.value.trim());
+    }
+
+    function autocomplete(input, cerca, campo, minimo, onPick, fmt) {
+      fmt = fmt || leggibile;
+      var list = document.createElement('ul');
+      list.className = 'cov-sug'; list.setAttribute('role', 'listbox'); list.hidden = true;
+      list.id = input.id + '-lista';
+      input.setAttribute('aria-controls', list.id); input.setAttribute('aria-autocomplete', 'list');
+      input.parentNode.appendChild(list);
+      var voci = [], att = -1, timer = null, giro = 0;
+
+      function chiudi() { list.hidden = true; att = -1; input.setAttribute('aria-expanded', 'false'); }
+      function evid(i) {
+        att = i;
+        [].forEach.call(list.children, function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+      }
+      function scegli(i) { var v = voci[i]; if (v == null) return; input.value = fmt(v); chiudi(); onPick(v); }
+      function mostra(arr) {
+        voci = arr.slice(0, 12); list.innerHTML = '';
+        if (!voci.length) { chiudi(); return; }
+        voci.forEach(function (v, i) {
+          var li = document.createElement('li');
+          li.setAttribute('role', 'option'); li.textContent = fmt(v);
+          li.addEventListener('mousedown', function (e) { e.preventDefault(); scegli(i); });
+          list.appendChild(li);
+        });
+        list.hidden = false; input.setAttribute('aria-expanded', 'true'); evid(-1);
+      }
+      input.addEventListener('input', function () {
+        onPick(null);
+        var q = input.value.trim();
+        clearTimeout(timer);
+        if (q.length < minimo) { chiudi(); return; }
+        var mio = ++giro;
+        timer = setTimeout(function () {
+          cerca(q).then(function (arr) {
+            if (mio !== giro) return;
+            mostra((arr || []).map(function (o) { return o && o[campo] ? String(o[campo]).trim() : ''; })
+              .filter(function (s, i, a) { return s && a.indexOf(s) === i; }));
+          }).catch(function () { if (mio === giro) { chiudi(); errore(); } });
+        }, 220);
+      });
+      input.addEventListener('keydown', function (e) {
+        if (list.hidden) return;
+        if (e.key === 'ArrowDown') { e.preventDefault(); evid(Math.min(att + 1, voci.length - 1)); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); evid(Math.max(att - 1, 0)); }
+        else if (e.key === 'Enter') { e.preventDefault(); scegli(att >= 0 ? att : 0); }
+        else if (e.key === 'Escape') chiudi();
+      });
+      input.addEventListener('blur', function () { setTimeout(chiudi, 120); });
+    }
+
+    autocomplete(inC, function (q) { return get('Comune?type=json&comune=' + U(q)); }, 'comune', 2, function (v) {
+      scelta.comune = v || ''; scelta.via = ''; scelta.civico = ''; if (v) { inV.value = ''; inN.value = ''; } aggiornaStato(); if (v) inV.focus();
+    });
+    autocomplete(inV, function (q) {
+      return get('Indirizzo?type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(q)).then(function (a) {
+        var qq = q.trim().toUpperCase();
+        return (a || []).filter(function (o) { return o.indirizzo && o.indirizzo.indexOf(' / ') < 0; })
+          .sort(function (x, y) { return (x.indirizzo.indexOf(qq) >= 0 ? 0 : 1) - (y.indirizzo.indexOf(qq) >= 0 ? 0 : 1); });
+      });
+    }, 'indirizzo', 2, function (v) {
+      scelta.via = v || ''; scelta.civico = ''; if (v) inN.value = ''; aggiornaStato(); if (v) inN.focus();
+    });
+    autocomplete(inN, function (q) {
+      return get('Civico?type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(scelta.via) + '&civico=' + U(q)).then(function (a) {
+        return (a || []).sort(function (x, y) { return (parseInt(x.civico, 10) || 1e9) - (parseInt(y.civico, 10) || 1e9) || (x.civico < y.civico ? -1 : 1); });
+      });
+    }, 'civico', 1, function (v) { scelta.civico = v || ''; aggiornaStato(); if (v) btn.focus(); }, function (v) { return v; });
+    inN.addEventListener('input', aggiornaStato);
+
+    function errore() {
+      out.innerHTML = '<div class="cov-res cov-ko"><p><strong>La verifica automatica non è disponibile in questo momento.</strong> Riprova tra poco oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>: controlliamo noi la copertura al tuo indirizzo.</p></div>';
+    }
+
+    function cardOfferta(k, ab, nota) {
+      var o = OFFERTE[k];
+      return '<li class="cov-off"><div><b>' + o.nome + '</b><span>' + o.extra + (nota ? ' · ' + nota : '') + '</span></div>' +
+        '<div class="cov-pr"><b>' + o.mese + ' €</b><small>/mese per 6 mesi, poi ' + o.poi + ' €</small><small>Attivazione ' + (ab ? o.attAB : o.att) + ' €</small></div>' +
+        '<a class="btn btn-sm" href="' + SHOP + o.cod + '" target="_blank" rel="noopener">Scegli</a></li>';
+    }
+
+    function mostraEsito(e) {
+      var ind = esc(leggibile(e.via) + ' ' + e.civico + ', ' + leggibile(e.comune));
+      if (!e.trovato) {
+        out.innerHTML = '<div class="cov-res cov-ko"><p><strong>Indirizzo non trovato.</strong> Controlla via e numero civico, oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>.</p></div>';
+        return 'non_trovato';
+      }
+      var best = e.tecnologie[0], html = '', esito;
+      var tecno = e.tecnologie.map(function (x) {
+        return '<li><b>' + x.nome + '</b> fino a ' + velocita(x.v) + (x.stima ? ' <small>(stima)</small>' : '') + '</li>';
+      }).join('');
+      var ab = e.areaBianca;
+      if (e.ftth) {
+        esito = e.ftthOF ? 'ftth_of' : 'ftth';
+        var lista = ['base', 'full'].concat(e.ftthOF ? ['iper', 'mobile'] : []);
+        html = '<p class="cov-ok"><strong>Ottima notizia: al tuo indirizzo arriva la fibra FTTH.</strong> Puoi attivare ' +
+          (e.ftthOF ? 'tutte le offerte Beactive, compresa IperFiber fino a 2,5 Giga.' : 'le offerte FibeRevolution fino a 1 Giga simmetrico.') + '</p>' +
+          '<ul class="cov-offs">' + lista.map(function (k) { return cardOfferta(k, ab); }).join('') + '</ul>';
+      } else if (e.fttc) {
+        esito = 'fttc';
+        var v = velocita(best.v);
+        html = '<p class="cov-ok"><strong>Al tuo indirizzo arriva la fibra misto rame (FTTC)</strong>, fino a circa ' + v + ' in download.</p>' +
+          '<ul class="cov-offs">' + cardOfferta('base', ab, 'fino a ' + v) + cardOfferta('full', ab, 'fino a ' + v) + '</ul>';
+      } else if (e.adsl) {
+        esito = 'adsl';
+        html = '<p><strong>Al tuo indirizzo arriva l\'ADSL</strong>, fino a circa ' + velocita(best.v) + '. La fibra non è ancora disponibile: guarda le nostre <a href="/offerte-adsl/offerte-adsl-casa/">offerte ADSL casa</a>.</p>';
+      } else {
+        esito = 'nessuna';
+        html = '<p><strong>A questo civico non risultano linee fisse.</strong> <a href="/supporto-offerte-fibra-adsl/">Contattaci</a>: verifichiamo insieme le alternative.</p>';
+      }
+      out.innerHTML = '<div class="cov-res"><p class="cov-addr">' + ind + '</p>' +
+        (tecno ? '<ul class="cov-tec">' + tecno + '</ul>' : '') + html +
+        (ab && (e.ftth || e.fttc) ? '<p class="cov-ab">Il tuo comune è in <strong>area bianca</strong>: l\'attivazione costa meno.</p>' : '') +
+        '<p class="cov-fine">Esito indicativo, basato sui dati delle reti al civico. Lo confermiamo prima dell\'attivazione. I dati personali ti vengono chiesti solo alla fine, quando scegli l\'offerta.</p></div>';
+      return esito;
+    }
+
+    f.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var civ = (scelta.civico || inN.value).trim();
+      if (!scelta.comune || !scelta.via || !civ) return;
+      var qs = 'type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(scelta.via) + '&civico=' + U(civ);
+      btn.disabled = true; out.innerHTML = '<p class="cov-wait">Verifica in corso…</p>';
+      var a = get('Copertura/?' + qs), b = get('CoperturaFibraVera?' + qs).catch(function () { return null; });
+      Promise.all([a, b]).then(function (r) {
+        var esito = mostraEsito(interpreta(r[0], r[1]));
+        try { (window.dataLayer = window.dataLayer || []).push({ event: 'verifica_copertura', esito: esito }); } catch (x) { }
+      }).catch(errore).then(function () { aggiornaStato(); out.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+    });
+    aggiornaStato();
+  }
+
+  window.BeCov = { init: init, interpreta: interpreta, leggibile: leggibile };
+  if (document.readyState !== 'loading') init(document); else document.addEventListener('DOMContentLoaded', function () { init(document); });
+})();
