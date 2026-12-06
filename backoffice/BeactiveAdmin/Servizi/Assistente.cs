@@ -99,7 +99,10 @@ public sealed partial class Assistente
         if (_o.Modello.StartsWith("claude-haiku", StringComparison.OrdinalIgnoreCase)) corpo["thinking"] = new JsonObject { ["type"] = "disabled" };
 
         using var req = new HttpRequestMessage(HttpMethod.Post, _o.Api) { Content = new StringContent(corpo.ToJsonString(), Encoding.UTF8, "application/json") };
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _o.ChiaveApi!.Trim());
+        // Le chiavi API della console (sk-ant-api…) vanno nell'header x-api-key; gli altri token come Bearer
+        var chiave = _o.ChiaveApi!.Trim();
+        if (chiave.StartsWith("sk-ant-api", StringComparison.Ordinal)) req.Headers.Add("x-api-key", chiave);
+        else req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chiave);
         if (!string.IsNullOrWhiteSpace(_o.WorkspaceId)) req.Headers.Add("anthropic-workspace-id", _o.WorkspaceId.Trim());
         req.Headers.Add("anthropic-version", "2023-06-01");
         try
