@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Importa nel nuovo sito le news elencate in strumenti/news/da-importare.txt, leggendole da www.beactive.it.
+
+Per ogni news crea contenuti/news/<categoria>/<slug>.json (come le news gestite dal back office):
+title, description, H1, H2, data, immagine e testo restano quelli del sito attuale; il lettore audio viene tolto,
+i link interni diventano relativi. Le pagine vengono poi generate da genera.mjs con l'aspetto del nuovo sito.
+Una news già presente nei contenuti non viene toccata.
+
+Uso: python3 strumenti/news/importa.py   (richiede beautifulsoup4)
+"""
+import json, re, sys, time, urllib.parse, urllib.request
+from pathlib import Path
+from bs4 import BeautifulSoup, Comment
+
+ROOT = Path(__file__).resolve().parents[2]
+CONT = ROOT / 'contenuti/news'
+UA = 'BeactiveSito/1.0 (+https://www.beactive.it) importazione news nel nuovo sito'
+MESI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre']
+
+archivio = json.loads((CONT / '_archivio.json').read_text(encoding='utf-8'))
+schede = {a['url']: a for a in archivio['elenchi']}
+
+
+def get(url):
+    for t in range(4):
+        try:
+            req = urllib.request.Request(urllib.parse.quote(url, safe=':/?&=%,()-'), headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=30) as r:
+                return r.read().decode('utf-8', errors='replace')
+        except Exception as e:  # noqa: BLE001
+            err = e
+            time.sleep(2 * (t + 1))
+    raise RuntimeError(f'{url}: {err}')
+
+
+def data_iso(testo):
+    m = re.search(r'(\d{1,2}) (\w+) (\d{4})', testo or '')
+    if m and m.group(2).lower() in MESI:
+        return f'{m.group(3)}-{MESI.index(m.group(2).lower()) + 1:02d}-{int(m.group(1)):02d}'
+    return ''
+
+
+def assoluto(src):
+    return 'https:' + src if src.startswith('//') else src
+
+
+def relativo(href):
+    for pref in ('https://www.beactive.it', 'http://www.beactive.it', 'https://beactive.it', 'http://beactive.it', '//www.beactive.it', '//beactive.it'):
+        if href.startswith(pref + '/') or href == pref:
+            resto = href[len(pref):] or '/'
+            # le immagini e i file restano sul sito attuale
+            if resto.startswith('/img_news/') or re.search(r'\.(jpe?g|png|gif|webp|pdf|mp3)$', resto, re.I):
+                return 'https:' + pref.split(':')[-1] + resto if pref.startswith('//') else href
+            return resto
+    return href
+
+
+def estrai(html, cat, slug):
+    soup = BeautifulSoup(html, 'html.parser')
+    h1 = soup.find('h1')
+    if not h1:
+        raise ValueError('H1 non trovato')
+    hero = h1.find_parent(class_='row')
+    h2 = hero.find('h2') if hero else None
+    data = hero.find(class_='data') if hero else None
+    img = hero.find('img') if hero else None
+    # testo: il blocco con più paragrafi diretti
+    blocchi = sorted(soup.find_all('div'), key=lambda d: len(d.find_all('p', recursive=False)), reverse=True)
+    corpo = blocchi[0]
+    for x in corpo.select('#playeraudioeditor, script, style, iframe, audio, noscript'):
+        x.decompose()
+    for c in corpo.find_all(string=lambda s: isinstance(s, Comment)):
+        c.extract()
+    for a in corpo.find_all('a', href=True):
+        a['href'] = relativo(a['href'].strip())
+    for i in corpo.find_all('img', src=True):
+        i['src'] = assoluto(i['src'].strip())
+    # i div rimasti vuoti (lettore audio) e i contenitori si sciolgono
+    for d in corpo.find_all('div'):
+        if not d.get_text(strip=True) and not d.find('img'):
+            d.decompose()
+        else:
+            d.unwrap()
+    testo = corpo.decode_contents().strip()
+    testo = re.sub(r'\n\s*\n+', '\n', testo)
+    meta = soup.find('meta', attrs={'name': 'description'})
+    titolo = h1.get_text(' ', strip=True)
+    url = f'/news/{cat}/{slug}/'
+    sc = schede.get(url, {})
+    return {
+        'categoria': cat,
+        'slug': slug,
+        'titoloSeo': (soup.title.get_text(strip=True) if soup.title else titolo),
+        'descrizione': (meta.get('content') or '').strip() if meta else '',
+        'titolo': titolo,
+        'sottotitolo': h2.get_text(' ', strip=True) if h2 else '',
+        'data': data_iso(data.get_text(' ', strip=True) if data else '') or sc.get('data') or '',
+        'immagine': assoluto(img['src'].strip()) if img and img.get('src') else '',
+        'immagineAlt': titolo,
+        'titoloElenco': sc.get('titolo') or '',
+        'miniatura': sc.get('immagine') or '',
+        'miniaturaAlt': sc.get('immagineAlt') or '',
+        'corpo': testo,
+        'stato': 'pubblicata',
+        'ordine': sc.get('ordine', 9999),
+        'importata': True,
+        'inElenchi': url in schede,
+    }
+
+
+righe = [r.strip() for r in (ROOT / 'strumenti/news/da-importare.txt').read_text(encoding='utf-8').splitlines()
+         if r.strip() and not r.startswith('#')]
+fatte, saltate, errori = 0, 0, []
+for r in righe:
+    path = r.split('|')[0].strip('/')
+    cat, slug = path.split('/', 1)
+    dest = CONT / cat / f'{slug}.json'
+    if dest.exists():
+        saltate += 1
+        continue
+    try:
+        n = estrai(get(f'https://www.beactive.it/news/{cat}/{slug}/'), cat, slug)
+        if len(n['corpo']) < 300:
+            raise ValueError(f'testo troppo corto ({len(n["corpo"])} caratteri)')
+        if not n['data']:
+            n['inElenchi'] = False
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        dest.write_text(json.dumps(n, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        fatte += 1
+        print(f'ok  {cat}/{slug}', flush=True)
+    except Exception as e:  # noqa: BLE001
+        errori.append(f'{cat}/{slug}: {e}')
+        print(f'ERR {cat}/{slug}: {e}', flush=True)
+    time.sleep(0.3)
+print(f'\nImportate {fatte}, già presenti {saltate}, errori {len(errori)}')
+for e in errori:
+    print('  ' + e)
+if fatte == 0 and errori:
+    sys.exit(1)
