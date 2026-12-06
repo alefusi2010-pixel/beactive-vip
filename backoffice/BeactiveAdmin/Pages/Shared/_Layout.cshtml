@@ -1,0 +1,34 @@
+@using System.Security.Claims
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>@(ViewData["Titolo"] is string t ? t + " · " : "")Back office Beactive</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="~/admin.css" asp-append-version="true">
+</head>
+<body>
+<header class="top">
+  <a class="marchio" href="~/"><span class="b">b</span> Back office <em>news</em></a>
+  @if (User.Identity?.IsAuthenticated == true)
+  {
+    <nav>
+      <a href="~/">News</a>
+      <a href="~/Modifica">+ Nuova news</a>
+      @if (User.IsInRole(Ruoli.Amministratore)) { <a href="~/Utenti">Utenti</a><a href="~/Registro">Registro</a> }
+      <a href="~/Profilo">@(User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity!.Name)</a>
+      <form method="post" asp-page="/Logout" class="inline"><button class="link">Esci</button></form>
+    </nav>
+  }
+</header>
+<main class="wrap">
+@if (TempData["Messaggio"] is string m) { <p class="avviso ok" role="status">@m</p> }
+@if (TempData["Errore"] is string e) { <p class="avviso errore" role="alert">@e</p> }
+@RenderBody()
+</main>
+<script src="~/admin.js" asp-append-version="true"></script>
+</body>
+</html>

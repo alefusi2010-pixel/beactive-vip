@@ -1,0 +1,66 @@
+[
+  {
+    "id": "web",
+    "nome": "Web",
+    "titoloSeo": "News Web: fibra, internet e sicurezza | Beactive",
+    "descrizione": "News Web Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Web",
+    "robots": ""
+  },
+  {
+    "id": "device",
+    "nome": "Device",
+    "titoloSeo": "News Device: smartphone, router e gadget | Beactive",
+    "descrizione": "News Device Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Device",
+    "robots": ""
+  },
+  {
+    "id": "curiosity",
+    "nome": "Curiosity",
+    "titoloSeo": "News Curiosità: fibra, web e tecnologia | Beactive",
+    "descrizione": "News Curiosità Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Curiosity",
+    "robots": ""
+  },
+  {
+    "id": "app",
+    "nome": "App",
+    "titoloSeo": "News App: guide e novità sulle app | Beactive",
+    "descrizione": "News App Offerte solo ADSL - Offerte Fibra | scopri l'ADSL piï¿½ economica del mercato. Internet super veloce fino a 1 Giga al prezzo piï¿½ basso del mercato",
+    "h1": "News App",
+    "robots": ""
+  },
+  {
+    "id": "tutorial",
+    "nome": "Tutorial",
+    "titoloSeo": "Tutorial router Fritz!Box e connessione | Beactive News",
+    "descrizione": "Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Tutorial",
+    "robots": ""
+  },
+  {
+    "id": "entertainment",
+    "nome": "Entertainment",
+    "titoloSeo": "News Entertainment: streaming, gaming e TV | Beactive",
+    "descrizione": "News Entertrainment Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Entertainment",
+    "robots": "noindex, nofollow"
+  },
+  {
+    "id": "social-network",
+    "nome": "Social network",
+    "titoloSeo": "News Social Network | Beactive",
+    "descrizione": "News Social Network Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Social network",
+    "robots": ""
+  },
+  {
+    "id": "bio",
+    "nome": "Bio",
+    "titoloSeo": "News Bio: i guru della tecnologia | Beactive",
+    "descrizione": "News Bio Offerte solo ADSL - Offerte Fibra | scopri l'ADSL più economica del mercato. Internet super veloce fino a 1 Giga al prezzo più basso del mercato",
+    "h1": "News Bio",
+    "robots": ""
+  }
+]

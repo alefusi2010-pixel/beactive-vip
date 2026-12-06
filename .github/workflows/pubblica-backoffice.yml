@@ -1,0 +1,63 @@
+# Pubblica il BACK OFFICE NEWS (backoffice/BeactiveAdmin) in C:\BeactiveVIP-admin\app sulla VPS Windows/IIS.
+# Parte solo quando cambia il codice del back office: le news salvate dal back office pubblicano invece il sito
+# con il workflow "Deploy anteprima beactive.vip".
+# Prima volta: sul server va lanciato deploy/setup-admin.ps1 (vedi docs/BACK-OFFICE-NEWS.md).
+name: Pubblica back office
+
+on:
+  push:
+    branches: [main]
+    paths: ['backoffice/**', '.github/workflows/pubblica-backoffice.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-backoffice
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Compila
+        run: |
+          dotnet publish backoffice/BeactiveAdmin/BeactiveAdmin.csproj -c Release -o out -nologo
+          test -f out/BeactiveAdmin.dll && test -f out/web.config
+          ! grep -ri '"TokenGitHub": *"[^"]' out/appsettings.json
+          cd out && zip -qr ../admin.zip .
+
+      - name: Verifica secret
+        id: check
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ "${{ vars.VPS_TARGET }}" != "iis" ]; then
+            echo "Server Windows/IIS non configurato: compilazione OK, pubblicazione saltata."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pubblica su C:\BeactiveVIP-admin\app
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          if ! $SSH powershell -NoProfile -Command "if (Test-Path C:\\BeactiveVIP-deploy\\publish-admin.ps1) { exit 0 } else { exit 3 }"; then
+            echo "::warning::Sul server manca C:\\BeactiveVIP-deploy\\publish-admin.ps1: lancia una volta deploy/setup-admin.ps1 come amministratore, poi rilancia questo workflow."
+            exit 0
+          fi
+          scp -i ~/.ssh/deploy_key -P "$PORT" admin.zip "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/admin.zip"
+          $SSH powershell -NoProfile -ExecutionPolicy Bypass -File C:\\BeactiveVIP-deploy\\publish-admin.ps1

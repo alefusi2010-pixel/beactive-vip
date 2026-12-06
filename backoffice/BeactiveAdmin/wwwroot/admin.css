@@ -1,0 +1,76 @@
+:root{--verde:#0b3d2e;--verde2:#0f7a43;--menta:#7ee2a8;--arancio:#ff5e13;--linea:#d4e3d9;--nebbia:#eef6f1;--testo:#1f2d27;--grigio:#5b6b64;--rosso:#c62828}
+*{box-sizing:border-box}
+body{margin:0;font-family:Barlow,system-ui,sans-serif;font-size:17px;color:var(--testo);background:#f7faf8;line-height:1.45}
+h1,h2,legend{font-family:"Barlow Condensed",Barlow,sans-serif;color:var(--verde);line-height:1.1}
+h1{font-size:36px;margin:0 0 18px}h2{font-size:24px;margin:24px 0 12px}
+a{color:var(--verde2)}
+.wrap{max-width:1280px;margin:0 auto;padding:24px}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:var(--verde);color:#fff;padding:12px 24px}
+.top a{color:#fff;text-decoration:none;font-weight:600}
+.marchio{display:flex;align-items:center;gap:10px;font-size:20px}
+.marchio .b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#fff;color:var(--arancio);font:700 24px/1 "Barlow Condensed",sans-serif}
+.marchio em{font-style:normal;color:var(--menta)}
+.top nav{display:flex;flex-wrap:wrap;gap:18px;margin-left:auto;align-items:center}
+.top nav a:hover{color:var(--menta)}
+.inline{display:inline}
+button.link{background:none;border:0;color:#fff;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--arancio);color:#fff;border:0;border-radius:999px;padding:11px 20px;font:600 16px Barlow,sans-serif;cursor:pointer;text-decoration:none}
+.btn:hover{background:#d94a06}
+.btn-sec{background:#fff;color:var(--verde);box-shadow:inset 0 0 0 2px var(--verde)}
+.btn-sec:hover{background:var(--verde);color:#fff}
+.btn-rosso{background:var(--rosso)}.btn-rosso:hover{background:#9b1d1d}
+.btn-piccolo{padding:6px 12px;font-size:14px}
+.intesta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.sub{color:var(--grigio);margin-top:-8px}
+.avviso{padding:12px 16px;border-radius:12px;margin:0 0 18px}
+.avviso.ok{background:#dcf5e6;color:#0b5a32}
+.avviso.errore{background:#fde7e4;color:#8f1d12}
+.avviso ul{margin:0;padding-left:20px}
+.pubblicazione{padding:10px 14px;border-radius:12px;background:var(--nebbia);color:var(--verde);font-size:15px;margin:0 0 16px}
+.pubblicazione.corso::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--arancio);margin-right:8px;animation:pulsa 1s infinite alternate}
+@keyframes pulsa{to{opacity:.3}}
+.filtri{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 16px}
+.filtri input,.filtri select{padding:10px 12px;border:1px solid var(--linea);border-radius:10px;font:inherit;background:#fff}
+.filtri input[type=search]{min-width:280px}
+.conta{color:var(--grigio);font-size:14px}
+table.elenco{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;box-shadow:0 1px 0 var(--linea)}
+.elenco th{background:var(--verde);color:#fff;text-align:left;padding:10px 12px;font-weight:600;font-size:15px}
+.elenco td{padding:10px 12px;border-top:1px solid var(--linea);vertical-align:top}
+.elenco td small{display:block;color:var(--grigio);font-size:13px}
+.elenco tr:hover td{background:#f4faf6}
+.elenco tr.spento td{opacity:.55}
+.nowrap{white-space:nowrap}
+.stato{display:inline-block;padding:3px 10px;border-radius:999px;font-size:13px;font-weight:600}
+.stato.pubblicata{background:#dcf5e6;color:#0b5a32}.stato.bozza{background:#fff0e6;color:#9a3a06}
+label{display:block;font-weight:600;margin:0 0 14px}
+label input,label select,label textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;font:400 16px Barlow,sans-serif;background:#fff;color:var(--testo)}
+label input:disabled{background:var(--nebbia)}
+label small,.campo small,fieldset small{display:block;font-weight:400;color:var(--grigio);font-size:13px;margin-top:4px}
+label .conta{float:right;font-weight:400}
+.conta.lungo{color:var(--rosso)}
+.griglia{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:24px;align-items:start}
+@media (max-width:1000px){.griglia{grid-template-columns:1fr}}
+fieldset{border:1px solid var(--linea);border-radius:14px;background:#fff;padding:14px 16px;margin:0 0 16px}
+legend{font-size:20px;padding:0 6px}
+.azioni{display:grid;gap:8px}
+.meta{font-size:14px;color:var(--grigio);margin:10px 0 0}
+.etichetta{display:block;font-weight:600;margin-bottom:6px}
+.editor-barra{display:flex;flex-wrap:wrap;gap:4px;padding:6px;background:var(--nebbia);border:1px solid var(--linea);border-bottom:0;border-radius:10px 10px 0 0;position:sticky;top:0;z-index:2}
+.editor-barra button{background:#fff;border:1px solid var(--linea);border-radius:8px;padding:6px 10px;font:600 14px Barlow,sans-serif;cursor:pointer;color:var(--verde)}
+.editor-barra button:hover{border-color:var(--verde2)}
+.editor-barra .destra{margin-left:auto}
+.editor{min-height:480px;background:#fff;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:16px 20px;font-size:18px;line-height:1.6;outline:none}
+.editor:focus{border-color:var(--verde2)}
+.editor h2,.editor h3{font-family:"Barlow Condensed",sans-serif;color:var(--verde)}
+.editor blockquote{border-left:4px solid var(--menta);margin:0;padding-left:16px;color:var(--grigio)}
+.editor img{max-width:100%}
+.editor-html{width:100%;min-height:480px;font:14px/1.5 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--linea);border-radius:0 0 10px 10px;padding:12px}
+.anteprima-img{width:100%;border-radius:10px;margin-bottom:10px}
+.pericolo{border-color:#f2c2bb}
+.spunta{display:flex;gap:8px;align-items:flex-start;font-weight:400}
+.spunta input{width:auto;margin-top:4px}
+.login{max-width:420px;margin:60px auto;background:#fff;padding:28px;border-radius:18px;box-shadow:0 10px 30px rgba(11,61,46,.12)}
+.modulo-stretto{max-width:520px;background:#fff;padding:20px 24px;border-radius:14px;margin-top:24px;box-shadow:0 1px 0 var(--linea)}
+.modulo-stretto h2{margin-top:0}
+.azioni-riga{display:flex;flex-wrap:wrap;gap:6px}
+.azioni-riga input{padding:6px 10px;border:1px solid var(--linea);border-radius:8px;width:150px}

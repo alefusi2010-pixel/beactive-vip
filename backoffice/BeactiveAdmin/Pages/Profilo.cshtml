@@ -1,0 +1,13 @@
+@page
+@model ProfiloModel
+@{ ViewData["Titolo"] = "Il mio profilo"; }
+<h1>Il mio profilo</h1>
+<p>Utente <b>@User.Identity!.Name</b></p>
+@if (Model.Errore != null) { <p class="avviso errore" role="alert">@Model.Errore</p> }
+<form method="post" class="modulo-stretto">
+  <h2>Cambia password</h2>
+  <label>Password attuale<input type="password" name="Attuale" autocomplete="current-password" required></label>
+  <label>Nuova password (almeno @ArchivioUtenti.LunghezzaMinima caratteri, con lettere e numeri o simboli)<input type="password" name="Nuova" autocomplete="new-password" required minlength="@ArchivioUtenti.LunghezzaMinima"></label>
+  <label>Ripeti la nuova password<input type="password" name="Ripeti" autocomplete="new-password" required></label>
+  <button class="btn">Cambia password</button>
+</form>

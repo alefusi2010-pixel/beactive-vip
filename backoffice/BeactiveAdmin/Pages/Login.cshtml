@@ -1,0 +1,14 @@
+@page
+@model LoginModel
+@{ ViewData["Titolo"] = "Accesso"; }
+<section class="login">
+  <h1>Accesso al back office</h1>
+  <p class="sub">Gestione delle news del sito Beactive.</p>
+  @if (Model.Errore != null) { <p class="avviso errore" role="alert">@Model.Errore</p> }
+  <form method="post">
+    <label>Utente<input name="Utente" value="@Model.Utente" autocomplete="username" required autofocus></label>
+    <label>Password<input name="Password" type="password" autocomplete="current-password" required></label>
+    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl">
+    <button class="btn">Entra</button>
+  </form>
+</section>
