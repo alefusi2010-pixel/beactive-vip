@@ -1,0 +1,172 @@
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using BeactiveAdmin.Servizi;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.Options;
+
+// Comandi da console, per chi gestisce il server:
+//   dotnet BeactiveAdmin.dll utente <nome> [--amministratore]   crea un utente (chiede nome completo e password)
+//   dotnet BeactiveAdmin.dll password <nome>                    reimposta la password di un utente
+if (args.Length > 0 && args[0] is "utente" or "password")
+    return Console_.Esegui(args);
+
+var builder = WebApplication.CreateBuilder(args);
+
+// Configurazione: appsettings.json del programma + admin.json nella cartella di configurazione del server
+// (lì sta il token GitHub, fuori dal repository e dalla cartella del programma)
+var cartella = builder.Configuration["Admin:CartellaConfig"] ?? @"C:\BeactiveVIP-admin\config";
+builder.Configuration.AddJsonFile(Path.Combine(cartella, "admin.json"), optional: true, reloadOnChange: true);
+builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
+builder.Services.Configure<Opzioni>(builder.Configuration.GetSection("Admin"));
+
+var chiavi = builder.Services.AddDataProtection()
+    .SetApplicationName("BeactiveAdmin")
+    .PersistKeysToFileSystem(new DirectoryInfo(Path.Combine(cartella, "chiavi")));
+if (OperatingSystem.IsWindows()) chiavi.ProtectKeysWithDpapi();
+
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
+    .AddCookie(o =>
+    {
+        o.LoginPath = "/Login";
+        o.LogoutPath = "/Logout";
+        o.AccessDeniedPath = "/";
+        o.Cookie.Name = "beactive_admin";
+        o.Cookie.HttpOnly = true;
+        o.Cookie.SameSite = SameSiteMode.Strict;
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        o.ExpireTimeSpan = TimeSpan.FromHours(8);
+        o.SlidingExpiration = true;
+        // Un utente disattivato o eliminato perde subito l'accesso
+        o.Events.OnValidatePrincipal = async ctx =>
+        {
+            var utenti = ctx.HttpContext.RequestServices.GetRequiredService<ArchivioUtenti>();
+            var u = utenti.Trova(ctx.Principal?.Identity?.Name ?? "");
+            if (u is not { Attivo: true } || u.Ruolo != ctx.Principal!.FindFirstValue(ClaimTypes.Role))
+            {
+                ctx.RejectPrincipal();
+                await ctx.HttpContext.SignOutAsync();
+            }
+        };
+    });
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build())
+    .AddPolicy("Amministratore", p => p.RequireRole(Ruoli.Amministratore));
+
+builder.Services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+});
+
+builder.Services.AddRazorPages(o =>
+{
+    o.Conventions.AllowAnonymousToPage("/Login");
+    o.Conventions.AuthorizePage("/Utenti", "Amministratore");
+    o.Conventions.AuthorizePage("/Registro", "Amministratore");
+});
+builder.Services.AddSingleton<ArchivioUtenti>();
+builder.Services.AddSingleton<Registro>();
+builder.Services.AddSingleton<ArchivioNews>();
+builder.Services.AddHttpClient<GitHub>();
+builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
+
+var app = builder.Build();
+
+app.Use(async (ctx, next) =>
+{
+    var opz = ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value;
+    if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.Redirect($"https://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: false);
+        return;
+    }
+    var h = ctx.Response.Headers;
+    h["X-Content-Type-Options"] = "nosniff";
+    h["X-Frame-Options"] = "DENY";
+    h["Referrer-Policy"] = "same-origin";
+    h["X-Robots-Tag"] = "noindex, nofollow";
+    h["Cache-Control"] = "no-store";
+    h["Content-Security-Policy"] = "default-src 'self'; img-src 'self' https: data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; frame-ancestors 'none'; form-action 'self'; base-uri 'self'";
+    if (ctx.Request.IsHttps) h["Strict-Transport-Security"] = "max-age=31536000";
+    await next();
+});
+app.UseExceptionHandler("/Errore");
+app.UseStaticFiles();
+app.UseRouting();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+app.MapRazorPages();
+
+// Stato dell'ultima pubblicazione (per l'avviso "online tra qualche minuto")
+app.MapGet("/api/pubblicazione", async (GitHub gh, CancellationToken ct) =>
+{
+    try { return Results.Json(await gh.UltimaPubblicazione(ct)); }
+    catch (Exception) { return Results.Json(null); }
+});
+
+app.Run();
+return 0;
+
+static class Console_
+{
+    public static int Esegui(string[] args)
+    {
+        var config = new ConfigurationBuilder()
+            .SetBasePath(AppContext.BaseDirectory)
+            .AddJsonFile("appsettings.json", optional: true)
+            .AddEnvironmentVariables("BEACTIVEADMIN_")
+            .Build();
+        var opz = new Opzioni();
+        config.GetSection("Admin").Bind(opz);
+        var utenti = new ArchivioUtenti(Options.Create(opz));
+        if (args.Length < 2) { Console.Error.WriteLine("Indica il nome utente."); return 1; }
+        var nome = args[1];
+
+        if (args[0] == "utente")
+        {
+            Console.Write("Nome e cognome (compare nelle modifiche): ");
+            var completo = Console.ReadLine() ?? "";
+            var pw = ChiediPassword();
+            if (pw == null) return 1;
+            var ruolo = args.Contains("--amministratore") ? Ruoli.Amministratore : Ruoli.Redattore;
+            var err = utenti.Crea(nome, completo, ruolo, pw);
+            Console.WriteLine(err ?? $"Utente '{ArchivioUtenti.Normalizza(nome)}' creato ({ruolo}).");
+            return err == null ? 0 : 1;
+        }
+        var p = ChiediPassword();
+        if (p == null) return 1;
+        var e = utenti.ImpostaPassword(nome, p);
+        Console.WriteLine(e ?? "Password aggiornata.");
+        return e == null ? 0 : 1;
+    }
+
+    static string? ChiediPassword()
+    {
+        var p1 = Leggi($"Password (almeno {ArchivioUtenti.LunghezzaMinima} caratteri): ");
+        var p2 = Leggi("Ripeti la password: ");
+        if (p1 != p2) { Console.Error.WriteLine("Le password non coincidono."); return null; }
+        if (ArchivioUtenti.ControllaPassword(p1) is { } e) { Console.Error.WriteLine(e); return null; }
+        return p1;
+    }
+
+    static string Leggi(string domanda)
+    {
+        Console.Write(domanda);
+        if (Console.IsInputRedirected) return Console.ReadLine() ?? "";
+        var sb = new System.Text.StringBuilder();
+        while (true)
+        {
+            var k = Console.ReadKey(intercept: true);
+            if (k.Key == ConsoleKey.Enter) break;
+            if (k.Key == ConsoleKey.Backspace) { if (sb.Length > 0) sb.Length--; continue; }
+            sb.Append(k.KeyChar);
+        }
+        Console.WriteLine();
+        return sb.ToString();
+    }
+}

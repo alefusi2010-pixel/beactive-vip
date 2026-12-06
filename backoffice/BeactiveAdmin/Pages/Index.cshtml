@@ -1,0 +1,44 @@
+@page
+@model IndexModel
+@{ ViewData["Titolo"] = "News"; }
+<div class="intesta">
+  <h1>News del sito</h1>
+  <a class="btn" href="~/Modifica">+ Nuova news</a>
+</div>
+<p id="pubblicazione" class="pubblicazione" data-api="@Url.Content("~/api/pubblicazione")" hidden></p>
+@if (Model.Errore != null)
+{
+  <p class="avviso errore" role="alert">@Model.Errore</p>
+}
+else
+{
+  <form method="get" class="filtri">
+    <input type="search" name="q" value="@Model.Q" placeholder="Cerca nel titolo…" aria-label="Cerca nel titolo">
+    <select name="cat" aria-label="Categoria">
+      <option value="">Tutte le categorie</option>
+      @foreach (var c in Model.Categorie) { <option value="@c.Id" selected="@(Model.Cat == c.Id)">@c.Nome</option> }
+    </select>
+    <select name="stato" aria-label="Stato">
+      <option value="">Pubblicate e bozze</option>
+      <option value="pubblicata" selected="@(Model.Stato == "pubblicata")">Pubblicate</option>
+      <option value="bozza" selected="@(Model.Stato == "bozza")">Bozze</option>
+    </select>
+    <button class="btn btn-sec">Filtra</button>
+    <span class="conta">@Model.Elenco.Count di @Model.Totale news</span>
+  </form>
+  <table class="elenco">
+    <thead><tr><th>Titolo</th><th>Categoria</th><th>Data</th><th>Stato</th><th>Ultima modifica</th></tr></thead>
+    <tbody>
+    @foreach (var n in Model.Elenco)
+    {
+      <tr>
+        <td><a href="~/Modifica?cat=@n.Categoria&slug=@Uri.EscapeDataString(n.Slug)"><b>@n.Titolo</b></a><small>@n.Url</small></td>
+        <td>@Model.NomeCategoria(n.Categoria)</td>
+        <td class="nowrap">@IndexModel.DataLeggibile(n.Data)</td>
+        <td><span class="stato @n.Stato">@(n.Stato == "bozza" ? "Bozza" : "Pubblicata")</span></td>
+        <td class="nowrap">@(string.IsNullOrEmpty(n.ModificataDa) ? "—" : n.ModificataDa)<small>@IndexModel.DataOra(n.Modificata)</small></td>
+      </tr>
+    }
+    </tbody>
+  </table>
+}

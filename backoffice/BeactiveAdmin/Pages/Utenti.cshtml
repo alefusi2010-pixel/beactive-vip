@@ -1,0 +1,50 @@
+@page
+@model UtentiModel
+@{ ViewData["Titolo"] = "Utenti"; }
+<h1>Utenti del back office</h1>
+@if (Model.Errore != null) { <p class="avviso errore" role="alert">@Model.Errore</p> }
+<table class="elenco">
+  <thead><tr><th>Utente</th><th>Nome</th><th>Ruolo</th><th>Stato</th><th>Ultimo accesso</th><th></th></tr></thead>
+  <tbody>
+  @foreach (var u in Model.Elenco)
+  {
+    <tr class="@(u.Attivo ? "" : "spento")">
+      <td><b>@u.Nome</b></td>
+      <td>@u.NomeCompleto</td>
+      <td>@(u.Ruolo == Ruoli.Amministratore ? "Amministratore" : "Redattore")</td>
+      <td>@(u.Attivo ? "Attivo" : "Disattivato")</td>
+      <td class="nowrap">@(u.UltimoAccesso is { } d ? IndexModel.DataOra(d.ToString("o")) : "mai")</td>
+      <td class="azioni-riga">
+        <form method="post" asp-page-handler="Password" class="inline">
+          <input type="hidden" name="Nome" value="@u.Nome">
+          <input type="password" name="Password" placeholder="nuova password" autocomplete="new-password" minlength="@ArchivioUtenti.LunghezzaMinima" required aria-label="Nuova password per @u.Nome">
+          <button class="btn btn-sec btn-piccolo">Reimposta</button>
+        </form>
+        @if (u.Nome != User.Identity!.Name)
+        {
+          <form method="post" asp-page-handler="Attivo" class="inline">
+            <input type="hidden" name="Nome" value="@u.Nome">
+            <button class="btn btn-sec btn-piccolo">@(u.Attivo ? "Disattiva" : "Riattiva")</button>
+          </form>
+          <form method="post" asp-page-handler="Ruolo" class="inline">
+            <input type="hidden" name="Nome" value="@u.Nome">
+            <button class="btn btn-sec btn-piccolo">@(u.Ruolo == Ruoli.Amministratore ? "Rendi redattore" : "Rendi amministratore")</button>
+          </form>
+        }
+      </td>
+    </tr>
+  }
+  </tbody>
+</table>
+
+<form method="post" asp-page-handler="Crea" class="modulo-stretto">
+  <h2>Nuovo utente</h2>
+  <label>Nome utente (per il login)<input name="Nome" required pattern="[A-Za-z0-9._\-]{3,30}" autocomplete="off"></label>
+  <label>Nome e cognome<input name="NomeCompleto" required></label>
+  <label>Ruolo
+    <select name="Ruolo"><option value="redattore">Redattore: scrive e pubblica news</option><option value="amministratore">Amministratore: anche gestione utenti</option></select>
+  </label>
+  <label>Password iniziale (almeno @ArchivioUtenti.LunghezzaMinima caratteri)<input type="password" name="Password" required minlength="@ArchivioUtenti.LunghezzaMinima" autocomplete="new-password"></label>
+  <button class="btn">Crea utente</button>
+  <small>Comunica la password di persona o per telefono; l'utente può cambiarla da «Il mio profilo».</small>
+</form>

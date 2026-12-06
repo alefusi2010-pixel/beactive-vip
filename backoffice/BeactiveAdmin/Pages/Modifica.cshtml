@@ -1,0 +1,139 @@
+@page
+@model ModificaModel
+@{
+  ViewData["Titolo"] = Model.Nuova ? "Nuova news" : "Modifica news";
+  var esiste = Model.Esistente;
+  var bloccata = esiste != null && !(esiste.Stato == "bozza" && !esiste.Importata);
+}
+<div class="intesta">
+  <h1>@(Model.Nuova ? "Nuova news" : "Modifica news")</h1>
+  @if (esiste is { Stato: "pubblicata" })
+  {
+    <a class="btn btn-sec" href="@Model.UrlSito@esiste.Url" target="_blank" rel="noopener">Vedi sul sito ↗</a>
+  }
+</div>
+<p id="pubblicazione" class="pubblicazione" data-api="@Url.Content("~/api/pubblicazione")" hidden></p>
+@if (Model.Errori.Count > 0)
+{
+  <div class="avviso errore" role="alert"><ul>@foreach (var e in Model.Errori) { <li>@e</li> }</ul></div>
+}
+
+<form method="post" enctype="multipart/form-data" id="form-news" class="scheda-news">
+  <input type="hidden" name="Cat" value="@Model.Cat">
+  <input type="hidden" name="Slug" value="@Model.Slug">
+
+  <div class="griglia">
+    <div class="colonna">
+      <label>Titolo della news (H1) <span class="conta" data-per="Titolo" data-ideale="70"></span>
+        <input name="Titolo" id="Titolo" value="@Model.Titolo" required maxlength="200">
+      </label>
+      <label>Sottotitolo (H2)
+        <input name="Sottotitolo" value="@Model.Sottotitolo" maxlength="250">
+      </label>
+
+      <div class="campo">
+        <span class="etichetta">Testo</span>
+        <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo">
+          <button type="button" data-cmd="formatBlock" data-val="p" title="Paragrafo">¶</button>
+          <button type="button" data-cmd="formatBlock" data-val="h2" title="Titolo di sezione">H2</button>
+          <button type="button" data-cmd="formatBlock" data-val="h3" title="Sottotitolo di sezione">H3</button>
+          <button type="button" data-cmd="bold" title="Grassetto"><b>G</b></button>
+          <button type="button" data-cmd="italic" title="Corsivo"><i>C</i></button>
+          <button type="button" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button>
+          <button type="button" data-cmd="insertOrderedList" title="Elenco numerato">1. Elenco</button>
+          <button type="button" data-cmd="formatBlock" data-val="blockquote" title="Citazione">❝</button>
+          <button type="button" data-cmd="link" title="Inserisci link">Link</button>
+          <button type="button" data-cmd="unlink" title="Togli link">Togli link</button>
+          <button type="button" data-cmd="removeFormat" title="Togli formattazione">Pulisci</button>
+          <button type="button" data-cmd="html" title="Modifica il codice HTML" class="destra">&lt;/&gt; HTML</button>
+        </div>
+        <div id="editor" class="editor" contenteditable="true" aria-label="Testo della news">@Html.Raw(Model.Corpo)</div>
+        <textarea name="Corpo" id="Corpo" class="editor-html" hidden>@Model.Corpo</textarea>
+        <small>I link interni vanno scritti come /pagina/ (senza www.beactive.it). Il testo viene ripulito al salvataggio: restano titoli, grassetti, elenchi, link e immagini.</small>
+      </div>
+    </div>
+
+    <aside class="colonna laterale">
+      <fieldset>
+        <legend>Pubblicazione</legend>
+        <label>Categoria
+          @if (bloccata)
+          {
+            <input value="@(Model.Categorie.FirstOrDefault(c => c.Id == Model.Categoria)?.Nome ?? Model.Categoria)" disabled>
+            <input type="hidden" name="Categoria" value="@Model.Categoria">
+          }
+          else
+          {
+            <select name="Categoria" required>
+              @foreach (var c in Model.Categorie) { <option value="@c.Id" selected="@(Model.Categoria == c.Id)">@c.Nome</option> }
+            </select>
+          }
+        </label>
+        <label>Data
+          <input type="date" name="Data" value="@Model.Data" required>
+        </label>
+        <label>Indirizzo (slug)
+          @if (esiste != null)
+          {
+            <input value="@esiste.Slug" disabled>
+            <small>/news/@esiste.Categoria/@esiste.Slug/ — non si cambia dopo la creazione, per non perdere la posizione su Google.</small>
+          }
+          else
+          {
+            <input name="NuovoSlug" id="NuovoSlug" value="@Model.NuovoSlug" placeholder="si crea dal titolo" pattern="[A-Za-z0-9][A-Za-z0-9,\-]{2,99}">
+            <small>Si crea in automatico dal titolo; puoi correggerlo prima del primo salvataggio.</small>
+          }
+        </label>
+        <div class="azioni">
+          <button class="btn" name="Azione" value="pubblica">@(esiste is { Stato: "pubblicata" } ? "Salva e aggiorna il sito" : "Pubblica")</button>
+          <button class="btn btn-sec" name="Azione" value="bozza" formnovalidate>@(esiste is { Stato: "pubblicata" } ? "Togli dal sito (bozza)" : "Salva come bozza")</button>
+          <button class="btn btn-sec" name="Azione" value="anteprima" formtarget="_blank" formnovalidate>Anteprima</button>
+        </div>
+        @if (esiste != null)
+        {
+          <p class="meta">Stato: <b>@(esiste.Stato == "bozza" ? "bozza" : "pubblicata")</b>@if (!string.IsNullOrEmpty(esiste.ModificataDa)) {<span> · ultima modifica di @esiste.ModificataDa, @IndexModel.DataOra(esiste.Modificata)</span>}</p>
+        }
+      </fieldset>
+
+      <fieldset>
+        <legend>Immagine</legend>
+        @if (!string.IsNullOrWhiteSpace(Model.ImmagineUrl))
+        {
+          <img class="anteprima-img" src="@(Model.ImmagineUrl.StartsWith("/") ? Model.UrlSito + Model.ImmagineUrl : Model.ImmagineUrl)" alt="">
+        }
+        <label>Carica una nuova immagine (JPG, PNG o WebP, max 3 MB)
+          <input type="file" name="FileImmagine" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label>oppure indirizzo dell'immagine
+          <input name="ImmagineUrl" value="@Model.ImmagineUrl" placeholder="https://… oppure /img_news/…">
+        </label>
+        <label>Testo alternativo (descrive l'immagine)
+          <input name="ImmagineAlt" value="@Model.ImmagineAlt" maxlength="200">
+        </label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Google e social</legend>
+        <label>Title della pagina <span class="conta" data-per="TitoloSeo" data-ideale="60"></span>
+          <input name="TitoloSeo" id="TitoloSeo" value="@Model.TitoloSeo" maxlength="200" placeholder="se vuoto, uguale al titolo">
+        </label>
+        <label>Descrizione per Google <span class="conta" data-per="Descrizione" data-ideale="160"></span>
+          <textarea name="Descrizione" id="Descrizione" rows="4" maxlength="300">@Model.Descrizione</textarea>
+        </label>
+        <label>Titolo negli elenchi delle news
+          <input name="TitoloElenco" value="@Model.TitoloElenco" maxlength="200" placeholder="se vuoto, uguale al titolo">
+        </label>
+      </fieldset>
+
+      @if (esiste != null)
+      {
+        <fieldset class="pericolo">
+          <legend>Elimina</legend>
+          <label class="spunta"><input type="checkbox" name="ConfermaEliminazione" value="true"> Confermo: la news sparisce dal sito e il suo indirizzo darà errore</label>
+          <button class="btn btn-rosso" name="Azione" value="elimina" formnovalidate>Elimina la news</button>
+          <small>Si può recuperare dalla cronologia del repository GitHub.</small>
+        </fieldset>
+      }
+    </aside>
+  </div>
+</form>

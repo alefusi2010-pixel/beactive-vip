@@ -2,3 +2,6 @@ node_modules/
 dist/
 .env
 *.htpasswd
+
+# Pagine news: generate a ogni build da contenuti/news (back office)
+sito/www/news/
