@@ -59,6 +59,12 @@ function fixLinks(html, isBlog) {
   return html;
 }
 
+// Assistente virtuale (icona in basso a destra): script versionato con l'impronta del file
+const ASSISTENTE = join(OUT, 'assets', 'assistente.js');
+const tagAssistente = existsSync(ASSISTENTE)
+  ? `<script src="/assets/assistente.js?v=${createHash('sha1').update(readFileSync(ASSISTENTE)).digest('hex').slice(0, 10)}" defer></script>\n`
+  : '';
+
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
 const urls = [];
 for (const f of files) {
@@ -69,6 +75,7 @@ for (const f of files) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   }
+  if (tagAssistente && !html.includes('/assets/assistente.js')) html = html.replace(/<\/body>/i, tagAssistente + '</body>');
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
 }

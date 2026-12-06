@@ -8,4 +8,7 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>
+  <ItemGroup>
+    <None Update="Assistente/conoscenza.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

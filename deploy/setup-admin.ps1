@@ -10,8 +10,10 @@
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
 param(
-  [string] $CreaAmministratore
+  [string] $CreaAmministratore,
+  [switch] $ChiaveAssistente
 )
 $ErrorActionPreference = 'Stop'
 
@@ -33,6 +35,24 @@ if ($CreaAmministratore) {
   Push-Location $AppDir
   try { & dotnet .\BeactiveAdmin.dll utente $CreaAmministratore --amministratore } finally { Pop-Location }
   exit $LASTEXITCODE
+}
+
+# 0b. Chiave API Anthropic dell'assistente virtuale: salvata solo in config\admin.json (mai nel repository)
+if ($ChiaveAssistente) {
+  $adminJson = "$ConfigDir\admin.json"
+  if (-not (Test-Path $adminJson)) { throw 'Manca admin.json: lancia prima setup-admin.ps1 senza opzioni.' }
+  Write-Output 'Crea la chiave su https://console.anthropic.com/settings/keys (meglio in un workspace dedicato, con un limite di spesa mensile).'
+  $sec = Read-Host 'Incolla la chiave API (non viene mostrata)' -AsSecureString
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  if (-not $key) { throw 'Chiave vuota: nessuna modifica.' }
+  $cfg = Get-Content -Raw -Encoding UTF8 $adminJson | ConvertFrom-Json
+  $ass = [pscustomobject]@{ Attivo = $true; ChiaveApi = $key }
+  if ($cfg.PSObject.Properties['Assistente']) { $cfg.Assistente = $ass } else { $cfg | Add-Member -NotePropertyName Assistente -NotePropertyValue $ass }
+  $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $adminJson
+  Remove-Variable key, sec, ass
+  Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+  Write-Output 'Chiave salvata in admin.json e back office riavviato: l''assistente del sito è attivo.'
+  exit 0
 }
 
 # 1. ASP.NET Core Hosting Bundle (.NET 10): serve a IIS per eseguire il back office
