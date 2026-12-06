@@ -1,0 +1,44 @@
+# Importa le pagine dei comuni in area bianca da www.beactive.it nel nuovo sito (sito/www/copertura-fibra-comuni/).
+# Gira sul ramo "importa-comuni" (non pubblica nulla): scarica le pagine, le trasforma con la nuova palette e
+# le 4 offerte a prezzo da area bianca, e salva il risultato nello stesso ramo. Il merge su main lo pubblica.
+name: Importa pagine comuni
+
+on:
+  push:
+    branches: [importa-comuni]
+    paths: ['strumenti/comuni/**', '.github/workflows/importa-comuni.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importa-comuni
+  cancel-in-progress: true
+
+jobs:
+  importa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Scarica le pagine attuali da www.beactive.it
+        run: python3 strumenti/comuni/scarica.py "$RUNNER_TEMP/comuni-beactive.json.gz"
+
+      - name: Trasforma per il nuovo sito
+        run: |
+          rm -rf sito/www/copertura-fibra-comuni
+          python3 strumenti/comuni/trasforma.py "$RUNNER_TEMP/comuni-beactive.json.gz" sito/www
+
+      - name: Salva il risultato nel ramo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add sito/www/copertura-fibra-comuni
+          git commit -q -m "Pagine comuni aree bianche importate da www.beactive.it" || echo "Nessuna modifica"
+          git push
