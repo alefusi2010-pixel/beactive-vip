@@ -20,6 +20,7 @@ var cartella = builder.Configuration["Admin:CartellaConfig"] ?? @"C:\BeactiveVIP
 builder.Configuration.AddJsonFile(Path.Combine(cartella, "admin.json"), optional: true, reloadOnChange: true);
 builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
 builder.Services.Configure<Opzioni>(builder.Configuration.GetSection("Admin"));
+builder.Services.Configure<OpzioniAssistente>(builder.Configuration.GetSection("Assistente"));
 
 var chiavi = builder.Services.AddDataProtection()
     .SetApplicationName("BeactiveAdmin")
@@ -65,6 +66,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("login", ctx => RateLimitPartition.GetFixedWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
+    // Assistente del sito: al massimo 20 domande ogni 10 minuti per indirizzo (controllo dei costi)
+    o.AddPolicy("assistente", ctx => RateLimitPartition.GetSlidingWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
+        _ => new SlidingWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5 }));
 });
 
 builder.Services.AddRazorPages(o =>
@@ -77,6 +82,7 @@ builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
 builder.Services.AddSingleton<ArchivioNews>();
 builder.Services.AddHttpClient<GitHub>();
+builder.Services.AddHttpClient<Assistente>();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
 
 var app = builder.Build();
@@ -84,7 +90,8 @@ var app = builder.Build();
 app.Use(async (ctx, next) =>
 {
     var opz = ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value;
-    if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase))
+    if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/api/assistente"))
     {
         ctx.Response.Redirect($"https://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: false);
         return;
@@ -121,8 +128,32 @@ app.MapGet("/api/pubblicazione", async (GitHub gh, CancellationToken ct) =>
     catch (Exception) { return Results.Json(null); }
 });
 
+// Assistente virtuale del sito (pubblico, senza login): riceve la conversazione e restituisce la risposta
+app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, CancellationToken ct) =>
+{
+    // solo dal sito stesso
+    var origine = ctx.Request.Headers.Origin.ToString();
+    if (origine.Length > 0 && (!Uri.TryCreate(origine, UriKind.Absolute, out var o) || !o.Host.Equals(ctx.Request.Host.Host, StringComparison.OrdinalIgnoreCase)))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (!assistente.Configurato) return Results.Json(new { testo = "L'assistente virtuale non è ancora attivo. Intanto trovi tutto nelle [offerte](/offerte-internet-casa/) e in [Supporto e contatti](/supporto-offerte-fibra-adsl/).", errore = true });
+    RichiestaAssistente? r;
+    try { r = await ctx.Request.ReadFromJsonAsync<RichiestaAssistente>(ct); }
+    catch (Exception) { return Results.BadRequest(); }
+    var chat = (r?.Messaggi ?? [])
+        .Where(m => m is not null && !string.IsNullOrWhiteSpace(m.Testo))
+        .Select(m => new MessaggioChat(m.Ruolo == "assistente" ? "assistente" : "utente", m.Testo.Trim().Length > 1000 ? m.Testo.Trim()[..1000] : m.Testo.Trim()))
+        .TakeLast(12).ToList();
+    while (chat.Count > 0 && chat[0].Ruolo == "assistente") chat.RemoveAt(0);
+    if (chat.Count == 0 || chat[^1].Ruolo != "utente") return Results.BadRequest();
+    var esito = await assistente.RispondiAsync(chat, ct);
+    return Results.Json(new { testo = esito.Testo, errore = esito.Errore });
+}).AllowAnonymous().RequireRateLimiting("assistente").DisableAntiforgery();
+
 app.Run();
 return 0;
+
+record RichiestaAssistente(List<MessaggioRichiesta>? Messaggi);
+record MessaggioRichiesta(string Ruolo, string Testo);
 
 static class Console_
 {
