@@ -36,6 +36,21 @@
       aggiorna();
     });
   }
+
+  // Recensioni in home: ogni settimana (da lunedì 30 novembre 2026) 4 recensioni a 5 stelle e 2 a 4 stelle diverse
+  function recensioni(root) {
+    var g = root.querySelector('#rv-grid'), dati = root.querySelector('#rv-pool');
+    if (!g || !dati) return;
+    try {
+      var pool = JSON.parse(dati.textContent), c5 = pool.c5, c4 = pool.c4;
+      var lun0 = Date.UTC(2026, 10, 30), sett = Math.floor((Date.now() - lun0) / 6048e5);
+      function prendi(lista, n, k) { var out = []; for (var i = 0; i < n; i++) out.push(lista[(((k * n + i) % lista.length) + lista.length) % lista.length]); return out; }
+      var a = prendi(c5, 4, sett), b = prendi(c4, 2, sett);
+      g.innerHTML = [a[0], a[1], b[0], a[2], a[3], b[1]].join('');
+    } catch (e) { /* resta la selezione statica */ }
+  }
+  var initBase = init;
+  init = function (root) { initBase(root); recensioni(root); };
   window.SiteJS = { init: init };
   if (document.readyState !== 'loading') init(document); else document.addEventListener('DOMContentLoaded', function () { init(document); });
 })();
