@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // Pubblica il nuovo sito Beactive dalle pagine statiche in sito/ (201 pagine: 178 di www.beactive.it e 23 del blog).
 //   npm run build           -> dist/ per la produzione (www.beactive.it)
 //   npm run build:preview   -> dist/ per l'anteprima protetta (www.beactive.vip): noindex ovunque, niente sitemap
@@ -73,7 +74,7 @@ for (const f of files) {
 }
 
 // 404
-const css = '/assets/site.css';
+const css = '/assets/site.css?v=' + createHash('md5').update(readFileSync(join(OUT, 'assets', 'site.css'))).digest('hex').slice(0, 8);
 writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8">
 <meta name="robots" content="noindex, nofollow">
