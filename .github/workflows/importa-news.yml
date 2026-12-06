@@ -1,0 +1,42 @@
+# Importa nel nuovo sito le news elencate in strumenti/news/da-importare.txt, leggendole da www.beactive.it.
+# Gira sul ramo "importa-news" (non pubblica nulla) e salva i nuovi file in contenuti/news nello stesso ramo.
+name: Importa news
+
+on:
+  push:
+    branches: [importa-news]
+    paths: ['strumenti/news/importa.py', 'strumenti/news/da-importare.txt', '.github/workflows/importa-news.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: importa-news
+  cancel-in-progress: true
+
+jobs:
+  importa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Importa le news
+        run: |
+          pip install --quiet beautifulsoup4
+          python3 strumenti/news/importa.py
+      - name: Controlla che le pagine si generino
+        run: node strumenti/news/genera.mjs /tmp/prova
+      - name: Salva nel ramo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898699+github-actions[bot]@users.noreply.github.com"
+          git add contenuti/news
+          git commit -q -m "News importate da www.beactive.it (le più cliccate su Google negli ultimi 16 mesi)" || echo "Nessuna modifica"
+          git push
