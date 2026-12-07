@@ -21,6 +21,7 @@ builder.Configuration.AddJsonFile(Path.Combine(cartella, "admin.json"), optional
 builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
 builder.Services.Configure<Opzioni>(builder.Configuration.GetSection("Admin"));
 builder.Services.Configure<OpzioniAssistente>(builder.Configuration.GetSection("Assistente"));
+builder.Services.Configure<OpzioniIndirizzi>(builder.Configuration.GetSection("Indirizzi"));
 
 var chiavi = builder.Services.AddDataProtection()
     .SetApplicationName("BeactiveAdmin")
@@ -70,6 +71,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("assistente", ctx => RateLimitPartition.GetSlidingWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
         _ => new SlidingWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5 }));
+    // Autocomplete indirizzi della verifica copertura: una richiesta per tasto (con attesa di 220 ms), quindi limite largo
+    o.AddPolicy("indirizzi", ctx => RateLimitPartition.GetSlidingWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
+        _ => new SlidingWindowRateLimiterOptions { PermitLimit = 240, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
 });
 
 builder.Services.AddRazorPages(o =>
@@ -83,15 +88,31 @@ builder.Services.AddSingleton<Registro>();
 builder.Services.AddSingleton<ArchivioNews>();
 builder.Services.AddHttpClient<GitHub>();
 builder.Services.AddHttpClient<Assistente>();
+builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
+builder.Services.AddHttpClient<Indirizzi>();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
 
 var app = builder.Build();
+
+// Lo stesso programma è pubblicato anche come applicazione IIS /api (per gli indirizzi /api/indirizzo/... del sito):
+// lì risponde solo agli indirizzi, niente pagine del back office.
+app.Use(async (ctx, next) =>
+{
+    if (ctx.Request.PathBase.Equals("/api", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/indirizzo", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
 
 app.Use(async (ctx, next) =>
 {
     var opz = ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value;
     if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-        && !ctx.Request.Path.StartsWithSegments("/api/assistente"))
+        && !ctx.Request.Path.StartsWithSegments("/api/assistente")
+        && !ctx.Request.Path.StartsWithSegments("/indirizzo") && !ctx.Request.Path.StartsWithSegments("/api/indirizzo"))
     {
         ctx.Response.Redirect($"https://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: false);
         return;
@@ -149,8 +170,37 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
     return Results.Json(new { testo = esito.Testo, errore = esito.Errore });
 }).AllowAnonymous().RequireRateLimiting("assistente").DisableAntiforgery();
 
+// Autocomplete indirizzi della verifica copertura (pubblico, senza login). Il sito chiama /api/indirizzo/...
+// (applicazione IIS /api); sotto /admin restano raggiungibili anche come /admin/api/indirizzo/...
+//   comuni?q=…                  → copertura.beactive.it/api/Comune?type=json&comune=…
+//   vie?comune=…&q=…            → api/Indirizzo?type=json&comune=…&indirizzo=…
+//   civici?comune=…&via=…&q=…   → api/Civico?type=json&comune=…&indirizzo=…&civico=…
+foreach (var prefisso in new[] { "/indirizzo", "/api/indirizzo" })
+{
+    var g = app.MapGroup(prefisso).AllowAnonymous().RequireRateLimiting("indirizzi");
+    g.MapGet("/comuni", (HttpContext ctx, Indirizzi ind, string? q, CancellationToken ct) =>
+        RispostaIndirizzi(ctx, Indirizzi.Pulisci(q, 2) is { } c ? ind.Comuni(c, ct) : null));
+    g.MapGet("/vie", (HttpContext ctx, Indirizzi ind, string? comune, string? q, CancellationToken ct) =>
+        RispostaIndirizzi(ctx, Indirizzi.Pulisci(comune, 2) is { } c && Indirizzi.Pulisci(q, 2) is { } v ? ind.Vie(c, v, ct) : null));
+    g.MapGet("/civici", (HttpContext ctx, Indirizzi ind, string? comune, string? via, string? q, CancellationToken ct) =>
+        RispostaIndirizzi(ctx, Indirizzi.Pulisci(comune, 2) is { } c && Indirizzi.Pulisci(via, 2) is { } v && Indirizzi.Pulisci(q, 1) is { } n ? ind.Civici(c, v, n, ct) : null));
+}
+
 app.Run();
 return 0;
+
+static async Task<IResult> RispostaIndirizzi(HttpContext ctx, Task<List<string>?>? ricerca)
+{
+    // solo dal sito stesso (le richieste GET dalla stessa origine di solito non mandano Origin)
+    var origine = ctx.Request.Headers.Origin.ToString();
+    if (origine.Length > 0 && (!Uri.TryCreate(origine, UriKind.Absolute, out var o) || !o.Host.Equals(ctx.Request.Host.Host, StringComparison.OrdinalIgnoreCase)))
+        return Results.StatusCode(StatusCodes.Status403Forbidden);
+    if (ricerca is null) return Results.BadRequest(new { errore = "Parametri mancanti o non validi" });
+    var elenco = await ricerca;
+    if (elenco is null) return Results.Json(new { errore = "Servizio di copertura non disponibile" }, statusCode: StatusCodes.Status502BadGateway);
+    ctx.Response.Headers.CacheControl = "private, max-age=600";
+    return Results.Json(elenco);
+}
 
 record RichiestaAssistente(List<MessaggioRichiesta>? Messaggi);
 record MessaggioRichiesta(string Ruolo, string Testo);

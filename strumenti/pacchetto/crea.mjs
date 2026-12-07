@@ -7,7 +7,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming } from '../inserti.mjs';
+import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura } from '../inserti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = process.argv[2];
@@ -30,6 +30,7 @@ const walk = (d) => readdirSync(d).flatMap((n) => {
   return statSync(p).isDirectory() ? walk(p) : [p];
 });
 const tag = tagAssistente(join(OUT, 'www'));
+const tagCov = tagCopertura(join(OUT, 'www'));
 const righe = [['sito', 'url', 'file', 'titolo']];
 let pagine = 0;
 for (const host of ['www', 'blog']) {
@@ -37,7 +38,7 @@ for (const host of ['www', 'blog']) {
   for (const f of walk(base).filter((x) => x.endsWith('.html')).sort()) {
     let html = readFileSync(f, 'utf8');
     html = aggiungiOpzioneGaming(html);
-    if (host === 'www') html = aggiungiAssistente(html, tag);
+    if (host === 'www') html = aggiungiCopertura(aggiungiAssistente(html, tag), tagCov);
     writeFileSync(f, html);
     pagine++;
     const rel = relative(base, f).split(sep).join('/');

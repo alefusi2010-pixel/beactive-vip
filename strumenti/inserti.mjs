@@ -20,6 +20,20 @@ export function aggiungiAssistente(html, tag) {
   return html.replace(/<\/body>/i, tag + '</body>');
 }
 
+// Verifica copertura (comune → via → civico con autocomplete): lo script va in ogni pagina che contiene il modulo
+// (div class="cov ..."), anche se il modulo viene ridisegnato e il tag si perde
+export function tagCopertura(cartellaWww) {
+  const f = join(cartellaWww, 'assets', 'copertura.js');
+  if (!existsSync(f)) return '';
+  const v = createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10);
+  return `<script src="/assets/copertura.js?v=${v}" defer></script>\n`;
+}
+
+export function aggiungiCopertura(html, tag) {
+  if (!tag || html.includes('/assets/copertura.js') || !/class="cov[ "]/.test(html)) return html;
+  return html.replace(/<\/body>/i, tag + '</body>');
+}
+
 // Opzione Gaming: riquadro subito sotto le offerte (sezione offerte del sito e pagine dei comuni)
 const PARZ_GAMING = join(ROOT, 'contenuti', 'parziali', 'opzione-gaming.html');
 const opzioneGaming = existsSync(PARZ_GAMING) ? readFileSync(PARZ_GAMING, 'utf8').trim() + '\n' : '';

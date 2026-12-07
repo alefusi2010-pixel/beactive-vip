@@ -315,6 +315,10 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .cov-sug{position:absolute;z-index:20;left:0;right:0;top:100%;margin:4px 0 0;padding:4px;list-style:none;background:#fff;border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 24px rgba(0,0,0,.1);max-height:280px;overflow:auto}
 .cov-sug li{padding:9px 10px;border-radius:7px;cursor:pointer;font-size:15px}
 .cov-sug li:hover,.cov-sug li[aria-selected=true]{background:var(--mist)}
+.cov-sug li.cov-sug-info{cursor:default;color:var(--muted);font-size:14px}
+.cov-sug li.cov-sug-info:hover{background:none}
+@media(min-width:761px){.cov-n .cov-sug{left:auto;min-width:150px}}
+@media(pointer:coarse){.cov-sug{max-height:45vh;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}.cov-sug li{padding:13px 12px;font-size:16px}}
 .cov-out:empty{display:none}
 .cov-out{margin-top:20px}
 .cov-wait{color:var(--muted)}
