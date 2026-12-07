@@ -90,3 +90,4 @@
 /offerte-fibra-img/loghi/logo-spotify.png
 /offerte-fibra-img/loghi/logo-tidal.png
 /video/beactive-app-demo.mp4
+/video/beactive-app-demo-poster.jpg

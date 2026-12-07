@@ -60,6 +60,8 @@ function fixLinks(html, isBlog) {
     if (p.startsWith('/blog/')) return `href="${BLOG}${p.slice(5)}${h}"`;
     return `href="${WWW}${p}${h}"`;
   });
+  // immagini e video già copiati nel sito (strumenti/risorse) -> relativi, così dopo il go-live non dipendono dal vecchio server
+  html = html.replace(/(src|poster)="https:\/\/www\.beactive\.it(\/[^"]*)"/g, (m, a, p) => (exists(p) ? `${a}="${p}"` : m));
   // immagini che non sono nel pacchetto -> server attuale
   html = html.replace(/src="(\/[^"]+)"/g, (m, p) => (exists(p) ? m : `src="${WWW}${p}"`));
   return html;
@@ -136,5 +138,5 @@ console.log(`${PREVIEW ? 'Anteprima' : 'Produzione'}: ${files.length} pagine in 
 // File (immagini, video, PDF) ancora presi dal server attuale: dopo il go-live www.beactive.it sarà questo sito,
 // quindi devono essere copiati qui (elenco in strumenti/risorse/da-scaricare.txt, workflow "Scarica risorse").
 const mancanti = new Set();
-for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/(?:src|href)="https:\/\/www\.beactive\.it(\/[^"#?]+)/g)) mancanti.add(m[1]);
+for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/(?:src|href|poster)="https:\/\/www\.beactive\.it(\/[^"#?]+)/g)) mancanti.add(m[1]);
 if (mancanti.size) console.warn(`Attenzione: ${mancanti.size} file sono ancora presi da www.beactive.it e vanno copiati nel sito prima del go-live:\n  ${[...mancanti].sort().join('\n  ')}`);
