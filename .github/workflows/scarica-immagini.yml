@@ -1,0 +1,36 @@
+# Scarica le immagini elencate in strumenti/immagini/da-scaricare.txt (nome file + URL), le riduce a 1000 px
+# e le salva in sito/www/img/router/ con un commit sullo stesso ramo. Parte quando cambia l'elenco.
+name: Scarica immagini
+
+on:
+  push:
+    paths: ['strumenti/immagini/da-scaricare.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica e riduci
+        run: |
+          pip install --quiet pillow
+          mkdir -p sito/www/img/router
+          grep -v '^#' strumenti/immagini/da-scaricare.txt | while read -r nome url; do
+            [ -z "$nome" ] && continue
+            curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "/tmp/$nome" "$url"
+            python3 -c "
+          from PIL import Image; import sys
+          im=Image.open('/tmp/$nome'); im.thumbnail((1000,1000)); im.save('sito/www/img/router/$nome','WEBP',quality=82)
+          print('$nome', im.size)"
+          done
+          ls -la sito/www/img/router
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sito/www/img/router
+          git diff --cached --quiet || git commit -m "Immagini router da fritz.com (ridotte a 1000 px)"
+          git push
