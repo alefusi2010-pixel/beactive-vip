@@ -14,11 +14,15 @@
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -Database                   (news nel database BeactiveVIP + avvio rapido)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -AvvioRapido                (il back office si avvia subito dopo ogni pubblicazione)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -SenzaPassword              (toglie la password del sito: resta noindex, /admin resta col suo login)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ConPassword                (rimette la password del sito, utente "anteprima")
 param(
   [string] $CreaAmministratore,
   [switch] $ChiaveAssistente,
   [switch] $Database,
   [switch] $AvvioRapido,
+  [switch] $SenzaPassword,
+  [switch] $ConPassword,
   [string] $IstanzaSql = '.\SQLEXPRESS',
   [string] $Ramo = 'main'
 )
@@ -84,6 +88,25 @@ function Scrivi-PublishAdmin {
   $loc = "$SiteName/admin/avvio"
   Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $true
   Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/basicAuthentication' -Name enabled -Value $false
+}
+
+# 0. Password del sito (Basic Auth, impostata a livello server: un deploy non può cambiarla)
+#    -SenzaPassword: sito aperto a tutti; le pagine restano noindex (X-Robots-Tag e meta) e /admin chiede sempre il login del back office.
+#    -ConPassword:   torna come prima (solo Basic Auth, utente "anteprima").
+if ($SenzaPassword -or $ConPassword) {
+  $aperto = [bool]$SenzaPassword
+  Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $aperto
+  Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/basicAuthentication' -Name enabled -Value (-not $aperto)
+  # anche le applicazioni /admin e /api seguono il sito (il back office ha comunque il suo login)
+  foreach ($sub in @("$SiteName/admin", "$SiteName/api")) {
+    try {
+      Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $sub -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $aperto
+      Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $sub -Filter 'system.webServer/security/authentication/basicAuthentication' -Name enabled -Value (-not $aperto)
+    } catch { }
+  }
+  if ($aperto) { Write-Output 'Password del sito tolta: www.beactive.vip è visibile a tutti (resta noindex; /admin chiede il login del back office).' }
+  else { Write-Output 'Password del sito rimessa (utente "anteprima").' }
+  exit 0
 }
 
 # 0a. Avvio del back office subito dopo ogni pubblicazione

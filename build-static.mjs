@@ -98,7 +98,7 @@ writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html>
 
 // robots, sitemap, configurazione server
 if (PREVIEW) {
-  writeFileSync(join(OUT, 'robots.txt'), '# Anteprima riservata: protetta da password e da X-Robots-Tag: noindex, nofollow\nUser-agent: *\nAllow: /\n');
+  writeFileSync(join(OUT, 'robots.txt'), '# Anteprima: pagine escluse dai motori di ricerca con X-Robots-Tag e meta robots noindex, nofollow\nUser-agent: *\nAllow: /\n');
 } else {
   writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\n`);
   writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.sort().map((u) => `  <url><loc>${WWW}${encodeURI(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
