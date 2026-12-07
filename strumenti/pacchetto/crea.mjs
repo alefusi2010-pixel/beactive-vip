@@ -8,7 +8,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura } from '../inserti.mjs';
+import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from '../inserti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = process.argv[2];
@@ -37,6 +37,7 @@ for (const host of ['www', 'blog']) {
     let html = readFileSync(f, 'utf8');
     html = aggiungiOpzioneGaming(html);
     if (host === 'www') html = aggiungiCopertura(aggiungiAssistente(html, tag), tagCov);
+    html = aggiornaVersioni(html, join(OUT, host));
     writeFileSync(f, html);
     pagine++;
     const rel = relative(base, f).split(sep).join('/');
