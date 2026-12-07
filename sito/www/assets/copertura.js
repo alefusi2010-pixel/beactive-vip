@@ -23,12 +23,18 @@
   function attivo(v) { return v.trim().toUpperCase() === 'ATTIVO'; }
   function mbps(v) { if (!v || !v.trim()) return null; var d = parseFloat(v.replace(',', '.')); return d > 0 ? Math.round(d) : null; }
 
+  var STATO_OF_ATTIVABILE = 105; // stesso valore in backoffice/BeactiveAdmin/Servizi/EsitoCopertura.cs
   function interpreta(cop, fv) {
     var C = function (k) { return S(cop, k); }, F = function (k) { return S(fv, k); };
     var comune = C('ComuneOUT');
     if (!comune.trim() || /NOT FOUND/i.test(C('DescResult'))) return { trovato: false };
     var t = [], vFtth = mbps(C('VelocitaFTTH'));
-    if (si(F('OpenFiber')) || si(C('OpenFiber'))) {
+    /* Open Fiber conta solo se l'edificio è già attivabile: CoperturaFibraVera può dire OpenFiber=SI anche per edifici
+       ancora in lavorazione (es. STATO_BUILDING 102), dove oggi arriva solo l'FTTC. Stati attivabili: 105 e oltre;
+       stato vuoto = nessuna informazione, vale OpenFiber come prima. */
+    var stato = (F('STATO_BUILDING') || C('STATO_BUILDING')).trim();
+    var ofAttivabile = !stato || !/^\d+$/.test(stato) || parseInt(stato, 10) >= STATO_OF_ATTIVABILE;
+    if ((si(F('OpenFiber')) || si(C('OpenFiber'))) && ofAttivabile) {
       // la rete potrebbe andare oltre (XGS-PON), ma mostriamo la velocità massima delle offerte Beactive
       t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Open Fiber', v: 2500 });
     }

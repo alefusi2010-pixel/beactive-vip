@@ -15,6 +15,9 @@ public static class EsitoCopertura
         double.TryParse(v.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out var d) && d > 0 ? (int)Math.Round(d) : null;
     static string Velocita(int v) => v >= 1000 ? (v / 1000.0).ToString("0.#", CultureInfo.InvariantCulture).Replace('.', ',') + " Giga" : v + " Mega";
 
+    /// <summary>Primo STATO_BUILDING di Open Fiber in cui l'edificio è attivabile (stesso valore in assets/copertura.js).</summary>
+    const int StatoOfAttivabile = 105;
+
     sealed record Tecnologia(string Cod, string Nome, string Rete, int V, bool Stima);
 
     /// <summary>Tecnologia per lo shop, come in assets/copertura.js: ftth_of (FTTH Open Fiber), ftth, fttc; vuoto se non c'è fibra.</summary>
@@ -33,7 +36,11 @@ public static class EsitoCopertura
 
         var t = new List<Tecnologia>();
         var vFtth = Mbps(S(cop, "VelocitaFTTH"));
-        if (Si(S(fv, "OpenFiber")) || Si(S(cop, "OpenFiber"))) t.Add(new("ftth", "Fibra FTTH", "Open Fiber", 2500, false));
+        // Open Fiber solo se l'edificio è già attivabile (STATO_BUILDING >= 105, o stato non indicato): CoperturaFibraVera
+        // dice OpenFiber=SI anche per edifici in lavorazione (es. 102), dove oggi arriva solo l'FTTC. Stessa regola in copertura.js.
+        var stato = (S(fv, "STATO_BUILDING") is { Length: > 0 } sf ? sf : S(cop, "STATO_BUILDING")).Trim();
+        var ofAttivabile = stato.Length == 0 || !int.TryParse(stato, out var st) || st >= StatoOfAttivabile;
+        if ((Si(S(fv, "OpenFiber")) || Si(S(cop, "OpenFiber"))) && ofAttivabile) t.Add(new("ftth", "Fibra FTTH", "Open Fiber", 2500, false));
         if (Attivo(S(cop, "copertura_bts_nga_vula_ftth"))) t.Add(new("ftth", "Fibra FTTH", "FiberCop (TIM)", Math.Min(vFtth ?? 1000, 1000), false));
         if (Attivo(S(cop, "copertura_evsdl_bts_vula_nga")) && Mbps(S(cop, "VelocitaEVDSL")) is { } ev) t.Add(new("fttc", "Fibra misto rame (FTTC)", "FiberCop (TIM)", ev, true));
         else if (Attivo(S(cop, "copertura_bts_vula_nga")) && Mbps(S(cop, "VelocitaVDSL")) is { } vd) t.Add(new("fttc", "Fibra misto rame (FTTC)", "FiberCop (TIM)", vd, true));
