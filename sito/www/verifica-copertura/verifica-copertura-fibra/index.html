@@ -9,7 +9,7 @@
 <link rel="icon" href="https://www.beactive.it/img/loghi/favicon.ico">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="stylesheet" href="/assets/site.css?v=803f7172">
+<link rel="stylesheet" href="/assets/site.css?v=1e0efc19">
 </head>
 <body>
 <a class="skip" href="#main">Vai al contenuto</a>
@@ -34,7 +34,7 @@
 <p class="vc-lead">Inserisci il tuo indirizzo e scopri subito quale tecnologia arriva a casa tua, FTTH, FTTC, FWA o ADSL, e quali offerte Beactive puoi attivare.</p>
 <ul class="vc-trust"><li>Gratis e senza impegno</li><li>Nessun dato personale richiesto</li><li>Risultato in pochi secondi</li></ul>
 </div>
-<div class="cov vc-card" id="verifica" data-api="https://copertura.beactive.it/api/" data-indirizzi="/api/indirizzo/">
+<div class="cov vc-card" id="verifica" data-esito="#esito-copertura" data-api="https://copertura.beactive.it/api/" data-indirizzi="/api/indirizzo/">
 <h2>Verifica la copertura al tuo indirizzo</h2>
 <p class="cov-sub">Comune, via e numero civico: ti diciamo quale tecnologia arriva e quali offerte puoi attivare.</p>
 <form class="cov-form" novalidate autocomplete="off">
@@ -46,6 +46,7 @@
 <div class="cov-out" aria-live="polite"></div>
 </div>
 </div></section>
+<section class="cr-sez" id="esito-copertura" aria-live="polite" hidden><div class="wrap"></div></section>
 
 <section class="vc-sec"><div class="wrap">
 <h2>Verifica copertura fibra : qui trovi tutti gli strumenti per effettuare una verifica della copertura internet completa</h2>
