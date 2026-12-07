@@ -1,0 +1,53 @@
+# Pubblica la PRODUZIONE www.beactive.it sulla VPS OVH (sito IIS BeactiveIT, creato da deploy/setup-produzione.ps1).
+# Parte SOLO a mano (Actions > Pubblica produzione > Run workflow): l'anteprima www.beactive.vip si aggiorna a ogni merge su main,
+# la produzione solo quando si decide di portarci le modifiche già provate sull'anteprima.
+name: Pubblica produzione
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: pubblica-produzione
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Build produzione
+        run: npm run build
+
+      - name: Controlli prima di pubblicare
+        run: |
+          set -e
+          test -f dist/sitemap.xml
+          grep -q 'Sitemap: https://www.beactive.it/sitemap.xml' dist/robots.txt
+          grep -q 'https-www' dist/web.config
+          ! grep -q 'X-Robots-Tag' dist/web.config
+          # nessun riferimento all'anteprima
+          ! grep -rIl 'beactive\.vip' dist --include=*.html --include=*.js --include=*.css --include=*.config | grep .
+          # pagine con noindex: solo quelle previste
+          grep -rl 'name="robots" content="noindex' dist --include=*.html | sed 's#^dist/##' | grep -v -E '^(404\.html|accesso-areariservata/index\.html|news/.*|blog/.*)$' > /tmp/noindex.txt || true
+          if [ -s /tmp/noindex.txt ]; then echo "Pagine con noindex non previste:"; cat /tmp/noindex.txt; exit 1; fi
+          echo "Pagine: $(grep -c '<loc>' dist/sitemap.xml) nella sitemap"
+          echo "Immagini ancora sul vecchio server: $(grep -rhoE '(src|poster)="https://www\.beactive\.it/[^"]*"' dist --include=*.html | sort -u | wc -l)"
+
+      - name: Pubblica su C:\inetpub\BeactiveIT
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar -czf prod.tgz -C dist .
+          scp -i ~/.ssh/deploy_key -P "$PORT" prod.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/prod.tgz"
+          ssh -i ~/.ssh/deploy_key -p "$PORT" "$USER@$HOST" powershell -NoProfile -ExecutionPolicy Bypass -File C:\\BeactiveVIP-deploy\\publish-prod.ps1

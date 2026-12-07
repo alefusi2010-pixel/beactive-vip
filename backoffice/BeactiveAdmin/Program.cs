@@ -99,6 +99,22 @@ var app = builder.Build();
 
 // Lo stesso programma è pubblicato anche come applicazione IIS /api (per gli indirizzi /api/indirizzo/... del sito):
 // lì risponde solo agli indirizzi, niente pagine del back office.
+// Istanza pubblica del sito di produzione (Admin:SoloPubblico): risponde solo ad assistente, indirizzi e avvio,
+// le pagine del back office restano su www.beactive.vip/admin.
+app.Use(async (ctx, next) =>
+{
+    if (ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value.SoloPubblico
+        && !ctx.Request.Path.StartsWithSegments("/api/assistente", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/api/indirizzo", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/indirizzo", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/avvio", StringComparison.OrdinalIgnoreCase))
+    {
+        ctx.Response.StatusCode = StatusCodes.Status404NotFound;
+        return;
+    }
+    await next();
+});
+
 app.Use(async (ctx, next) =>
 {
     if (ctx.Request.PathBase.Equals("/api", StringComparison.OrdinalIgnoreCase)

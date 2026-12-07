@@ -21,9 +21,24 @@ public sealed class Opzioni
     /// <summary>Dove scrivere le pagine news; se non indicato: il sito (anteprima) e la cartella del pacchetto (produzione).</summary>
     public UscitaNews[]? UsciteNews { get; set; }
 
-    public IEnumerable<UscitaNews> Uscite() => UsciteNews is { Length: > 0 } u ? u :
-    [
-        new() { Cartella = RadiceSito, Anteprima = true },
-        new() { Cartella = @"C:\BeactiveVIP-deploy\pacchetto\news-produzione", Anteprima = false },
-    ];
+    /// <summary>Sito di produzione www.beactive.it sullo stesso server (creato da deploy/setup-produzione.ps1):
+    /// se la cartella esiste, le pagine news si scrivono anche lì.</summary>
+    public string SitoProduzione { get; set; } = @"C:\inetpub\BeactiveIT";
+
+    /// <summary>Istanza del sito di produzione (/admin di www.beactive.it): solo assistente e indirizzi,
+    /// niente pagine del back office né generazione delle news (le fa l'istanza di www.beactive.vip).</summary>
+    public bool SoloPubblico { get; set; }
+
+    public IEnumerable<UscitaNews> Uscite()
+    {
+        if (UsciteNews is { Length: > 0 } u) return u;
+        var l = new List<UscitaNews>
+        {
+            new() { Cartella = RadiceSito, Anteprima = true },
+            new() { Cartella = @"C:\BeactiveVIP-deploy\pacchetto\news-produzione", Anteprima = false },
+        };
+        if (!string.IsNullOrWhiteSpace(SitoProduzione) && Directory.Exists(SitoProduzione))
+            l.Add(new() { Cartella = SitoProduzione, Anteprima = false });
+        return l;
+    }
 }
