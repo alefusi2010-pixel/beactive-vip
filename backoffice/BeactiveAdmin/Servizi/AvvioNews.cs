@@ -13,6 +13,8 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
 
     protected override async Task ExecuteAsync(CancellationToken ct)
     {
+        // Lo stesso programma gira anche come applicazione IIS /api (solo indirizzi): lì niente news
+        if (string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_APPL_PATH")?.TrimEnd('/'), "/api", StringComparison.OrdinalIgnoreCase)) return;
         if (!db.Configurato) { log.LogWarning("Database non configurato: news non disponibili."); return; }
         for (var tentativo = 1; tentativo <= 5 && !ct.IsCancellationRequested; tentativo++)
         {

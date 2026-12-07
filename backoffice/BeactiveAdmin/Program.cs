@@ -114,7 +114,7 @@ app.Use(async (ctx, next) =>
 {
     var opz = ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value;
     if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-        && !ctx.Request.Path.StartsWithSegments("/api/assistente")
+        && !ctx.Request.Path.StartsWithSegments("/api/assistente") && !ctx.Request.Path.StartsWithSegments("/avvio")
         && !ctx.Request.Path.StartsWithSegments("/indirizzo") && !ctx.Request.Path.StartsWithSegments("/api/indirizzo"))
     {
         ctx.Response.Redirect($"https://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: false);
@@ -144,6 +144,11 @@ app.Use(async (ctx, next) =>
 });
 app.UseAuthorization();
 app.MapRazorPages();
+
+// Avvio subito dopo la pubblicazione: publish-admin.ps1 chiama /admin/avvio da questo server (risponde solo in locale)
+app.MapGet("/avvio", (HttpContext ctx) =>
+    ctx.Connection.RemoteIpAddress is { } ip && System.Net.IPAddress.IsLoopback(ip) ? Results.Text("ok") : Results.NotFound())
+    .AllowAnonymous();
 
 // Assistente virtuale del sito (pubblico, senza login): riceve la conversazione e restituisce la risposta
 app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, CancellationToken ct) =>
