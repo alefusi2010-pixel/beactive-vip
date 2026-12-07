@@ -128,36 +128,48 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         foreach (var c in cats)
         {
             var id = Str(c, "id")!;
-            var propri = news.Where(n => n["categoria"] == id && !BoolUguale(n.D, "inElenchi", false)).ToList();
-            var urlPropri = propri.Select(n => n.Url).ToHashSet();
-            var da = arch.Where(a => Str(a, "categoria") == id && !urlPropri.Contains(Str(a, "url") ?? ""))
-                .Select(a => new Voce { D = a, Url = Str(a, "url") ?? "", Archivio = true });
-            elenchi[id] = Ordina(propri.Concat(da));
+            // solo le news del database: le schede d'archivio portavano a pagine che il nuovo sito non ha
+            elenchi[id] = Ordina(news.Where(n => n["categoria"] == id && !BoolUguale(n.D, "inElenchi", false)));
         }
 
-        var bottoni = string.Concat(cats.Select(c => $"<a class=\"btn btn-ghost btn-sm\" href=\"/news/{Str(c, "id")}/\">{EscTesto(Str(c, "nome"))}</a>"));
+        string Bottoni(string? attiva) =>
+            $"<a class=\"nx-chip{(attiva == null ? " on" : "")}\" href=\"/news/\">Tutte <span>{elenchi.Values.Sum(l => l.Count)}</span></a>" +
+            string.Concat(cats.Where(c => elenchi[Str(c, "id")!].Count > 0).Select(c => $"<a class=\"nx-chip{(attiva == Str(c, "id") ? " on" : "")}\" href=\"/news/{Str(c, "id")}/\">{EscTesto(Str(c, "nome"))} <span>{elenchi[Str(c, "id")!].Count}</span></a>"));
         static string Meta(string? d) => Vero(d) ? $"<meta name=\"description\" content=\"{EscTesta(d)}\">\n" : "";
         static string Briciole(params (string T, string? U)[] voci) =>
             "<nav aria-label=\"Percorso\" class=\"crumbs wrap\"><ol>" + string.Concat(voci.Select(v => v.U != null
                 ? $"<li><a href=\"{v.U}\">{EscTesto(v.T)}</a></li>" : $"<li aria-current=\"page\">{EscTesto(v.T)}</li>")) + "</ol></nav>";
 
         string TitoloVoce(Voce x) => x.Archivio ? x["titolo"] ?? "" : (Vero(x["titoloElenco"]) ? x["titoloElenco"]! : x["titolo"] ?? "");
-        string Scheda(Voce x)
+        string DataBreveSenzaGiorno(string iso) { var d = Giorno(iso); return $"{d.Day} {Mesi[d.Month - 1]} {d.Year}"; }
+        static string Estratto(string? t, int max = 150)
         {
-            var img = x.Archivio ? x["immagine"] : (Vero(x["miniatura"]) ? x["miniatura"] : x["immagine"]);
-            var alt = x.Archivio ? x["immagineAlt"] : (Vero(x["miniaturaAlt"]) ? x["miniaturaAlt"] : Vero(x["titoloElenco"]) ? x["titoloElenco"] : x["titolo"]);
-            var data = Vero(x["data"]) ? $"<span class=\"d\">{DataLunga(x["data"]!)}</span>" : "";
-            var im = Vero(img) ? $"<img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/>" : "";
-            return $"<article class=\"card\">{im}<div class=\"in\"><h2><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></h2>{data}<a class=\"more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+            t = (t ?? "").Trim();
+            if (t.Length <= max) return t;
+            var i = t.LastIndexOf(' ', max);
+            return t[..(i > 60 ? i : max)].TrimEnd(',', ';', ':', '.', ' ') + "…";
         }
-        string SchedaIndice(Voce x)
+        string Scheda(Voce x, bool grande = false, bool conCategoria = true)
         {
-            var conTesto = Ha(x.D, "testoIndice");
-            var testo = conTesto ? x["testoIndice"] : string.Join(' ', new[] { x["categoria"], x["titolo"], x["sottotitolo"] }.Where(Vero));
-            var img = x["immagine"];
-            var alt = conTesto ? x["immagineAlt"] : x["titolo"];
-            var im = Vero(img) ? $"<img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/>" : "";
-            return $"<article class=\"card\">{im}<div class=\"in\"><h2><a href=\"{x.Url}\">{EscTesto(testo)}</a></h2><a class=\"more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+            var img = Vero(x["miniatura"]) ? x["miniatura"] : x["immagine"];
+            if (grande && Vero(x["immagine"])) img = x["immagine"];
+            var alt = Vero(x["miniaturaAlt"]) ? x["miniaturaAlt"] : Vero(x["titoloElenco"]) ? x["titoloElenco"] : x["titolo"];
+            var cat = x["categoria"] ?? "";
+            var meta = (conCategoria ? $"<a class=\"nx-cat\" href=\"/news/{cat}/\">{EscTesto(NomeCat(cat))}</a>" : "")
+                + (Vero(x["data"]) ? $"<time datetime=\"{x["data"]}\">{DataBreveSenzaGiorno(x["data"]!)}</time>" : "");
+            var im = Vero(img) ? $"<a class=\"nx-img\" href=\"{x.Url}\" tabindex=\"-1\" aria-hidden=\"true\"><img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/></a>" : "";
+            var desc = Estratto(Vero(x["descrizione"]) ? x["descrizione"] : x["sottotitolo"], grande ? 220 : 150);
+            return $"<article class=\"nx-card{(grande ? " nx-top" : "")}\">{im}<div class=\"nx-in\"><p class=\"nx-meta\">{meta}</p><h2><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></h2>"
+                + (desc.Length > 0 ? $"<p class=\"nx-desc\">{EscTesto(desc)}</p>" : "") + $"<a class=\"nx-more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+        }
+        // griglia: le prime 'visibili' subito, le altre dentro "Mostra altre" (sempre nella pagina, anche per Google)
+        string Griglia(IEnumerable<Voce> voci, int visibili, bool conCategoria)
+        {
+            var l = voci.ToList();
+            var html = $"<div class=\"nx-grid\">{string.Concat(l.Take(visibili).Select(v => Scheda(v, false, conCategoria)))}</div>";
+            if (l.Count > visibili)
+                html += $"<details class=\"nx-altre\"><summary>Mostra altre {l.Count - visibili} news</summary><div class=\"nx-grid\">{string.Concat(l.Skip(visibili).Select(v => Scheda(v, false, conCategoria)))}</div></details>";
+            return html;
         }
 
         var pagine = new Dictionary<string, string>();
@@ -201,19 +213,19 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 ["canonical"] = $"{Base}/news/{id}/",
                 ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (Str(c, "nome") ?? id, null)),
                 ["h1"] = EscTesto(Str(c, "h1")),
-                ["bottoni"] = bottoni,
-                ["schede"] = string.Concat(elenchi[id].Select(Scheda)),
+                ["intro"] = EscTesto($"Guide e notizie della categoria {Str(c, "nome")}: {elenchi[id].Count} articoli della redazione Beactive."),
+                ["bottoni"] = Bottoni(id),
+                ["schede"] = elenchi[id].Count == 0 ? "<p class=\"nx-vuoto\">Nessuna news in questa categoria, per ora.</p>" : Griglia(elenchi[id], 24, false),
             });
         }
 
-        // pagina /news/: le news nuove dal back office e le voci attuali, le più recenti in cima
-        var nuove = Ordina(news.Where(n => !BoolUguale(n.D, "importata", true) && !BoolUguale(n.D, "inElenchi", false)));
-        var indiceArch = archivioJson["indice"]?.AsArray().OfType<JsonObject>()
-            .Where(v => !nuove.Any(n => n.Url == Str(v, "url")))
-            .OrderBy(v => Num(v, "ordineIndice"))
-            .Select(v => new Voce { D = v, Url = Str(v, "url") ?? "", Archivio = true }) ?? Enumerable.Empty<Voce>();
-        var quante = indiceCfg["quante"] is JsonValue q && q.TryGetValue<int>(out var qq) ? qq : 12;
-        var voci = nuove.Concat(indiceArch).Take(quante).ToList();
+        // pagina /news/: tutte le news del database, la più recente in evidenza
+        var tutteOrd = Ordina(news.Where(n => !BoolUguale(n.D, "inElenchi", false)));
+        var schedeIndice = tutteOrd.Count == 0 ? "<p class=\"nx-vuoto\">Nessuna news pubblicata.</p>"
+            : $"<div class=\"nx-lead\">{Scheda(tutteOrd[0], true)}<div class=\"nx-side\"><p class=\"nx-h\">Le più recenti</p><ul>"
+              + string.Concat(tutteOrd.Skip(1).Take(5).Select(v => $"<li><a href=\"{v.Url}\">{EscTesto(TitoloVoce(v))}</a><span>{EscTesto(NomeCat(v["categoria"] ?? ""))}{(Vero(v["data"]) ? " · " + DataBreveSenzaGiorno(v["data"]!) : "")}</span></li>"))
+              + "</ul></div></div><h2 class=\"nx-tit\">Tutte le news</h2>" + Griglia(tutteOrd.Skip(1), 24, true);
+        var voci = tutteOrd;
         pagine[""] = Riempi(Modello("indice.html"), new()
         {
             ["titoloSeo"] = EscTesta(Str(indiceCfg, "titoloSeo")),
@@ -221,11 +233,12 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             ["canonical"] = $"{Base}/news/",
             ["briciole"] = Briciole(("Home", "/"), ("News", null)),
             ["h1"] = EscTesto(Str(indiceCfg, "h1")),
-            ["bottoni"] = bottoni,
-            ["schede"] = string.Concat(voci.Select(SchedaIndice)),
+            ["intro"] = "Guide pratiche e notizie su fibra, Wi-Fi, app e tecnologia, scritte dalla redazione Beactive.",
+            ["bottoni"] = Bottoni(null),
+            ["schede"] = schedeIndice,
         });
 
-        riepilogo = $"News: {news.Count} pagine, {cats.Count} elenchi, indice con {voci.Count} schede";
+        riepilogo = $"News: {news.Count} pagine, {cats.Count} elenchi, indice con {voci.Count} news";
         return pagine;
     }
 
