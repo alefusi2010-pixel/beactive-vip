@@ -217,47 +217,70 @@
       out.innerHTML = '<div class="cov-res cov-ko"><p><strong>La verifica automatica non è disponibile in questo momento.</strong> Riprova tra poco oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>: controlliamo noi la copertura al tuo indirizzo.</p></div>';
     }
 
+    // Esito: se la pagina ha una sezione dedicata (data-esito) va lì, a tutta larghezza; altrimenti sotto il modulo
+    var ext = box.getAttribute('data-esito') ? document.querySelector(box.getAttribute('data-esito')) : null;
+    var dove = ext ? (ext.querySelector('.wrap') || ext) : out;
+
     function cardOfferta(k, ab, nota) {
       var o = OFFERTE[k];
-      return '<li class="cov-off"><div><b>' + o.nome + '</b><span>' + o.extra + (nota ? ' · ' + nota : '') + '</span></div>' +
-        '<div class="cov-pr"><b>' + o.mese + ' €</b><small>/mese per 6 mesi, poi ' + o.poi + ' €</small><small>Attivazione ' + (ab ? o.attAB : o.att) + ' €</small></div>' +
-        '<a class="btn btn-sm" href="' + SHOP + o.cod + '" target="_blank" rel="noopener">Scegli</a></li>';
+      var att = ab ? '<s>' + o.att + ' €</s> <b>' + o.attAB + ' €</b>' : '<b>' + o.att + ' €</b>';
+      return '<li class="cr-off"><p class="cr-nome">' + o.nome + '</p><p class="cr-extra">' + o.extra + '</p>' +
+        (nota ? '<p class="cr-nota">' + nota + '</p>' : '') +
+        '<p class="cr-prezzo"><b>' + o.mese + ' €</b><span>/mese</span></p><p class="cr-poi">per 6 mesi, poi ' + o.poi + ' €</p>' +
+        '<p class="cr-att">Attivazione ' + att + '</p>' +
+        '<a class="btn" href="' + SHOP + o.cod + '" target="_blank" rel="noopener" aria-label="Scegli ' + o.nome + '">Scegli</a></li>';
     }
 
+    var ICO_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+    var ICO_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>';
+
     function mostraEsito(e) {
-      var ind = esc(leggibile(e.via) + ' ' + e.civico + ', ' + leggibile(e.comune));
       if (!e.trovato) {
-        out.innerHTML = '<div class="cov-res cov-ko"><p><strong>Indirizzo non trovato.</strong> Controlla via e numero civico, oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>.</p></div>';
+        mostra('<div class="cr cr-no"><div class="cr-head"><span class="cr-ico">' + ICO_INFO + '</span><div><h2 class="cr-tit">Indirizzo non trovato</h2>' +
+          '<p class="cr-sub">Controlla via e numero civico, oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>: verifichiamo noi.</p></div></div></div>');
         return 'non_trovato';
       }
-      var best = e.tecnologie[0], html = '', esito;
-      var tecno = e.tecnologie.map(function (x) {
-        return '<li><b>' + x.nome + '</b> fino a ' + velocita(x.v) + (x.stima ? ' <small>(stima)</small>' : '') + '</li>';
-      }).join('');
-      var ab = e.areaBianca;
+      var ind = esc(leggibile(e.via) + ' ' + e.civico + ', ' + leggibile(e.comune));
+      var best = e.tecnologie[0], ab = e.areaBianca, tit, sub, offs = '', esito, ok = true;
       if (e.ftth) {
         esito = e.ftthOF ? 'ftth_of' : 'ftth';
-        var lista = ['base', 'full'].concat(e.ftthOF ? ['iper', 'mobile'] : []);
-        html = '<p class="cov-ok"><strong>Ottima notizia: al tuo indirizzo arriva la fibra FTTH.</strong> Puoi attivare ' +
-          (e.ftthOF ? 'tutte le offerte Beactive, compresa IperFiber fino a 2,5 Giga.' : 'le offerte FibeRevolution fino a 1 Giga simmetrico.') + '</p>' +
-          '<ul class="cov-offs">' + lista.map(function (k) { return cardOfferta(k, ab); }).join('') + '</ul>';
+        tit = 'Al tuo indirizzo arriva la fibra FTTH';
+        sub = e.ftthOF ? 'Puoi attivare tutte le offerte Beactive, compresa IperFiber fino a 2,5 Giga.' : 'Puoi attivare le offerte FiberEvolution fino a 1 Giga simmetrico.';
+        offs = ['base', 'full'].concat(e.ftthOF ? ['iper', 'mobile'] : []).map(function (k) { return cardOfferta(k, ab); }).join('');
       } else if (e.fttc) {
         esito = 'fttc';
         var v = velocita(best.v);
-        html = '<p class="cov-ok"><strong>Al tuo indirizzo arriva la fibra misto rame (FTTC)</strong>, fino a circa ' + v + ' in download.</p>' +
-          '<ul class="cov-offs">' + cardOfferta('base', ab, 'fino a ' + v) + cardOfferta('full', ab, 'fino a ' + v) + '</ul>';
+        tit = 'Al tuo indirizzo arriva la fibra misto rame (FTTC)';
+        sub = 'Velocità stimata fino a circa ' + v + ' in download.';
+        offs = cardOfferta('base', ab, 'Fino a ' + v + ' al tuo indirizzo') + cardOfferta('full', ab, 'Fino a ' + v + ' al tuo indirizzo');
       } else if (e.adsl) {
-        esito = 'adsl';
-        html = '<p><strong>Al tuo indirizzo arriva l\'ADSL</strong>, fino a circa ' + velocita(best.v) + '. La fibra non è ancora disponibile: guarda le nostre <a href="/offerte-adsl/offerte-adsl-casa/">offerte ADSL casa</a>.</p>';
+        esito = 'adsl'; ok = false;
+        tit = 'Al tuo indirizzo arriva l\'ADSL';
+        sub = 'Fino a circa ' + velocita(best.v) + '. La fibra non è ancora disponibile: guarda le <a href="/offerte-adsl/offerte-adsl-casa/">offerte ADSL casa</a>.';
       } else {
-        esito = 'nessuna';
-        html = '<p><strong>A questo civico non risultano linee fisse.</strong> <a href="/supporto-offerte-fibra-adsl/">Contattaci</a>: verifichiamo insieme le alternative.</p>';
+        esito = 'nessuna'; ok = false;
+        tit = 'A questo civico non risultano linee fisse';
+        sub = '<a href="/supporto-offerte-fibra-adsl/">Contattaci</a>: verifichiamo insieme le alternative.';
       }
-      out.innerHTML = '<div class="cov-res"><p class="cov-addr">' + ind + '</p>' +
-        (tecno ? '<ul class="cov-tec">' + tecno + '</ul>' : '') + html +
-        (ab && (e.ftth || e.fttc) ? '<p class="cov-ab">Il tuo comune è in <strong>area bianca</strong>: l\'attivazione costa meno.</p>' : '') +
-        '<p class="cov-fine">Esito indicativo, basato sui dati delle reti al civico. Lo confermiamo prima dell\'attivazione. I dati personali ti vengono chiesti solo alla fine, quando scegli l\'offerta.</p></div>';
+      var tecno = e.tecnologie.map(function (x, i) {
+        return '<li' + (i === 0 ? ' class="top"' : '') + '><b>' + x.nome + '</b><span>rete ' + x.rete + ' · fino a ' + velocita(x.v) + (x.stima ? ' (stima)' : '') + '</span></li>';
+      }).join('');
+      mostra('<div class="cr' + (ok ? '' : ' cr-no') + '">' +
+        '<div class="cr-head"><span class="cr-ico">' + (ok ? ICO_OK : ICO_INFO) + '</span><div>' +
+        '<p class="cr-addr">' + ind + ' <button type="button" class="cr-mod">Cambia indirizzo</button></p>' +
+        '<h2 class="cr-tit">' + tit + '</h2><p class="cr-sub">' + sub + '</p></div></div>' +
+        (tecno ? '<ul class="cr-tec" aria-label="Tecnologie disponibili">' + tecno + '</ul>' : '') +
+        (ab && (e.ftth || e.fttc) ? '<p class="cr-ab"><b>Area bianca</b> Il tuo comune è in area bianca: l\'attivazione costa meno.</p>' : '') +
+        (offs ? '<ul class="cr-offs">' + offs + '</ul>' : '') +
+        '<p class="cr-fine">Esito indicativo, basato sui dati delle reti al civico: lo confermiamo prima dell\'attivazione. I dati personali ti vengono chiesti solo alla fine, quando scegli l\'offerta.</p></div>');
       return esito;
+    }
+
+    function mostra(html) {
+      dove.innerHTML = html;
+      if (ext) { ext.hidden = false; out.innerHTML = ''; }
+      var mod = dove.querySelector('.cr-mod');
+      if (mod) mod.addEventListener('click', function () { box.scrollIntoView({ behavior: 'smooth', block: 'start' }); setTimeout(function () { inV.focus(); }, 400); });
     }
 
     f.addEventListener('submit', function (ev) {
@@ -266,6 +289,7 @@
       if (!scelta.comune || !scelta.via || !civ) return;
       var qs = 'type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(scelta.via) + '&civico=' + U(civ);
       btn.disabled = true; out.innerHTML = '<p class="cov-wait">Verifica in corso…</p>';
+      if (ext) ext.hidden = true;
       // prima il portale (/admin/api/indirizzo/copertura, niente CORS), poi, se non risponde, il servizio direttamente
       var verifica = indirizzi('copertura?comune=' + U(scelta.comune) + '&via=' + U(scelta.via) + '&civico=' + U(civ))
         .then(function (r) { if (!r || !r.copertura) throw new Error('Risposta vuota'); return [r.copertura, r.fibraVera || null]; })
@@ -276,7 +300,11 @@
       verifica.then(function (r) {
         var esito = mostraEsito(interpreta(r[0], r[1]));
         try { (window.dataLayer = window.dataLayer || []).push({ event: 'verifica_copertura', esito: esito }); } catch (x) { }
-      }).catch(errore).then(function () { aggiornaStato(); out.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+      }).catch(errore).then(function () {
+        aggiornaStato();
+        if (ext && !ext.hidden) ext.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        else out.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
     });
     aggiornaStato();
   }
