@@ -227,7 +227,7 @@ public sealed partial class Assistente
                     var r = await _ind.Copertura(c4, v4, n4, ct);
                     if (r is null) return Errore("Il servizio di copertura non risponde in questo momento.");
                     var nodo = JsonSerializer.SerializeToNode(r)!;
-                    var esito = EsitoCopertura.Riassumi(nodo["copertura"], nodo["fibraVera"]);
+                    var esito = EsitoCopertura.Riassumi(nodo["copertura"]);
                     if ((bool?)esito["trovato"] == true)
                         verificato(new(c4.ToUpperInvariant(), v4.ToUpperInvariant(), n4.ToUpperInvariant(), (bool?)esito["area_bianca"] == true, EsitoCopertura.Tec(esito)));
                     return esito.ToJsonString();
