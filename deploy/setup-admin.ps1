@@ -96,6 +96,11 @@ function Scrivi-PublishAdmin {
 if ($SenzaPassword -or $ConPassword) {
   $aperto = [bool]$SenzaPassword
   Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $aperto
+  if ($aperto) {
+    # l'accesso anonimo usa l'identità dell'application pool (che legge già il sito tramite IIS_IUSRS), non l'utente IUSR
+    Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name userName -Value ''
+    icacls 'C:\inetpub\BeactiveVIP' /grant 'IUSR:(OI)(CI)RX' /T /C /Q | Out-Null
+  }
   Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $SiteName -Filter 'system.webServer/security/authentication/basicAuthentication' -Name enabled -Value (-not $aperto)
   # anche le applicazioni /admin e /api seguono il sito (il back office ha comunque il suo login)
   foreach ($sub in @("$SiteName/admin", "$SiteName/api")) {
