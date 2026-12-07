@@ -9,6 +9,13 @@
   var CHIAVE = 'be-assistente-chat';
   var SEGNO = '[[indirizzo]]';   // l'assistente lo aggiunge quando serve inserire l'indirizzo con i suggerimenti
   var IND = ['/api/indirizzo/', '/admin/api/indirizzo/'];
+  // [[shop]] o [[shop:f_N]]: l'assistente lo aggiunge quando l'utente vuole attivare un'offerta; il sito mostra il pulsante per lo shop
+  var SHOP_RE = /\[\[shop(?::\s*(f_\d+))?\]\]/gi;
+  var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx';
+  /* codici offerta che esistono già nello shop (stessa lista in copertura.js e site.js): per gli altri (IperFiber f_3,
+     IperFiber Mobile f_4) allo shop va solo l'indirizzo. Quando saranno nello shop, aggiungerli qui. */
+  var OFFERTE_SHOP = ['f_1', 'f_2'];
+  var NOMI = { f_1: 'FiberEvolution Base', f_2: 'FiberEvolution Full', f_3: 'IperFiber', f_4: 'IperFiber Mobile' };
   var GUIDATO = 'Inserisco l\'indirizzo con i suggerimenti';
   var SUGGERIMENTI = ['Arriva la fibra a casa mia?', GUIDATO, 'Che differenza c\'è tra le offerte?', 'Come funziona Flexy?', 'Quanto costa l\'attivazione?'];
   var BENVENUTO = 'Ciao! Sono l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';
@@ -31,6 +38,9 @@
     '.bea-m.bot{background:#fff;border:1px solid #d4e3d9;border-bottom-left-radius:4px;align-self:flex-start}',
     '.bea-m.io{background:#145a43;color:#fff;border-bottom-right-radius:4px;align-self:flex-end}',
     '.bea-m a{color:#0f7a43;font-weight:600}.bea-m.io a{color:#7ee2a8}',
+    '.bea-shop{display:block;margin-top:10px;text-align:center;background:#ff5e13;color:#fff!important;text-decoration:none;border-radius:12px;padding:11px 14px;font:600 16px Barlow,sans-serif}',
+    '.bea-shop:hover{background:#e04f0c}',
+    '.bea-shop small{display:block;font-weight:400;font-size:13px;opacity:.9;margin-top:2px}',
     '.bea-m ul{margin:6px 0;padding-left:18px}.bea-m p{margin:0 0 6px}.bea-m p:last-child{margin:0}',
     '.bea-sug{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px;background:#f4faf6}',
     '.bea-sug button{border:1px solid #0f7a43;background:#fff;color:#145a43;border-radius:999px;padding:6px 12px;font:600 14px Barlow,sans-serif;cursor:pointer}',
@@ -90,6 +100,55 @@
     });
     if (lista) html += '</ul>';
     return html;
+  }
+
+  /* Indirizzo verificato: stesso salvataggio della pagina Verifica copertura (localStorage 'be-indirizzo', 24 ore),
+     così lo usano anche i pulsanti "Scegli" delle altre pagine (site.js) */
+  function indirizzoSalvato() {
+    try {
+      var d = JSON.parse(localStorage.getItem('be-indirizzo') || 'null');
+      if (d && d.comune && d.indirizzo && d.civico && Date.now() - (d.t || 0) < 864e5) return d;
+    } catch (e) { }
+    return null;
+  }
+  function salvaIndirizzo(v) {
+    if (!v || !v.comune || !v.indirizzo || !v.civico) return;
+    try {
+      if (!v.tec) localStorage.removeItem('be-indirizzo'); // niente fibra a quel civico: non si porta allo shop
+      else localStorage.setItem('be-indirizzo', JSON.stringify({ t: Date.now(), comune: v.comune, indirizzo: v.indirizzo, civico: v.civico, ab: !!v.ab, tec: v.tec }));
+    } catch (e) { }
+  }
+  /* Link allo shop come i pulsanti "Scegli" del sito: con l'indirizzo verificato step=3 + comune, indirizzo e civico
+     (e o=f_N solo se l'offerta esiste già nello shop); senza indirizzo step=2&o=f_N. Lo shop rifà sempre la copertura. */
+  function linkShop(cod) {
+    var d = indirizzoSalvato();
+    cod = (cod || '').toLowerCase();
+    if (!d) return SHOP + (cod ? '?step=2&o=' + cod : '');
+    if (OFFERTE_SHOP.indexOf(cod) < 0) cod = '';
+    return SHOP + '?step=3' + (cod ? '&o=' + cod : '') + '&comune=' + encodeURIComponent(d.comune) + '&indirizzo=' + encodeURIComponent(d.indirizzo) +
+      '&civico=' + encodeURIComponent(d.civico) + (d.ab ? '&ab=1' : '') + (d.tec ? '&tec=' + encodeURIComponent(d.tec) : '');
+  }
+  function pulsanteShop(cod) {
+    cod = (cod || '').toLowerCase();
+    var d = indirizzoSalvato(), a = document.createElement('a');
+    a.className = 'bea-shop'; a.href = linkShop(cod); a.target = '_blank'; a.rel = 'noopener';
+    a.innerHTML = esc(NOMI[cod] ? 'Attiva ' + NOMI[cod] : 'Vai allo shop') + ' →' +
+      (d ? '<small>Per ' + esc(leggibile(d.indirizzo) + ' ' + d.civico + ', ' + leggibile(d.comune)) + '</small>' : '');
+    a.addEventListener('click', function () {
+      a.href = linkShop(cod); // l'indirizzo può essere stato verificato dopo il disegno del pulsante
+      try { (window.dataLayer = window.dataLayer || []).push({ event: 'assistente_shop', offerta: cod || 'nessuna' }); } catch (e) { }
+    });
+    return a;
+  }
+  function senzaSegni(testo) { return String(testo || '').split(SEGNO).join('').replace(SHOP_RE, '').trim(); }
+  // Testo della risposta + eventuali campi dell'indirizzo guidato e pulsante dello shop
+  function mostraRisposta(d, testo, interattivo) {
+    testo = String(testo || '');
+    d.innerHTML = formatta(senzaSegni(testo));
+    if (interattivo && testo.indexOf(SEGNO) >= 0) indirizzoGuidato(d, interattivo);
+    var m, cod = null; SHOP_RE.lastIndex = 0;
+    while ((m = SHOP_RE.exec(testo))) cod = m[1] || cod || '';
+    if (cod !== null) d.appendChild(pulsanteShop(cod));
   }
 
   function carica() { try { return JSON.parse(sessionStorage.getItem(CHIAVE) || '[]'); } catch (e) { return []; } }
@@ -224,10 +283,7 @@
       var d = document.createElement('div');
       d.className = 'bea-m ' + (ruolo === 'utente' ? 'io' : 'bot');
       if (ruolo === 'utente') d.textContent = testo.replace(/\s*\[comune:[^\]]*\]$/, '');
-      else {
-        d.innerHTML = formatta(testo.split(SEGNO).join('').trim());
-        if (guidato && testo.indexOf(SEGNO) >= 0) indirizzoGuidato(d, chiedi);
-      }
+      else mostraRisposta(d, testo, guidato ? chiedi : null);
       msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
       return d;
     }
@@ -270,8 +326,9 @@
         if (!r.ok) throw new Error(r.status);
         return r.json();
       }).then(function (d) {
-        attesa.innerHTML = formatta((d.testo || '').split(SEGNO).join('').trim());
-        if (!d.errore && (d.testo || '').indexOf(SEGNO) >= 0) indirizzoGuidato(attesa, chiedi);
+        if (!d.errore) salvaIndirizzo(d.indirizzo); // prima del pulsante dello shop, che lo usa
+        if (d.errore) attesa.innerHTML = formatta(senzaSegni(d.testo));
+        else mostraRisposta(attesa, d.testo, chiedi);
         if (!d.errore) { chat.push({ ruolo: 'assistente', testo: d.testo }); salva(chat); }
         else { chat.pop(); salva(chat); }
         try { (window.dataLayer = window.dataLayer || []).push({ event: 'assistente_domanda' }); } catch (e) { }

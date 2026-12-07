@@ -168,7 +168,7 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
     while (chat.Count > 0 && chat[0].Ruolo == "assistente") chat.RemoveAt(0);
     if (chat.Count == 0 || chat[^1].Ruolo != "utente") return Results.BadRequest();
     var esito = await assistente.RispondiAsync(chat, ct);
-    return Results.Json(new { testo = esito.Testo, errore = esito.Errore });
+    return Results.Json(new { testo = esito.Testo, errore = esito.Errore, indirizzo = esito.Indirizzo });
 }).AllowAnonymous().RequireRateLimiting("assistente").DisableAntiforgery();
 
 // Autocomplete indirizzi della verifica copertura (pubblico, senza login). Il sito chiama /api/indirizzo/...
