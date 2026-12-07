@@ -740,3 +740,7 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 @media (max-width:980px){.sp-grid{grid-template-columns:repeat(2,1fr)}.sp-app{grid-template-columns:1fr;gap:36px}.sp-dash{margin:24px auto 0}}
 @media (max-width:640px){.sp-grid,.sp-feat,.sp-app-pts{grid-template-columns:1fr}.sp-app-text h2{font-size:31px}.sp-lead{font-size:18px}.sp-paths,.sp-app-sec{padding:48px 0}}
 main#main:has(> .pro-band.sp-area){display:block}
+
+/* Barra IperFiber sotto "1 Giga simmetrico" */
+.sym-strip.iper-strip{margin-top:10px;background:#fff4ec;border-left-color:var(--orange)}.sym-strip.iper-strip b{color:var(--orange-d)}.sym-strip.iper-strip strong{color:var(--navy)}
+@media(max-width:760px){main#main:has(> .pro-band)>.offers .sym-strip~.sym-strip.iper-strip:not(.offer-grid):not(.offer-dots):not(.offer-car){order:1}}
