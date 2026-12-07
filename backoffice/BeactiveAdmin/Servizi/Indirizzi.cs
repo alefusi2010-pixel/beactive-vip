@@ -55,16 +55,15 @@ public sealed partial class Indirizzi
 
     static string E(string s) => Uri.EscapeDataString(s);
 
-    /// <summary>Esito della verifica al civico: le risposte di api/Copertura e api/CoperturaFibraVera così come arrivano
-    /// (le legge copertura.js). Null se api/Copertura non risponde; FibraVera è facoltativa.</summary>
+    /// <summary>Esito della verifica al civico: la risposta di api/Copertura così come arriva (la leggono copertura.js e
+    /// l'assistente). Null se il servizio non risponde. La "fibra vera" (CoperturaFibraVera) per Beactive non si usa.</summary>
     public async Task<object?> Copertura(string comune, string via, string civico, CancellationToken ct)
     {
         var qs = $"type=json&comune={E(comune)}&indirizzo={E(via)}&civico={E(civico)}";
         var a = Grezzo("Copertura/?" + qs, ct);
-        var b = Grezzo("CoperturaFibraVera?" + qs, ct);
         var cop = await a;
         if (cop is null) return null;
-        return new { copertura = cop, fibraVera = await b };
+        return new { copertura = cop };
     }
 
     /// <summary>Risposta JSON del servizio senza modifiche, in cache per 30 minuti.</summary>
