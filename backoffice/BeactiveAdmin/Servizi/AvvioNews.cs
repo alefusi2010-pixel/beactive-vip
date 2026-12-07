@@ -23,10 +23,25 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
                 if (await archivio.Conta(ct) == 0 && gh.Configurato) await ImportaDaGitHub(ct);
                 await archivio.Leggi(true, ct);
                 // Guide (blog e configurazione router) per la pagina /news/: la prima volta dal file pubblicato con l'applicazione
-                if (await archivio.Impostazione("guide", ct) is null)
+                // e alle pubblicazioni successive si aggiungono le guide nuove del file (quelle già nel database restano)
+                var fileGuide = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "guide.json");
+                if (File.Exists(fileGuide))
                 {
-                    var f = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "guide.json");
-                    if (File.Exists(f)) await archivio.SalvaImpostazione("guide", JsonNode.Parse(await File.ReadAllTextAsync(f, ct))!, ct);
+                    var daFile = JsonNode.Parse(await File.ReadAllTextAsync(fileGuide, ct))!.AsArray();
+                    var inDb = (await archivio.Impostazione("guide", ct))?.AsArray();
+                    static string Url(JsonNode? n) => n?["url"]?.GetValue<string>() ?? "";
+                    if (inDb is null) await archivio.SalvaImpostazione("guide", daFile, ct);
+                    else
+                    {
+                        var giaPresenti = inDb.Select(Url).ToHashSet();
+                        if (daFile.Any(n => !giaPresenti.Contains(Url(n))))
+                        {
+                            var dalFile = daFile.Select(Url).ToHashSet();
+                            var unite = new JsonArray(daFile.Select(n => n!.DeepClone())
+                                .Concat(inDb.Where(n => !dalFile.Contains(Url(n))).Select(n => n!.DeepClone())).ToArray());
+                            await archivio.SalvaImpostazione("guide", unite, ct);
+                        }
+                    }
                 }
                 await generatore.GeneraTutto(ct);
                 await SeguiFoglioDiStile(ct);
