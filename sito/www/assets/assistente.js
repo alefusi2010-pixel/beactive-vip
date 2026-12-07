@@ -43,7 +43,7 @@
     '.bea-note{font-size:12px;color:#5b6b64;padding:0 12px 10px;background:#fff}',
     '.bea-note a{color:#5b6b64}',
     '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:52px}.bea-btn .bea-lbl{display:none}.bea-btn{padding:0 4px}',
-    '.bea-pan{right:0;bottom:0;width:100vw;max-width:100vw;height:100dvh;border-radius:0}}',
+    '.bea-pan{left:12px;right:12px;bottom:12px;width:auto;max-width:none;height:min(480px,calc(100dvh - 110px));border-radius:18px;box-shadow:0 12px 40px rgba(11,61,46,.35)}}',
     '@media (prefers-reduced-motion:reduce){.bea-dots i{animation:none;opacity:1}}'
   ].join('\n');
 
