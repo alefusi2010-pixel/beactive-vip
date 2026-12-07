@@ -7,7 +7,10 @@
 
   var API = window.BEACTIVE_ASSISTENTE_API || '/admin/api/assistente';
   var CHIAVE = 'be-assistente-chat';
-  var SUGGERIMENTI = ['Arriva la fibra a casa mia?', 'Che differenza c\'è tra le offerte?', 'Come funziona Flexy?', 'Quanto costa l\'attivazione?'];
+  var SEGNO = '[[indirizzo]]';   // l'assistente lo aggiunge quando serve inserire l'indirizzo con i suggerimenti
+  var IND = ['/api/indirizzo/', '/admin/api/indirizzo/'];
+  var GUIDATO = 'Inserisco l\'indirizzo con i suggerimenti';
+  var SUGGERIMENTI = ['Arriva la fibra a casa mia?', GUIDATO, 'Che differenza c\'è tra le offerte?', 'Come funziona Flexy?', 'Quanto costa l\'attivazione?'];
   var BENVENUTO = 'Ciao! Sono l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';
 
   var css = [
@@ -44,6 +47,18 @@
     '.bea-note a{color:#5b6b64}',
     '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:52px}.bea-btn .bea-lbl{display:none}.bea-btn{padding:0 4px}',
     '.bea-pan{left:12px;right:12px;bottom:12px;width:auto;max-width:none;height:min(480px,calc(100dvh - 110px));border-radius:18px;box-shadow:0 12px 40px rgba(11,61,46,.35)}}',
+    '.bea-ind{margin-top:10px;display:grid;gap:8px;background:#f4faf6;border:1px solid #d4e3d9;border-radius:12px;padding:10px}',
+    '.bea-ind .bea-f{position:relative}',
+    '.bea-ind label{display:block;font-size:12px;font-weight:700;color:#0f7a43;margin:0 0 2px}',
+    '.bea-ind input{width:100%;box-sizing:border-box;border:1px solid #c9dcd0;border-radius:10px;padding:8px 10px;font:400 15px Barlow,sans-serif;color:#1f2d27;background:#fff}',
+    '.bea-ind input:focus{outline:2px solid #0f7a43;border-color:transparent}',
+    '.bea-ind input:disabled{background:#eef3f0;color:#8a978f}',
+    '.bea-ind ul{position:absolute;left:0;right:0;top:100%;z-index:3;list-style:none;margin:2px 0 0;padding:4px 0;background:#fff;border:1px solid #c9dcd0;border-radius:10px;box-shadow:0 8px 20px rgba(11,61,46,.15);max-height:180px;overflow-y:auto}',
+    '.bea-ind li{padding:7px 12px;cursor:pointer;font-size:15px}',
+    '.bea-ind li[aria-selected="true"],.bea-ind li:hover{background:#e1f3e9}',
+    '.bea-ind li.bea-vuoto{color:#5b6b64;cursor:default;background:none}',
+    '.bea-ind button{border:0;border-radius:10px;background:#ff5e13;color:#fff;font:600 15px Barlow,sans-serif;padding:9px;cursor:pointer}',
+    '.bea-ind button:disabled{opacity:.5;cursor:default}',
     '@media (prefers-reduced-motion:reduce){.bea-dots i{animation:none;opacity:1}}'
   ].join('\n');
 
@@ -80,6 +95,106 @@
   function carica() { try { return JSON.parse(sessionStorage.getItem(CHIAVE) || '[]'); } catch (e) { return []; } }
   function salva(c) { try { sessionStorage.setItem(CHIAVE, JSON.stringify(c.slice(-20))); } catch (e) { } }
 
+
+  /* --- Indirizzo guidato: comune, via e civico con i suggerimenti (stessi servizi della pagina Verifica copertura) --- */
+  var MIN = ' di del della dei degli delle da dal dalla e in al alla ai agli alle sul sulla d l dell all nell sull dall nel nella con per a ';
+  function leggibile(v) {
+    return String(v || '').trim().toLowerCase().replace("localita'", 'località').split(/\s+/).map(function (p, i) {
+      if (i > 0 && MIN.indexOf(' ' + p + ' ') >= 0) return p;
+      if (i > 0 && p.length >= 2 && /^m{0,3}(c[md]|d?c{0,3})(x[cl]|l?x{0,3})(i[xv]|v?i{0,3})$/.test(p)) return p.toUpperCase();
+      return p.split("'").map(function (x) { return x ? x.charAt(0).toUpperCase() + x.slice(1) : x; }).join("'");
+    }).join(' ');
+  }
+  function cercaIndirizzi(path) {
+    var i = 0;
+    function prova() {
+      return fetch(IND[i] + path, { credentials: 'same-origin', headers: { Accept: 'application/json' } }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        return r.json();
+      }).catch(function (e) { if (++i < IND.length) return prova(); throw e; });
+    }
+    return prova();
+  }
+  function valori(arr, campo) {
+    return (Array.isArray(arr) ? arr : []).map(function (o) { return typeof o === 'string' ? o : (o && (o[campo] || o[campo.charAt(0).toUpperCase() + campo.slice(1)])) || ''; })
+      .filter(function (x, i, a) { return x && a.indexOf(x) === i; });
+  }
+  var U = function (s) { return encodeURIComponent(String(s).trim().toUpperCase()); };
+  var nGuidato = 0;
+
+  function campoAuto(box, etichetta, segnaposto, minimo, cerca, scegli, fmt) {
+    var id = 'bea-ind-' + (++nGuidato);
+    var f = document.createElement('div'); f.className = 'bea-f';
+    f.innerHTML = '<label for="' + id + '">' + etichetta + '</label><input id="' + id + '" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="' + id + '-l" placeholder="' + segnaposto + '"><ul id="' + id + '-l" role="listbox" hidden></ul>';
+    box.appendChild(f);
+    var inp = f.querySelector('input'), ul = f.querySelector('ul'), voci = [], att = -1, timer, giro = 0;
+    function chiudi() { ul.hidden = true; att = -1; inp.setAttribute('aria-expanded', 'false'); }
+    function evid(i) { att = i; [].forEach.call(ul.children, function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); }); }
+    function prendi(i) { var v = voci[i]; if (v == null) return; inp.value = fmt(v); chiudi(); scegli(v); }
+    function mostra(arr, vuoto) {
+      voci = arr.slice(0, 12); ul.innerHTML = '';
+      if (!voci.length) { ul.innerHTML = '<li class="bea-vuoto">' + vuoto + '</li>'; }
+      voci.forEach(function (v, i) {
+        var li = document.createElement('li'); li.setAttribute('role', 'option'); li.textContent = fmt(v);
+        li.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        li.addEventListener('click', function () { prendi(i); });
+        ul.appendChild(li);
+      });
+      ul.hidden = false; inp.setAttribute('aria-expanded', 'true'); att = -1;
+      try { ul.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+    }
+    inp.addEventListener('input', function () {
+      scegli(null); clearTimeout(timer);
+      var q = inp.value.trim(); if (q.length < minimo) { chiudi(); return; }
+      var mio = ++giro;
+      timer = setTimeout(function () {
+        cerca(q).then(function (arr) { if (mio === giro) mostra(arr, 'Nessun risultato: prova a scrivere meno lettere'); })
+          .catch(function () { if (mio === giro) mostra([], 'Suggerimenti non disponibili ora'); });
+      }, 220);
+    });
+    inp.addEventListener('keydown', function (e) {
+      if (ul.hidden) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); evid(Math.min(att + 1, voci.length - 1)); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); evid(Math.max(att - 1, 0)); }
+      else if (e.key === 'Enter') { e.preventDefault(); prendi(att < 0 ? 0 : att); }
+      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chiudi(); }
+    });
+    inp.addEventListener('blur', function () { setTimeout(chiudi, 150); });
+    return inp;
+  }
+
+  function indirizzoGuidato(contenitore, invia) {
+    var box = document.createElement('div'); box.className = 'bea-ind';
+    var scelta = { comune: '', via: '', civico: '' };
+    var btn;
+    function stato() {
+      inV.disabled = !scelta.comune; inN.disabled = !scelta.via;
+      btn.disabled = !(scelta.comune && scelta.via && (scelta.civico || inN.value.trim()));
+    }
+    var inC = campoAuto(box, '1. Comune', 'Inizia a scrivere, es. Viterbo', 2,
+      function (q) { return cercaIndirizzi('comuni?q=' + U(q)).then(function (a) { return valori(a, 'comune'); }); },
+      function (v) { scelta.comune = v || ''; scelta.via = ''; scelta.civico = ''; if (v) { inV.value = ''; inN.value = ''; } stato(); if (v) inV.focus(); }, leggibile);
+    var inV = campoAuto(box, '2. Via o piazza', 'Scrivi una parola del nome, es. Cairoli', 2,
+      function (q) { return cercaIndirizzi('vie?comune=' + U(scelta.comune) + '&q=' + U(q)).then(function (a) { return valori(a, 'indirizzo').filter(function (x) { return x.indexOf(' / ') < 0; }); }); },
+      function (v) { scelta.via = v || ''; scelta.civico = ''; if (v) inN.value = ''; stato(); if (v) inN.focus(); }, leggibile);
+    var inN = campoAuto(box, '3. Numero civico', 'Es. 12', 1,
+      function (q) { return cercaIndirizzi('civici?comune=' + U(scelta.comune) + '&via=' + U(scelta.via) + '&q=' + U(q)).then(function (a) { return valori(a, 'civico'); }); },
+      function (v) { scelta.civico = v || ''; stato(); if (v) btn.focus(); }, function (v) { return v; });
+    inN.addEventListener('input', stato);
+    btn = document.createElement('button'); btn.type = 'button'; btn.textContent = 'Verifica la copertura';
+    btn.addEventListener('click', function () {
+      var civ = (scelta.civico || inN.value).trim();
+      if (!scelta.comune || !scelta.via || !civ) return;
+      box.remove();
+      invia('Verifica la copertura per ' + leggibile(scelta.via) + ' ' + civ + ', ' + leggibile(scelta.comune) +
+        ' [comune: ' + scelta.comune + '; via: ' + scelta.via + '; civico: ' + civ + ' — scelti dai suggerimenti]');
+    });
+    box.appendChild(btn);
+    stato();
+    contenitore.appendChild(box);
+    setTimeout(function () { inC.focus(); }, 50);
+  }
+
   function avvia() {
     var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
@@ -105,21 +220,31 @@
     // Dopo il primo uso l'icona resta compatta
     try { if (localStorage.getItem('be-assistente-visto')) btn.classList.add('bea-mini'); } catch (e) { }
 
-    function aggiungi(ruolo, testo) {
+    function aggiungi(ruolo, testo, guidato) {
       var d = document.createElement('div');
       d.className = 'bea-m ' + (ruolo === 'utente' ? 'io' : 'bot');
-      if (ruolo === 'utente') d.textContent = testo; else d.innerHTML = formatta(testo);
+      if (ruolo === 'utente') d.textContent = testo.replace(/\s*\[comune:[^\]]*\]$/, '');
+      else {
+        d.innerHTML = formatta(testo.split(SEGNO).join('').trim());
+        if (guidato && testo.indexOf(SEGNO) >= 0) indirizzoGuidato(d, chiedi);
+      }
       msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
       return d;
     }
     function disegna() {
       msgs.innerHTML = '';
       aggiungi('assistente', BENVENUTO);
-      chat.forEach(function (m) { aggiungi(m.ruolo, m.testo); });
+      chat.forEach(function (m, i) { aggiungi(m.ruolo, m.testo, i === chat.length - 1); });
       sug.innerHTML = '';
       if (!chat.length) SUGGERIMENTI.forEach(function (s) {
         var b = document.createElement('button'); b.type = 'button'; b.textContent = s;
-        b.addEventListener('click', function () { chiedi(s); });
+        b.addEventListener('click', function () {
+          if (s !== GUIDATO) { chiedi(s); return; }
+          sug.innerHTML = '';
+          var testo = 'Scrivi il comune e scegli dall\'elenco, poi fai lo stesso con la via e il numero civico: ti dico subito cosa arriva al tuo indirizzo.';
+          chat.push({ ruolo: 'assistente', testo: testo + ' ' + SEGNO }); salva(chat);
+          aggiungi('assistente', testo + ' ' + SEGNO, true);
+        });
         sug.appendChild(b);
       });
     }
@@ -145,7 +270,8 @@
         if (!r.ok) throw new Error(r.status);
         return r.json();
       }).then(function (d) {
-        attesa.innerHTML = formatta(d.testo || '');
+        attesa.innerHTML = formatta((d.testo || '').split(SEGNO).join('').trim());
+        if (!d.errore && (d.testo || '').indexOf(SEGNO) >= 0) indirizzoGuidato(attesa, chiedi);
         if (!d.errore) { chat.push({ ruolo: 'assistente', testo: d.testo }); salva(chat); }
         else { chat.pop(); salva(chat); }
         try { (window.dataLayer = window.dataLayer || []).push({ event: 'assistente_domanda' }); } catch (e) { }
