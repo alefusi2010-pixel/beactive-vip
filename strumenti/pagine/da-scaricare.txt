@@ -1,0 +1,8 @@
+# Pagine del vecchio sito da migrare (nome + URL): il workflow "Scarica pagine" salva l'HTML in strumenti/pagine/originali/
+metodi-pagamento https://www.beactive.it/supporto-offerte-fibra-adsl/metodi-pagamento/
+privacy https://www.beactive.it/privacy
+cookies https://www.beactive.it/cookies/
+offerte-adsl-business https://www.beactive.it/offerte-adsl/offerte-adsl-business/
+lavora-con-noi https://www.beactive.it/lavora-con-noi/
+accesso-bp https://www.beactive.it/accesso-bp/
+family https://www.beactive.it/family.html

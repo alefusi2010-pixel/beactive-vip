@@ -1,0 +1,31 @@
+# Scarica le pagine del vecchio sito elencate in strumenti/pagine/da-scaricare.txt (nome + URL)
+# e salva l'HTML originale in strumenti/pagine/originali/ con un commit sullo stesso ramo, per migrarle nel nuovo sito.
+name: Scarica pagine
+
+on:
+  push:
+    paths: ['strumenti/pagine/da-scaricare.txt']
+
+permissions:
+  contents: write
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica
+        run: |
+          mkdir -p strumenti/pagine/originali
+          grep -v '^#' strumenti/pagine/da-scaricare.txt | while read -r nome url; do
+            [ -z "$nome" ] && continue
+            curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "strumenti/pagine/originali/$nome.html" "$url" && echo "ok $nome" || echo "ERRORE $nome $url"
+          done
+          ls -la strumenti/pagine/originali
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add strumenti/pagine/originali
+          git diff --cached --quiet || git commit -m "Pagine del vecchio sito da migrare (HTML originale)"
+          git push
