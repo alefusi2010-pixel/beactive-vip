@@ -54,3 +54,31 @@
   window.SiteJS = { init: init };
   if (document.readyState !== 'loading') init(document); else document.addEventListener('DOMContentLoaded', function () { init(document); });
 })();
+
+/* Menu su mobile: i link restano raggruppati dietro un pulsante e si aprono a tendina. */
+(function () {
+  'use strict';
+  function menu() {
+    var h = document.querySelector('.site-header'), nav = h && h.querySelector('.main-nav');
+    if (!nav || h.querySelector('.nav-toggle')) return;
+    if (!nav.id) nav.id = 'menu-principale';
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'nav-toggle';
+    b.setAttribute('aria-controls', nav.id);
+    b.setAttribute('aria-expanded', 'false');
+    b.setAttribute('aria-label', 'Apri il menu');
+    b.innerHTML = '<span></span><span></span><span></span>';
+    function imposta(aperto) {
+      h.classList.toggle('menu-open', aperto);
+      b.setAttribute('aria-expanded', aperto ? 'true' : 'false');
+      b.setAttribute('aria-label', aperto ? 'Chiudi il menu' : 'Apri il menu');
+    }
+    b.addEventListener('click', function () { imposta(!h.classList.contains('menu-open')); });
+    nav.addEventListener('click', function (e) { if (e.target.closest('a')) imposta(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && h.classList.contains('menu-open')) { imposta(false); b.focus(); } });
+    document.addEventListener('click', function (e) { if (!h.contains(e.target)) imposta(false); });
+    h.querySelector('.wrap').appendChild(b);
+  }
+  if (document.readyState !== 'loading') menu(); else document.addEventListener('DOMContentLoaded', menu);
+})();
