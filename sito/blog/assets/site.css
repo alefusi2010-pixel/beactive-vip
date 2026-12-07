@@ -490,5 +490,16 @@ main#main:has(> .pro-band)>.pro-band{order:3}
   main#main:has(> .pro-band)>.offers{order:1;padding-top:28px}
   main#main:has(> .pro-band)>.offers>.wrap{display:flex;flex-direction:column}
   main#main:has(> .pro-band)>.offers .sym-strip{order:1;margin-top:20px}
-  main#main:has(> .pro-band)>.offers .sym-strip~:not(.offer-grid):not(.offer-dots){order:2}
+  main#main:has(> .pro-band)>.offers .sym-strip~:not(.offer-grid):not(.offer-dots):not(.offer-car){order:2}
+}
+
+/* Frecce delle schede offerte (solo quando scorrono, su mobile) */
+.offer-car{position:relative}
+.offer-arrow{display:none}
+@media(max-width:760px){
+  .offer-arrow{display:flex;align-items:center;justify-content:center;position:absolute;top:50%;z-index:3;width:40px;height:40px;margin-top:-8px;transform:translateY(-50%);border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--navy);box-shadow:0 6px 16px rgba(20,48,58,.18);cursor:pointer;padding:0;font:700 28px/1 Barlow,sans-serif}
+  .offer-arrow span{margin-top:-3px}
+  .offer-arrow-prev{left:-10px}
+  .offer-arrow-next{right:-10px}
+  .offer-arrow:disabled{opacity:0;pointer-events:none}
 }

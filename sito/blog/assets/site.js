@@ -17,7 +17,24 @@
         b.addEventListener('click', function () { toccato = true; vai(i, true); });
         dots.appendChild(b);
       });
-      g.parentNode.insertBefore(dots, g.nextSibling);
+      // Frecce a metà altezza delle schede (visibili solo quando le schede scorrono, cioè su mobile)
+      var car = document.createElement('div');
+      car.className = 'offer-car';
+      g.parentNode.insertBefore(car, g);
+      car.appendChild(g);
+      function freccia(dir, etichetta, simbolo) {
+        var f = document.createElement('button');
+        f.type = 'button';
+        f.className = 'offer-arrow offer-arrow-' + dir;
+        f.setAttribute('aria-label', etichetta);
+        f.innerHTML = '<span aria-hidden="true">' + simbolo + '</span>';
+        f.addEventListener('click', function () { toccato = true; vai(Math.max(0, Math.min(cards.length - 1, attuale + (dir === 'prev' ? -1 : 1))), true); });
+        car.appendChild(f);
+        return f;
+      }
+      var attuale = 0;
+      var prec = freccia('prev', 'Offerta precedente', '‹'), succ = freccia('next', 'Offerta successiva', '›');
+      car.parentNode.insertBefore(dots, car.nextSibling);
       function scorre() { return getComputedStyle(g).display === 'flex'; }
       function vai(i, morbido) {
         var c = cards[i];
@@ -30,6 +47,9 @@
           if (d < dist) { dist = d; migliore = i; }
         });
         [].forEach.call(dots.children, function (b, i) { b.setAttribute('aria-current', i === migliore ? 'true' : 'false'); });
+        attuale = migliore;
+        prec.disabled = migliore === 0;
+        succ.disabled = migliore === cards.length - 1;
       }
       g.addEventListener('scroll', function () { window.requestAnimationFrame(aggiorna); }, { passive: true });
       // Parte centrata su FiberEvolution Full (la più scelta). Ripete il centraggio dopo il caricamento
