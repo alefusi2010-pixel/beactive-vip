@@ -15,4 +15,15 @@ public sealed class Opzioni
     public bool ForzaHttps { get; set; } = true;
     /// <summary>Email usata come autore dei commit (il nome è quello del redattore).</summary>
     public string EmailCommit { get; set; } = "backoffice@beactive.it";
+
+    /// <summary>Radice del sito pubblicato (foglio di stile, assistente e verifica dei link per le pagine news).</summary>
+    public string RadiceSito { get; set; } = @"C:\inetpub\BeactiveVIP";
+    /// <summary>Dove scrivere le pagine news; se non indicato: il sito (anteprima) e la cartella del pacchetto (produzione).</summary>
+    public UscitaNews[]? UsciteNews { get; set; }
+
+    public IEnumerable<UscitaNews> Uscite() => UsciteNews is { Length: > 0 } u ? u :
+    [
+        new() { Cartella = RadiceSito, Anteprima = true },
+        new() { Cartella = @"C:\BeactiveVIP-deploy\pacchetto\news-produzione", Anteprima = false },
+    ];
 }

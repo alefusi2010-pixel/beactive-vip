@@ -1,0 +1,82 @@
+using System.Text.Json.Nodes;
+using Microsoft.Extensions.Options;
+
+namespace BeactiveAdmin.Servizi;
+
+/// <summary>All'avvio, in background: se la tabella delle news è vuota la popola una volta dai file JSON
+/// del repository (contenuti/news), poi legge le news in memoria e rigenera le pagine.
+/// Così la prima apertura del back office non aspetta, e dopo ogni pubblicazione del back office
+/// le pagine news tornano allineate ai modelli e al foglio di stile del sito.</summary>
+public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, GitHub gh, Database db, IOptions<Opzioni> opzioni, ILogger<AvvioNews> log) : BackgroundService
+{
+    public const string CartellaGitHub = "contenuti/news";
+
+    protected override async Task ExecuteAsync(CancellationToken ct)
+    {
+        if (!db.Configurato) { log.LogWarning("Database non configurato: news non disponibili."); return; }
+        for (var tentativo = 1; tentativo <= 5 && !ct.IsCancellationRequested; tentativo++)
+        {
+            try
+            {
+                if (await archivio.Conta(ct) == 0 && gh.Configurato) await ImportaDaGitHub(ct);
+                await archivio.Leggi(true, ct);
+                await generatore.GeneraTutto(ct);
+                await SeguiFoglioDiStile(ct);
+                return;
+            }
+            catch (OperationCanceledException) { return; }
+            catch (Exception e)
+            {
+                log.LogError(e, "Avvio news non riuscito (tentativo {N})", tentativo);
+                await Task.Delay(TimeSpan.FromSeconds(30 * tentativo), ct);
+            }
+        }
+    }
+
+    /// <summary>Quando la pubblicazione del sito cambia foglio di stile o script, le pagine news si rigenerano
+    /// (versione dei file aggiornata), dopo 15 secondi di calma.</summary>
+    async Task SeguiFoglioDiStile(CancellationToken ct)
+    {
+        var dir = Path.Combine(opzioni.Value.RadiceSito, "assets");
+        if (!Directory.Exists(dir)) return;
+        using var w = new FileSystemWatcher(dir) { IncludeSubdirectories = false, NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName | NotifyFilters.Size };
+        foreach (var f in new[] { "site.css", "site.js", "assistente.js" }) w.Filters.Add(f);
+        var cambiato = 0;
+        void Segna(object? _, FileSystemEventArgs __) => Interlocked.Exchange(ref cambiato, 1);
+        w.Changed += Segna; w.Created += Segna; w.Renamed += (o, e) => Segna(o, e);
+        w.EnableRaisingEvents = true;
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(15), ct);
+            if (Interlocked.Exchange(ref cambiato, 0) == 0) continue;
+            await Task.Delay(TimeSpan.FromSeconds(15), ct);
+            Interlocked.Exchange(ref cambiato, 0);
+            try { await generatore.GeneraTutto(ct); }
+            catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Rigenerazione news dopo l'aggiornamento del sito non riuscita"); }
+        }
+    }
+
+    /// <summary>Copia una tantum le news e le impostazioni dai file del repository nella tabella.</summary>
+    public async Task<int> ImportaDaGitHub(CancellationToken ct)
+    {
+        var (_, file) = await gh.Elenca(CartellaGitHub, ct);
+        var n = 0;
+        foreach (var gruppo in file.Where(f => f.Percorso.EndsWith(".json")).Chunk(8))
+        {
+            var letti = await Task.WhenAll(gruppo.Select(async f => (f, JsonNode.Parse(await gh.LeggiBlob(f.Sha, ct))!)));
+            foreach (var (f, json) in letti)
+            {
+                var nome = Path.GetFileNameWithoutExtension(f.Percorso);
+                if (f.Percorso.Count(c => c == '/') == 2 && nome.StartsWith('_'))
+                    await archivio.SalvaImpostazione(nome.TrimStart('_'), json, ct);   // _categorie, _indice, _archivio
+                else if (f.Percorso.Count(c => c == '/') == 3)
+                {
+                    await archivio.Salva(json.AsObject(), null, "import da GitHub", ct);
+                    n++;
+                }
+            }
+        }
+        log.LogInformation("Importate {N} news dal repository nel database", n);
+        return n;
+    }
+}

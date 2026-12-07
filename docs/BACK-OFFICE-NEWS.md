@@ -1,26 +1,27 @@
 # Back office news
 
-Il back office (`/admin`) serve a scrivere, modificare, togliere dal sito ed eliminare le news di beactive.it e a caricarne le immagini. L'accesso è protetto da utente e password. Ogni salvataggio diventa una modifica nel repository GitHub, che pubblica il sito in automatico in 3-5 minuti.
+Il back office (`/admin`) serve a scrivere, modificare, togliere dal sito ed eliminare le news di beactive.it e a caricarne le immagini. L'accesso è protetto da utente e password. Ogni salvataggio va **subito** online: le pagine news si rigenerano sul server in un secondo, senza passare da GitHub.
 
 ## Come funziona
 
-- **Le news sono file di testo** in `contenuti/news/<categoria>/<slug>.json`, uno per news, con titolo, sottotitolo, title, description, data, immagine e testo. Le 135 news del nuovo sito sono già state importate.
-- **Le pagine si generano a ogni pubblicazione.** `npm run build` lancia prima `strumenti/news/genera.mjs`, che crea in `sito/www/news/`:
-  - le pagine delle news;
-  - gli elenchi per categoria;
-  - la pagina `/news/`.
-- **Le pagine non stanno nel repository.** Per questo `sito/www/news/` è escluso da Git.
-- **Le pagine generate dalle news importate sono identiche a quelle di prima**, con gli stessi URL, title, H1 e H2. Ho verificato 144 pagine su 144.
-- **Le news nuove** finiscono in cima all'elenco della loro categoria, nel riquadro "Altre news" e nella pagina `/news/`.
-- **Le news in bozza** non vengono pubblicate.
-- **Le schede verso news che non sono ancora nel nuovo sito** restano negli elenchi come prima. Sono 732 e stanno in `contenuti/news/_archivio.json`.
-- **Le immagini caricate** vanno in `sito/www/img_news/` e sono servite su `/img_news/…`, lo stesso percorso delle immagini attuali.
-- **La grafica delle pagine news** (header, footer, offerte) viene dai modelli in `strumenti/news/modelli/`. Quando cambia l'aspetto del sito si aggiornano con:
-  `python3 strumenti/news/aggiorna-modelli.py <cartella news del pacchetto>`
+- **Le news stanno nel database `BeactiveVIP`** (SQL Server `.\SQLEXPRESS` sul server, script `database/beactive-vip.sql`):
+  - `dbo.News`: una riga per news, con la scheda completa in JSON (titolo, sottotitolo, title, description, data, immagine, testo);
+  - `dbo.NewsImpostazioni`: categorie, impostazioni della pagina `/news/` e archivio delle 732 schede di news non ancora rifatte;
+  - `dbo.NewsImmagini`: le immagini caricate dal back office.
+- **Prima installazione:** se la tabella è vuota, all'avvio il back office la popola una volta dai file `contenuti/news/` del repository. Da lì in poi la fonte è solo il database.
+- **Le pagine si generano sul server** dal back office (`Servizi/GeneratoreNews.cs`, stessa logica del vecchio `strumenti/news/genera.mjs`):
+  - in `C:\inetpub\BeactiveVIP\news\` per l'anteprima www.beactive.vip (noindex);
+  - in `C:\BeactiveVIP-deploy\pacchetto\news-produzione\` per il pacchetto di www.beactive.it, che il workflow "Pacchetto nuovo sito" aggiunge allo zip.
+- **Quando si rigenerano:** a ogni salvataggio o eliminazione, a ogni avvio del back office e quando la pubblicazione del sito cambia foglio di stile o script.
+- **La pubblicazione del sito non tocca** le cartelle `news` e `img_news` (robocopy con `/XD news img_news`).
+- **Le immagini caricate** sono servite su `/img_news/…`, lo stesso percorso delle immagini attuali.
+- **Le news in bozza** non vengono pubblicate. Le news nuove finiscono in cima all'elenco della loro categoria, nel riquadro "Altre news" e nella pagina `/news/`.
+- **La grafica delle pagine news** (header, footer, offerte) viene dai modelli in `strumenti/news/modelli/`, pubblicati con il back office.
+- **Avvio rapido:** l'application pool non si spegne dopo 20 minuti di inattività e si precarica dopo ogni riavvio; le news si leggono dal database in background all'avvio.
 
 ## Il programma
 
-`backoffice/BeactiveAdmin` è un'applicazione ASP.NET Core (.NET 10) che gira in IIS come applicazione `/admin` del sito BeactiveVIP. Non usa pacchetti esterni.
+`backoffice/BeactiveAdmin` è un'applicazione ASP.NET Core (.NET 10) che gira in IIS come applicazione `/admin` del sito BeactiveVIP. Usa un solo pacchetto esterno, Microsoft.Data.SqlClient (senza accesso a NuGet si compila con `-p:UseStubs=true`, mai in produzione).
 
 - **Utenti.** Ogni redattore ha il proprio utente e la propria password. Le password sono salvate solo come hash (PBKDF2), in `C:\BeactiveVIP-admin\config\utenti.json`.
 - **Ruoli.**
@@ -33,14 +34,15 @@ Il back office (`/admin`) serve a scrivere, modificare, togliere dal sito ed eli
   - Il testo delle news viene ripulito: niente script, iframe o eventi.
   - Il back office passa sempre su HTTPS e manda intestazioni di sicurezza.
 - **Registro.** Accessi, salvataggi e modifiche agli utenti finiscono in `config\registro.log`, senza indirizzi IP.
-- **Salvataggio.**
-  - Ogni salvataggio è un commit sul ramo `main`, con il nome del redattore come autore. Questo avvia la pubblicazione del sito.
-  - Il token GitHub sta solo in `config\admin.json` sul server, mai nel repository.
+- **Salvataggio.** Nel database, con il nome del redattore; il back office accede con l'utente dell'application pool (solo lettura e scrittura dei dati). Il token GitHub in `config\admin.json` serve solo per la prima copia delle news nel database.
 - **Limiti per non perdere posizioni su Google.**
   - Una news pubblicata non può cambiare indirizzo né categoria.
   - Il title, la description e il titolo negli elenchi si possono invece modificare.
 
 ## Installazione sul server (una volta)
+
+Per il database e l'avvio rapido: `setup-admin.ps1 -Database` (crea il database, l'accesso dell'application pool, le tabelle e i permessi sulle cartelle news; toglie lo spegnimento per inattività).
+
 
 Da fare in Desktop remoto, in PowerShell "Esegui come amministratore":
 

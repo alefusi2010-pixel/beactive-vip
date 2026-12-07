@@ -1,7 +1,8 @@
 // Crea il pacchetto del nuovo sito per la pubblicazione su www.beactive.it e blog.beactive.it.
 // Uso: node strumenti/pacchetto/crea.mjs <cartella di uscita>
-// Il pacchetto nasce solo dal repository: pagine in sito/, news in contenuti/news, inserti comuni
-// (assistente virtuale, opzione Gaming), back office e script di installazione.
+// Il pacchetto nasce dal repository: pagine in sito/, inserti comuni (assistente virtuale, opzione Gaming),
+// back office e script di installazione. Le news stanno nel database del server: il workflow le aggiunge
+// sul server (C:\BeactiveVIP-deploy\pacchetto\news-produzione, scritte dal back office).
 // A differenza della build dell'anteprima i link restano quelli di produzione (canonical assoluti, nessun noindex).
 import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { join, dirname, relative, sep } from 'node:path';
@@ -20,9 +21,6 @@ mkdirSync(OUT, { recursive: true });
 cpSync(join(ROOT, 'sito', 'www'), join(OUT, 'www'), { recursive: true });
 cpSync(join(ROOT, 'sito', 'blog'), join(OUT, 'blog'), { recursive: true });
 rmSync(join(OUT, 'www', 'news'), { recursive: true, force: true });
-
-// 2. News (dalle schede del back office)
-execFileSync(process.execPath, [join(ROOT, 'strumenti', 'news', 'genera.mjs'), join(OUT, 'www')], { stdio: 'inherit' });
 
 // 3. Inserti comuni. L'assistente solo su www: risponde il back office su www.beactive.it/admin
 const walk = (d) => readdirSync(d).flatMap((n) => {
@@ -58,6 +56,7 @@ cpSync(join(ROOT, 'backoffice'), join(OUT, 'backoffice'), {
 });
 mkdirSync(join(OUT, 'deploy'), { recursive: true });
 for (const f of ['setup-admin.ps1']) cpSync(join(ROOT, 'deploy', f), join(OUT, 'deploy', f));
+cpSync(join(ROOT, 'database', 'beactive-vip.sql'), join(OUT, 'deploy', 'beactive-vip.sql'));
 
 // 5. Istruzioni, con data e versione del repository
 let commit = '';

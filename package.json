@@ -7,11 +7,10 @@
     "node": ">=18"
   },
   "scripts": {
-    "build": "node strumenti/news/genera.mjs && node build-static.mjs",
-    "build:preview": "node strumenti/news/genera.mjs && PREVIEW=1 node build-static.mjs",
+    "build": "node build-static.mjs",
+    "build:preview": "PREVIEW=1 node build-static.mjs",
     "build:generatore": "node build.mjs",
     "build:generatore:preview": "PREVIEW=1 node build.mjs",
-    "serve": "node serve.mjs",
-    "news": "node strumenti/news/genera.mjs"
+    "serve": "node serve.mjs"
   }
 }

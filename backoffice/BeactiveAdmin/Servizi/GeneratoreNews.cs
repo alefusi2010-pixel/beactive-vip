@@ -1,0 +1,347 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Microsoft.Extensions.Options;
+
+namespace BeactiveAdmin.Servizi;
+
+/// <summary>Una cartella in cui scrivere le pagine news: il sito (anteprima, noindex) o il pacchetto di produzione.</summary>
+public sealed class UscitaNews
+{
+    /// <summary>Radice del sito: le pagine vanno in &lt;Cartella&gt;\news, le immagini caricate in &lt;Cartella&gt;\img_news.</summary>
+    public string Cartella { get; set; } = "";
+    /// <summary>Anteprima (www.beactive.vip): noindex e link alle pagine non rifatte verso www.beactive.it.</summary>
+    public bool Anteprima { get; set; }
+}
+
+/// <summary>Genera le pagine news dal database: articoli, elenchi di categoria e pagina /news/.
+/// Stessa logica di strumenti/news/genera.mjs (che usava i file JSON del repository), con i modelli in ModelliNews.</summary>
+public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzioni> opzioni, IWebHostEnvironment env, ILogger<GeneratoreNews> log)
+{
+    const string Base = "https://www.beactive.it";
+    static readonly string[] Mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+    static readonly string[] Giorni = ["domenica", "lunedì", "martedì", "mercoledì", "giovedì", "venerdì", "sabato"];
+    static readonly string[] GiorniBrevi = ["dom", "lun", "mar", "mer", "gio", "ven", "sab"];
+    readonly SemaphoreSlim _sem = new(1, 1);
+
+    public DateTime? UltimaGenerazione { get; private set; }
+
+    /// <summary>Rigenera tutte le pagine news in tutte le cartelle configurate. Restituisce un riepilogo.</summary>
+    public async Task<string> GeneraTutto(CancellationToken ct = default)
+    {
+        await _sem.WaitAsync(ct);
+        try
+        {
+            var (tutte, _) = await archivio.Leggi(false, ct);
+            var categorie = (await archivio.Impostazione("categorie", ct))?.AsArray() ?? new JsonArray();
+            var indiceCfg = (await archivio.Impostazione("indice", ct))?.AsObject() ?? new JsonObject();
+            var archivioJson = (await archivio.Impostazione("archivio", ct))?.AsObject() ?? new JsonObject();
+            var immagini = await archivio.Immagini(ct);
+            var riepilogo = GeneraDa(tutte, categorie, indiceCfg, archivioJson, immagini);
+            UltimaGenerazione = DateTime.UtcNow;
+            return riepilogo;
+        }
+        finally { _sem.Release(); }
+    }
+
+    /// <summary>Genera e scrive le pagine a partire dai dati già letti (usato anche dalle verifiche).</summary>
+    public string GeneraDa(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, List<(string Nome, byte[] Contenuto)> immagini)
+    {
+        var pagine = Componi(tutte, categorie, indiceCfg, archivioJson, out var riepilogo);
+        foreach (var u in opzioni.Value.Uscite())
+        {
+            try { Scrivi(u, pagine, categorie, immagini); }
+            catch (Exception e) { log.LogError(e, "Pagine news non scritte in {Cartella}", u.Cartella); }
+        }
+        log.LogInformation("{Riepilogo}", riepilogo);
+        return riepilogo;
+    }
+
+    // ---------------------------------------------------------------- composizione (uguale a genera.mjs)
+
+    static string EscTesta(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;").Replace("\"", "&quot;").Replace("'", "&#x27;");
+    static string EscTesto(string? s) => (s ?? "").Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    static string EscAttr(string? s) => (s ?? "").Replace("&", "&amp;").Replace("\"", "&quot;").Replace("<", "&lt;");
+
+    static DateTime Giorno(string iso) => DateTime.ParseExact(iso, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+    static string DataLunga(string iso) { var d = Giorno(iso); return $"{Giorni[(int)d.DayOfWeek]} {d.Day} {Mesi[d.Month - 1]} {d.Year}"; }
+    static string DataBreve(string iso) { var d = Giorno(iso); return $"{GiorniBrevi[(int)d.DayOfWeek]} {d.Day} {Mesi[d.Month - 1]} {d.Year}"; }
+
+    static string? Str(JsonObject o, string k) => o[k] is JsonValue v ? (v.TryGetValue<string>(out var s) ? s : v.ToJsonString()) : null;
+    static bool Ha(JsonObject o, string k) => o.ContainsKey(k);
+    static bool Vero(string? s) => !string.IsNullOrEmpty(s);
+    static bool BoolUguale(JsonObject o, string k, bool val) => o[k] is JsonValue v && v.TryGetValue<bool>(out var b) && b == val;
+    static double Num(JsonObject o, string k)
+    {
+        if (o[k] is not JsonValue v) return 0;
+        if (v.TryGetValue<double>(out var d)) return d;
+        return v.TryGetValue<string>(out var s) && double.TryParse(s, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out d) ? d : 0;
+    }
+
+    sealed class Voce
+    {
+        public required JsonObject D { get; init; }
+        public required string Url { get; init; }
+        public bool Archivio { get; init; }
+        public string? this[string k] => Str(D, k);
+    }
+
+    // Ordine: data più recente prima; a parità di data prima le news nuove (le più recenti in cima), poi l'ordine originale
+    static int Confronta(Voce a, Voce b)
+    {
+        int c = string.CompareOrdinal(b["data"] ?? "0000-00-00", a["data"] ?? "0000-00-00");
+        if (c != 0) return c;
+        int ka = BoolUguale(a.D, "importata", false) || !Ha(a.D, "ordine") ? 1 : 0;
+        int kb = BoolUguale(b.D, "importata", false) || !Ha(b.D, "ordine") ? 1 : 0;
+        if (ka != kb) return kb.CompareTo(ka);
+        c = string.CompareOrdinal(b["creata"] ?? "", a["creata"] ?? "");
+        if (c != 0) return c;
+        return (-Num(b.D, "ordine")).CompareTo(-Num(a.D, "ordine"));
+    }
+
+    static List<Voce> Ordina(IEnumerable<Voce> v) => v.OrderBy(x => x, Comparer<Voce>.Create(Confronta)).ToList();
+
+    string Modello(string nome) => File.ReadAllText(Path.Combine(env.ContentRootPath, "ModelliNews", nome));
+
+    static string Riempi(string tpl, Dictionary<string, string> valori) =>
+        Segnaposto().Replace(tpl, m => valori.TryGetValue(m.Groups[1].Value, out var v) ? v : throw new InvalidOperationException($"Segnaposto senza valore: {m.Groups[1].Value}"));
+
+    /// <summary>Pagine news per percorso relativo a /news/ ("" = indice, "web" = elenco, "web/slug" = articolo).</summary>
+    Dictionary<string, string> Componi(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, out string riepilogo)
+    {
+        var cats = categorie.OfType<JsonObject>().ToList();
+        string NomeCat(string id) => cats.FirstOrDefault(c => Str(c, "id") == id) is { } c ? Str(c, "nome") ?? id : id;
+
+        var news = new List<Voce>();
+        foreach (var n in tutte)
+        {
+            var d = n.Dati;
+            if (Str(d, "stato") != "pubblicata") continue;
+            if (!BoolUguale(d, "inElenchi", false) && !DataValida().IsMatch(Str(d, "data") ?? ""))
+            { log.LogWarning("News senza data valida, non pubblicata: {Chiave}", n.Chiave); continue; }
+            news.Add(new Voce { D = d, Url = $"/news/{n.Categoria}/{n.Slug}/" });
+        }
+
+        var arch = archivioJson["elenchi"]?.AsArray().OfType<JsonObject>().ToList() ?? new();
+        var elenchi = new Dictionary<string, List<Voce>>();
+        foreach (var c in cats)
+        {
+            var id = Str(c, "id")!;
+            var propri = news.Where(n => n["categoria"] == id && !BoolUguale(n.D, "inElenchi", false)).ToList();
+            var urlPropri = propri.Select(n => n.Url).ToHashSet();
+            var da = arch.Where(a => Str(a, "categoria") == id && !urlPropri.Contains(Str(a, "url") ?? ""))
+                .Select(a => new Voce { D = a, Url = Str(a, "url") ?? "", Archivio = true });
+            elenchi[id] = Ordina(propri.Concat(da));
+        }
+
+        var bottoni = string.Concat(cats.Select(c => $"<a class=\"btn btn-ghost btn-sm\" href=\"/news/{Str(c, "id")}/\">{EscTesto(Str(c, "nome"))}</a>"));
+        static string Meta(string? d) => Vero(d) ? $"<meta name=\"description\" content=\"{EscTesta(d)}\">\n" : "";
+        static string Briciole(params (string T, string? U)[] voci) =>
+            "<nav aria-label=\"Percorso\" class=\"crumbs wrap\"><ol>" + string.Concat(voci.Select(v => v.U != null
+                ? $"<li><a href=\"{v.U}\">{EscTesto(v.T)}</a></li>" : $"<li aria-current=\"page\">{EscTesto(v.T)}</li>")) + "</ol></nav>";
+
+        string TitoloVoce(Voce x) => x.Archivio ? x["titolo"] ?? "" : (Vero(x["titoloElenco"]) ? x["titoloElenco"]! : x["titolo"] ?? "");
+        string Scheda(Voce x)
+        {
+            var img = x.Archivio ? x["immagine"] : (Vero(x["miniatura"]) ? x["miniatura"] : x["immagine"]);
+            var alt = x.Archivio ? x["immagineAlt"] : (Vero(x["miniaturaAlt"]) ? x["miniaturaAlt"] : Vero(x["titoloElenco"]) ? x["titoloElenco"] : x["titolo"]);
+            var data = Vero(x["data"]) ? $"<span class=\"d\">{DataLunga(x["data"]!)}</span>" : "";
+            var im = Vero(img) ? $"<img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/>" : "";
+            return $"<article class=\"card\">{im}<div class=\"in\"><h2><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></h2>{data}<a class=\"more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+        }
+        string SchedaIndice(Voce x)
+        {
+            var conTesto = Ha(x.D, "testoIndice");
+            var testo = conTesto ? x["testoIndice"] : string.Join(' ', new[] { x["categoria"], x["titolo"], x["sottotitolo"] }.Where(Vero));
+            var img = x["immagine"];
+            var alt = conTesto ? x["immagineAlt"] : x["titolo"];
+            var im = Vero(img) ? $"<img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/>" : "";
+            return $"<article class=\"card\">{im}<div class=\"in\"><h2><a href=\"{x.Url}\">{EscTesto(testo)}</a></h2><a class=\"more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+        }
+
+        var pagine = new Dictionary<string, string>();
+
+        // articoli
+        var tplArt = Modello("articolo.html");
+        foreach (var n in news)
+        {
+            var catId = n["categoria"]!;
+            var cat = NomeCat(catId);
+            var titolo = n["titolo"] ?? "";
+            var hero = $"<section class=\"hero\"><div class=\"wrap\"><div class=\"hero-text\"><p class=\"eyebrow\">{EscTesto(cat)}</p><h1>{EscTesto(titolo)}</h1>"
+                + (Vero(n["sottotitolo"]) ? $"<h2>{EscTesto(n["sottotitolo"])}</h2>" : "")
+                + (Vero(n["data"]) ? $"<time class=\"date\" datetime=\"{n["data"]}\">{DataBreve(n["data"]!)}</time>" : "")
+                + "</div>"
+                + (Vero(n["immagine"]) ? $"<div class=\"hero-media\"><img loading=\"lazy\" alt=\"{EscAttr(Vero(n["immagineAlt"]) ? n["immagineAlt"] : titolo)}\" src=\"{EscAttr(n["immagine"])}\"/></div>" : "")
+                + "</div></section>";
+            var altre = (elenchi.TryGetValue(catId, out var el) ? el : new()).Where(x => x.Url != n.Url).Take(6);
+            var boxAltre = $"<div class=\"aside-box\"><p class=\"h\">Altre news {EscTesto(cat)}</p><ul>{string.Concat(altre.Select(x => $"<li><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></li>"))}</ul><p style=\"margin:12px 0 0\"><a href=\"/news/{catId}/\">Tutte le news {EscTesto(cat)} →</a></p></div>";
+            pagine[$"{catId}/{n["slug"]}"] = Riempi(tplArt, new()
+            {
+                ["titoloSeo"] = EscTesta(Vero(n["titoloSeo"]) ? n["titoloSeo"] : titolo),
+                ["metaDescrizione"] = Meta(n["descrizione"]),
+                ["canonical"] = Base + n.Url,
+                ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo.Length > 70 ? titolo[..70] : titolo, null)),
+                ["hero"] = hero,
+                ["corpo"] = n["corpo"] ?? "",
+                ["altre"] = boxAltre,
+            });
+        }
+
+        // elenchi di categoria
+        var tplEl = Modello("elenco.html");
+        foreach (var c in cats)
+        {
+            var id = Str(c, "id")!;
+            pagine[id] = Riempi(tplEl, new()
+            {
+                ["titoloSeo"] = EscTesta(Str(c, "titoloSeo")),
+                ["metaDescrizione"] = Meta(Str(c, "descrizione")) + (Vero(Str(c, "robots")) ? $"<meta name=\"robots\" content=\"{EscTesta(Str(c, "robots"))}\">\n" : ""),
+                ["canonical"] = $"{Base}/news/{id}/",
+                ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (Str(c, "nome") ?? id, null)),
+                ["h1"] = EscTesto(Str(c, "h1")),
+                ["bottoni"] = bottoni,
+                ["schede"] = string.Concat(elenchi[id].Select(Scheda)),
+            });
+        }
+
+        // pagina /news/: le news nuove dal back office e le voci attuali, le più recenti in cima
+        var nuove = Ordina(news.Where(n => !BoolUguale(n.D, "importata", true) && !BoolUguale(n.D, "inElenchi", false)));
+        var indiceArch = archivioJson["indice"]?.AsArray().OfType<JsonObject>()
+            .Where(v => !nuove.Any(n => n.Url == Str(v, "url")))
+            .OrderBy(v => Num(v, "ordineIndice"))
+            .Select(v => new Voce { D = v, Url = Str(v, "url") ?? "", Archivio = true }) ?? Enumerable.Empty<Voce>();
+        var quante = indiceCfg["quante"] is JsonValue q && q.TryGetValue<int>(out var qq) ? qq : 12;
+        var voci = nuove.Concat(indiceArch).Take(quante).ToList();
+        pagine[""] = Riempi(Modello("indice.html"), new()
+        {
+            ["titoloSeo"] = EscTesta(Str(indiceCfg, "titoloSeo")),
+            ["metaDescrizione"] = Meta(Str(indiceCfg, "descrizione")),
+            ["canonical"] = $"{Base}/news/",
+            ["briciole"] = Briciole(("Home", "/"), ("News", null)),
+            ["h1"] = EscTesto(Str(indiceCfg, "h1")),
+            ["bottoni"] = bottoni,
+            ["schede"] = string.Concat(voci.Select(SchedaIndice)),
+        });
+
+        riepilogo = $"News: {news.Count} pagine, {cats.Count} elenchi, indice con {voci.Count} schede";
+        return pagine;
+    }
+
+    // ---------------------------------------------------------------- scrittura su disco
+
+    void Scrivi(UscitaNews u, Dictionary<string, string> pagine, JsonArray categorie, List<(string Nome, byte[] Contenuto)> immagini)
+    {
+        var radice = opzioni.Value.RadiceSito;
+        var outNews = Path.Combine(u.Cartella, "news");
+        Directory.CreateDirectory(outNews);
+
+        // immagini caricate dal back office
+        var dirImg = Path.Combine(u.Cartella, "img_news");
+        foreach (var (nome, contenuto) in immagini)
+        {
+            if (nome.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) continue;
+            var f = Path.Combine(dirImg, nome);
+            if (File.Exists(f) && new FileInfo(f).Length == contenuto.Length) continue;
+            Directory.CreateDirectory(dirImg);
+            File.WriteAllBytes(f, contenuto);
+        }
+
+        var tagAssistente = TagAssistente(radice);
+        var gaming = LeggiParziale("opzione-gaming.html");
+        var versioneCss = Impronta(Path.Combine(radice, "assets", "site.css"));
+        var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
+        var generate = pagine.Keys.Select(k => k.Length == 0 ? "/news/" : $"/news/{k}/").ToHashSet();
+
+        foreach (var (rel, testo) in pagine)
+        {
+            var html = testo;
+            if (versioneCss != null) html = VersioneCss().Replace(html, $"/assets/site.css?v={versioneCss}");
+            if (versioneJs != null) html = VersioneJs().Replace(html, $"/assets/site.js?v={versioneJs}");
+            html = AggiungiGaming(html, gaming);
+            if (tagAssistente != null && !html.Contains("/assets/assistente.js")) html = Regex.Replace(html, "</body>", tagAssistente + "</body>", RegexOptions.IgnoreCase);
+            if (u.Anteprima)
+            {
+                html = RobotsMeta().Replace(html, "");
+                html = html.Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex, nofollow\">");
+                html = LinkAnteprima(html, p => generate.Contains(p) || EsisteNelSito(radice, p));
+            }
+            var f = Path.Combine(outNews, rel.Replace('/', Path.DirectorySeparatorChar), "index.html");
+            Directory.CreateDirectory(Path.GetDirectoryName(f)!);
+            var nuovo = Encoding.UTF8.GetBytes(html);
+            if (!File.Exists(f) || !File.ReadAllBytes(f).AsSpan().SequenceEqual(nuovo)) File.WriteAllBytes(f, nuovo);
+        }
+
+        // cartelle di news tolte (o tornate in bozza)
+        var attese = pagine.Keys.Where(k => k.Contains('/')).ToHashSet();
+        foreach (var c in categorie.OfType<JsonObject>())
+        {
+            var id = Str(c, "id")!;
+            var dir = Path.Combine(outNews, id);
+            if (!Directory.Exists(dir)) continue;
+            foreach (var s in Directory.GetDirectories(dir))
+                if (!attese.Contains($"{id}/{Path.GetFileName(s)}")) Directory.Delete(s, true);
+        }
+    }
+
+    string? LeggiParziale(string nome)
+    {
+        var f = Path.Combine(env.ContentRootPath, "ModelliNews", nome);
+        return File.Exists(f) ? File.ReadAllText(f).Trim() + "\n" : null;
+    }
+
+    static string? Impronta(string file, int lunghezza = 8)
+    {
+        if (!File.Exists(file)) return null;
+        return Convert.ToHexStringLower(MD5.HashData(File.ReadAllBytes(file)))[..lunghezza];
+    }
+
+    static string? TagAssistente(string radice)
+    {
+        var f = Path.Combine(radice, "assets", "assistente.js");
+        if (!File.Exists(f)) return null;
+        var v = Convert.ToHexStringLower(SHA1.HashData(File.ReadAllBytes(f)))[..10];
+        return $"<script src=\"/assets/assistente.js?v={v}\" defer></script>\n";
+    }
+
+    // Opzione Gaming subito sotto le offerte (come strumenti/inserti.mjs)
+    static string AggiungiGaming(string html, string? gaming)
+    {
+        if (gaming == null || html.Contains("id=\"opzione-gaming\"")) return html;
+        var off = html.IndexOf("class=\"offers\"", StringComparison.Ordinal);
+        if (off < 0) return html;
+        var fine = html.IndexOf("<p class=\"fine\">", off, StringComparison.Ordinal);
+        if (fine < 0) return html;
+        var chiude = html.IndexOf("</p>", fine, StringComparison.Ordinal);
+        return chiude < 0 ? html : html[..(chiude + 4)] + "\n" + gaming + html[(chiude + 4)..];
+    }
+
+    static bool EsisteNelSito(string radice, string percorso)
+    {
+        var p = Uri.UnescapeDataString(percorso.Split('?', '#')[0]).TrimStart('/');
+        if (p.Contains("..")) return false;
+        var f = Path.Combine(radice, p.Replace('/', Path.DirectorySeparatorChar));
+        return p.Length == 0 || p.EndsWith('/') ? File.Exists(Path.Combine(f, "index.html")) : File.Exists(f) || File.Exists(Path.Combine(f, "index.html"));
+    }
+
+    // Anteprima: link assoluti a pagine presenti → relativi; link e immagini a pagine non rifatte → www.beactive.it (come build-static.mjs)
+    static string LinkAnteprima(string html, Func<string, bool> esiste)
+    {
+        html = LinkBlog().Replace(html, m => { var p = "/blog" + (m.Groups[1].Success ? m.Groups[1].Value : "/"); return esiste(p) ? $"href=\"{p}\"" : m.Value; });
+        html = LinkAssoluti().Replace(html, m => { var p = m.Groups[1].Success ? m.Groups[1].Value : "/"; return esiste(p) ? $"href=\"{p}\"" : m.Value; });
+        html = LinkRelativi().Replace(html, m => esiste(m.Groups[1].Value) ? m.Value : $"href=\"{Base}{m.Groups[1].Value}{m.Groups[2].Value}\"");
+        html = Immagini().Replace(html, m => esiste(m.Groups[1].Value) ? m.Value : $"src=\"{Base}{m.Groups[1].Value}\"");
+        return html;
+    }
+
+    [GeneratedRegex(@"\{\{(\w+)\}\}")] private static partial Regex Segnaposto();
+    [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")] private static partial Regex DataValida();
+    [GeneratedRegex(@"/assets/site\.css\?v=[0-9a-f]+")] private static partial Regex VersioneCss();
+    [GeneratedRegex(@"/assets/site\.js\?v=[0-9a-f]+")] private static partial Regex VersioneJs();
+    [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*\">\n?")] private static partial Regex RobotsMeta();
+    [GeneratedRegex("href=\"https://blog\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkBlog();
+    [GeneratedRegex("href=\"https://www\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkAssoluti();
+    [GeneratedRegex("href=\"(/[^\"#]*)(#[^\"]*)?\"")] private static partial Regex LinkRelativi();
+    [GeneratedRegex("src=\"(/[^\"]+)\"")] private static partial Regex Immagini();
+}
