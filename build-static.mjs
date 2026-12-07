@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura } from './strumenti/inserti.mjs';
+import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'sito');
@@ -75,6 +75,7 @@ for (const f of files) {
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   }
   html = aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura);
+  html = aggiornaVersioni(html, OUT);
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
 }

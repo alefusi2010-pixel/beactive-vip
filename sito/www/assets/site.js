@@ -110,3 +110,35 @@
   }
   if (document.readyState !== 'loading') menu(); else document.addEventListener('DOMContentLoaded', menu);
 })();
+
+/* Indirizzo già verificato nella verifica copertura (copertura.js, localStorage 'be-indirizzo', valido 24 ore):
+   va allo shop con comune, indirizzo e civico, così lo shop non rifà la copertura. Con un'offerta (o=f_N) lo shop
+   parte dall'offerta, senza offerta mostra i box per sceglierla. */
+(function () {
+  'use strict';
+  // codici offerta che esistono già nello shop (stessa lista in copertura.js)
+  var OFFERTE_SHOP = ['f_1', 'f_2'];
+  function salvato() {
+    try {
+      var d = JSON.parse(localStorage.getItem('be-indirizzo') || 'null');
+      if (d && d.comune && d.indirizzo && d.civico && Date.now() - (d.t || 0) < 864e5) return d;
+    } catch (x) { }
+    return null;
+  }
+  function completa(a) {
+    var d = salvato();
+    if (!d || !/^https:\/\/shop\.beactive\.it\/Shop_Plus\.aspx/i.test(a.href) || /[?&]comune=/.test(a.href)) return;
+    // contratto con lo shop: step=3 + comune, indirizzo, civico (con o=f_N parte dall'offerta, senza mostra i box)
+    var h = a.href.replace(/([?&])step=\d+/i, '$1step=3');
+    // offerta non ancora nello shop (IperFiber f_3, IperFiber Mobile f_4): si toglie, lo shop mostra i box con l'indirizzo
+    h = h.replace(/([?&])o=(f_\d+)(&|$)/i, function (m, p, cod, fine) { return OFFERTE_SHOP.indexOf(cod.toLowerCase()) >= 0 ? m : (fine ? p : ''); });
+    if (!/[?&]step=/i.test(h)) h += (h.indexOf('?') < 0 ? '?' : '&') + 'step=3';
+    a.href = h + '&comune=' + encodeURIComponent(d.comune) + '&indirizzo=' + encodeURIComponent(d.indirizzo) +
+      '&civico=' + encodeURIComponent(d.civico) + (d.ab ? '&ab=1' : '') + (d.tec ? '&tec=' + encodeURIComponent(d.tec) : '');
+  }
+  function suEvento(e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) completa(a); }
+  // prima che il browser segua il link (clic, tasto centrale, menu contestuale)
+  document.addEventListener('click', suEvento, true);
+  document.addEventListener('auxclick', suEvento, true);
+  document.addEventListener('contextmenu', suEvento, true);
+})();

@@ -20,6 +20,16 @@ export function aggiungiAssistente(html, tag) {
   return html.replace(/<\/body>/i, tag + '</body>');
 }
 
+// site.js e site.css: il ?v= nelle pagine segue l'impronta del file, così dopo una modifica il browser non usa la copia vecchia
+const impronte = new Map();
+export function aggiornaVersioni(html, cartellaWww) {
+  return html.replace(/\/assets\/(site\.(?:js|css))\?v=[0-9a-z]+/gi, (m, f) => {
+    const k = join(cartellaWww, 'assets', f);
+    if (!impronte.has(k)) impronte.set(k, existsSync(k) ? createHash('sha1').update(readFileSync(k)).digest('hex').slice(0, 10) : null);
+    return impronte.get(k) ? `/assets/${f}?v=${impronte.get(k)}` : m;
+  });
+}
+
 // Verifica copertura (comune → via → civico con autocomplete): lo script va in ogni pagina che contiene il modulo
 // (div class="cov ..."), anche se il modulo viene ridisegnato e il tag si perde
 export function tagCopertura(cartellaWww) {

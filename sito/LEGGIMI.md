@@ -56,6 +56,8 @@ Le rotte sono nel back office (`backoffice/BeactiveAdmin`, file `Servizi/Indiriz
 
 **Esito della verifica** (pulsante "Verifica copertura"): anche questo passa dal portale, `/api/indirizzo/copertura?comune=…&via=…&civico=…` (o `/admin/api/indirizzo/copertura`), che chiama lato server `api/Copertura` e `api/CoperturaFibraVera` e restituisce le due risposte così come sono (`{ copertura, fibraVera }`). Niente CORS da configurare su copertura.beactive.it. Solo se il portale non risponde il modulo prova a chiamare il servizio direttamente (attributo `data-api`).
 
+**Passaggio allo shop**: dopo una verifica con fibra (FTTH o FTTC) l'indirizzo resta salvato nel browser per 24 ore (`localStorage` `be-indirizzo`). I pulsanti "Scegli" dell'esito e tutti i link `Shop_Plus.aspx` del sito portano allo shop con `step=3&comune=…&indirizzo=…&civico=…` (più `o=f_N` se l'offerta è scelta, e `ab`, `tec` indicativi), così lo shop non rifà chiedere l'indirizzo: con l'offerta parte da quella, senza mostra i box offerte. Lo shop rifà comunque la verifica lato server.
+
 Regole di lettura: FTTH Open Fiber → tutte le offerte, IperFiber compresa; FTTH su altre reti → Base e Full; solo FTTC → Base e Full con velocità stimata; solo ADSL → offerte ADSL; campo AreaBianca valorizzato → prezzi di attivazione per area bianca.
 
 ## Assistente virtuale

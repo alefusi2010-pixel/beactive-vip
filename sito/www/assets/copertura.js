@@ -7,6 +7,9 @@
   'use strict';
 
   var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx?step=2&o=';
+  /* codici offerta che esistono già nello shop: per gli altri (IperFiber f_3, IperFiber Mobile f_4) allo shop va solo
+     l'indirizzo. Quando i prodotti saranno nello shop, aggiungerli qui e nella stessa lista di site.js. */
+  var OFFERTE_SHOP = ['f_1', 'f_2'];
   var OFFERTE = {
     base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
     full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
@@ -221,6 +224,36 @@
     var ext = box.getAttribute('data-esito') ? document.querySelector(box.getAttribute('data-esito')) : null;
     var dove = ext ? (ext.querySelector('.wrap') || ext) : out;
 
+    /* indirizzo verificato: va allo shop insieme all'offerta, così lo shop non rifà la copertura.
+       Resta salvato 24 ore (localStorage 'be-indirizzo'): site.js lo aggiunge anche ai link Shop_Plus.aspx delle altre pagine. */
+    var verificato = null;
+    /* contratto con lo shop: step=3 con comune, indirizzo e civico (obbligatori tutti e tre); con o=f_N parte dall'offerta,
+       senza o mostra i box offerte. ab e tec sono indicativi: lo shop rifà comunque la copertura lato server. */
+    function linkShop(cod) {
+      if (!verificato) return SHOP + cod;
+      if (OFFERTE_SHOP.indexOf(cod) < 0) cod = ''; // prodotto non ancora nello shop: si passa solo l'indirizzo e lo shop mostra i box
+      return SHOP.replace('step=2', 'step=3').replace(/&o=$/, '') + (cod ? '&o=' + cod : '') + parametriShop();
+    }
+    function parametriShop() {
+      if (!verificato) return '';
+      return '&comune=' + encodeURIComponent(verificato.comune) + '&indirizzo=' + encodeURIComponent(verificato.indirizzo) +
+        '&civico=' + encodeURIComponent(verificato.civico) + (verificato.ab ? '&ab=1' : '') + '&tec=' + encodeURIComponent(verificato.tec);
+    }
+    function salvaIndirizzo(e, esito) {
+      if (!esito) {
+        verificato = null;
+        try { localStorage.removeItem('be-indirizzo'); } catch (x) { }
+        return;
+      }
+      verificato = {
+        comune: (scelta.comune || e.comune).trim().toUpperCase(),
+        indirizzo: (scelta.via || e.via).trim().toUpperCase(),
+        civico: (scelta.civico || inN.value || e.civico).trim().toUpperCase(),
+        ab: !!e.areaBianca, tec: esito
+      };
+      try { localStorage.setItem('be-indirizzo', JSON.stringify(Object.assign({ t: Date.now() }, verificato))); } catch (x) { }
+    }
+
     function cardOfferta(k, ab, nota) {
       var o = OFFERTE[k];
       var att = ab ? '<s>' + o.att + ' €</s> <b>' + o.attAB + ' €</b>' : '<b>' + o.att + ' €</b>';
@@ -228,7 +261,7 @@
         (nota ? '<p class="cr-nota">' + nota + '</p>' : '') +
         '<p class="cr-prezzo"><b>' + o.mese + ' €</b><span>/mese</span></p><p class="cr-poi">per 6 mesi, poi ' + o.poi + ' €</p>' +
         '<p class="cr-att">Attivazione ' + att + '</p>' +
-        '<a class="btn" href="' + SHOP + o.cod + '" target="_blank" rel="noopener" aria-label="Scegli ' + o.nome + '">Scegli</a></li>';
+        '<a class="btn" href="' + esc(linkShop(o.cod)) + '" target="_blank" rel="noopener" aria-label="Scegli ' + o.nome + '">Scegli</a></li>';
     }
 
     var ICO_OK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -236,12 +269,15 @@
 
     function mostraEsito(e) {
       if (!e.trovato) {
+        salvaIndirizzo(e, '');
         mostra('<div class="cr cr-no"><div class="cr-head"><span class="cr-ico">' + ICO_INFO + '</span><div><h2 class="cr-tit">Indirizzo non trovato</h2>' +
           '<p class="cr-sub">Controlla via e numero civico, oppure <a href="/supporto-offerte-fibra-adsl/">contattaci</a>: verifichiamo noi.</p></div></div></div>');
         return 'non_trovato';
       }
       var ind = esc(leggibile(e.via) + ' ' + e.civico + ', ' + leggibile(e.comune));
       var best = e.tecnologie[0], ab = e.areaBianca, tit, sub, offs = '', esito, ok = true;
+      // si salva solo un indirizzo con fibra (FTTH o FTTC), cioè quando lo shop può proporre le offerte FiberEvolution
+      salvaIndirizzo(e, e.ftth ? (e.ftthOF ? 'ftth_of' : 'ftth') : e.fttc ? 'fttc' : '');
       if (e.ftth) {
         esito = e.ftthOF ? 'ftth_of' : 'ftth';
         tit = 'Al tuo indirizzo arriva la fibra FTTH';
@@ -272,6 +308,7 @@
         (tecno ? '<ul class="cr-tec" aria-label="Tecnologie disponibili">' + tecno + '</ul>' : '') +
         (ab && (e.ftth || e.fttc) ? '<p class="cr-ab"><b>Area bianca</b> Il tuo comune è in area bianca: l\'attivazione costa meno.</p>' : '') +
         (offs ? '<ul class="cr-offs">' + offs + '</ul>' : '') +
+        (offs && verificato ? '<p class="cr-shop"><a href="' + esc(linkShop('')) + '" target="_blank" rel="noopener">Preferisci confrontarle sullo shop? Il tuo indirizzo è già inserito</a></p>' : '') +
         '<p class="cr-fine">Esito indicativo, basato sui dati delle reti al civico: lo confermiamo prima dell\'attivazione. I dati personali ti vengono chiesti solo alla fine, quando scegli l\'offerta.</p></div>');
       return esito;
     }
