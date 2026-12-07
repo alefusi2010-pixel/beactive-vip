@@ -22,6 +22,12 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
             {
                 if (await archivio.Conta(ct) == 0 && gh.Configurato) await ImportaDaGitHub(ct);
                 await archivio.Leggi(true, ct);
+                // Guide (blog e configurazione router) per la pagina /news/: la prima volta dal file pubblicato con l'applicazione
+                if (await archivio.Impostazione("guide", ct) is null)
+                {
+                    var f = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "guide.json");
+                    if (File.Exists(f)) await archivio.SalvaImpostazione("guide", JsonNode.Parse(await File.ReadAllTextAsync(f, ct))!, ct);
+                }
                 await generatore.GeneraTutto(ct);
                 await SeguiFoglioDiStile(ct);
                 return;

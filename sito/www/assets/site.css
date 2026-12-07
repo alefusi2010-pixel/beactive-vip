@@ -668,3 +668,24 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 .nx-vuoto{color:var(--muted)}
 @media (max-width:900px){.nx-lead{grid-template-columns:1fr}.nx-top{flex-direction:column}.nx-top .nx-img{flex:none;min-height:0;aspect-ratio:16/9}.nx-top h2{font-size:24px}}
 @media (max-width:640px){.nx-hero{padding:30px 0 24px}.nx-intro{font-size:17px}.nx-sez{padding:24px 0 44px}.nx-cats{flex-wrap:nowrap;overflow-x:auto;padding-bottom:6px;margin-right:-20px}.nx-chip{flex:none}}
+
+.nx-guide{background:#fff;border-radius:var(--radius);border:1px solid var(--line);padding:28px 30px 30px;margin:0 0 44px;scroll-margin-top:90px}
+.nx-guide .nx-tit{margin:0 0 4px}
+.nx-guide-sub{color:var(--muted);margin:0 0 18px}
+.nx-gh{font-size:18px;color:var(--teal);margin:22px 0 12px}
+.nx-ggrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.nx-g{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:10px;text-decoration:none;color:var(--navy);transition:border-color .15s,box-shadow .15s}
+.nx-g:hover{border-color:var(--teal);box-shadow:0 6px 18px rgba(11,61,46,.08);color:var(--navy)}
+.nx-gimg{flex:none;width:84px;height:64px;border-radius:10px;overflow:hidden;background:var(--mist)}
+.nx-gimg img{width:100%;height:100%;object-fit:cover;display:block;border:0;border-radius:0;max-height:none}
+.nx-gt b{display:block;font-size:16px;line-height:1.25}
+.nx-gt small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:3px}
+.nx-rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.nx-r{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;text-decoration:none;color:var(--navy);font-weight:600;font-size:15px}
+.nx-r:hover{border-color:var(--teal);color:var(--navy)}
+.nx-ric{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#e1f3e9}
+.nx-ric svg{width:20px;height:20px;fill:none;stroke:var(--teal);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nx-galtre{margin-top:14px}.nx-galtre summary{margin-bottom:14px}
+.nx-chip-g{background:var(--orange);border-color:var(--orange)}
+.nx-chip-g:hover{background:var(--orange-d,#e24d06)}
+@media (max-width:640px){.nx-guide{padding:20px 16px 22px}.nx-ggrid,.nx-rgrid{grid-template-columns:1fr}}

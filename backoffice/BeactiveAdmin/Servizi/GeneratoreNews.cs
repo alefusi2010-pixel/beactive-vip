@@ -38,7 +38,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             var indiceCfg = (await archivio.Impostazione("indice", ct))?.AsObject() ?? new JsonObject();
             var archivioJson = (await archivio.Impostazione("archivio", ct))?.AsObject() ?? new JsonObject();
             var immagini = await archivio.Immagini(ct);
-            var riepilogo = GeneraDa(tutte, categorie, indiceCfg, archivioJson, immagini);
+            var guide = (await archivio.Impostazione("guide", ct))?.AsArray();
+            var riepilogo = GeneraDa(tutte, categorie, indiceCfg, archivioJson, immagini, guide);
             UltimaGenerazione = DateTime.UtcNow;
             return riepilogo;
         }
@@ -46,9 +47,9 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     }
 
     /// <summary>Genera e scrive le pagine a partire dai dati già letti (usato anche dalle verifiche).</summary>
-    public string GeneraDa(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, List<(string Nome, byte[] Contenuto)> immagini)
+    public string GeneraDa(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, List<(string Nome, byte[] Contenuto)> immagini, JsonArray? guide = null)
     {
-        var pagine = Componi(tutte, categorie, indiceCfg, archivioJson, out var riepilogo);
+        var pagine = Componi(tutte, categorie, indiceCfg, archivioJson, guide, out var riepilogo);
         foreach (var u in opzioni.Value.Uscite())
         {
             try { Scrivi(u, pagine, categorie, immagini); }
@@ -108,7 +109,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         Segnaposto().Replace(tpl, m => valori.TryGetValue(m.Groups[1].Value, out var v) ? v : throw new InvalidOperationException($"Segnaposto senza valore: {m.Groups[1].Value}"));
 
     /// <summary>Pagine news per percorso relativo a /news/ ("" = indice, "web" = elenco, "web/slug" = articolo).</summary>
-    Dictionary<string, string> Componi(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, out string riepilogo)
+    Dictionary<string, string> Componi(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, JsonArray? guide, out string riepilogo)
     {
         var cats = categorie.OfType<JsonObject>().ToList();
         string NomeCat(string id) => cats.FirstOrDefault(c => Str(c, "id") == id) is { } c ? Str(c, "nome") ?? id : id;
@@ -219,12 +220,44 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             });
         }
 
+        // Guide: articoli del blog (attivazione, servizio, assistenza) e configurazione del router, dalla tabella NewsImpostazioni
+        string SezioneGuide()
+        {
+            var g = guide?.OfType<JsonObject>().ToList() ?? new();
+            if (g.Count == 0) return "";
+            var serv = g.Where(x => Str(x, "gruppo") == "servizio").ToList();
+            var rout = g.Where(x => Str(x, "gruppo") == "router").ToList();
+            var sb = new System.Text.StringBuilder("<section class=\"nx-guide\" id=\"guide\"><h2 class=\"nx-tit\">Le guide Beactive</h2><p class=\"nx-guide-sub\">Risposte pratiche su attivazione, servizio, assistenza e configurazione del router.</p>");
+            if (serv.Count > 0)
+            {
+                sb.Append("<h3 class=\"nx-gh\">Attivazione, servizio e assistenza</h3><div class=\"nx-ggrid\">");
+                for (var i = 0; i < serv.Count; i++)
+                {
+                    var x = serv[i];
+                    if (i == 9) sb.Append($"</div><details class=\"nx-altre nx-galtre\"><summary>Mostra altre {serv.Count - 9} guide</summary><div class=\"nx-ggrid\">");
+                    var img = Str(x, "immagine");
+                    sb.Append($"<a class=\"nx-g\" href=\"{EscAttr(Str(x, "url"))}\">")
+                      .Append(Vero(img) ? $"<span class=\"nx-gimg\"><img alt=\"\" src=\"{EscAttr(img)}\" loading=\"lazy\"/></span>" : "")
+                      .Append($"<span class=\"nx-gt\"><b>{EscTesto(Str(x, "titolo"))}</b>{(Vero(Str(x, "descrizione")) ? $"<small>{EscTesto(Estratto(Str(x, "descrizione"), 110))}</small>" : "")}</span></a>");
+                }
+                sb.Append(serv.Count > 9 ? "</div></details>" : "</div>");
+            }
+            if (rout.Count > 0)
+            {
+                sb.Append("<h3 class=\"nx-gh\">Configurare il router</h3><div class=\"nx-rgrid\">");
+                foreach (var x in rout)
+                    sb.Append($"<a class=\"nx-r\" href=\"{EscAttr(Str(x, "url"))}\"><span class=\"nx-ric\" aria-hidden=\"true\"><svg viewBox=\"0 0 24 24\"><rect x=\"3\" y=\"13\" width=\"18\" height=\"7\" rx=\"2\"/><path d=\"M7 16.5h.01M11 16.5h.01M8 9.5a6 6 0 0 1 8 0M5.5 7a9.5 9.5 0 0 1 13 0M12 13v-1.5\"/></svg></span>{EscTesto(Str(x, "titolo"))}</a>");
+                sb.Append("</div>");
+            }
+            return sb.Append("</section>").ToString();
+        }
+
         // pagina /news/: tutte le news del database, la più recente in evidenza
         var tutteOrd = Ordina(news.Where(n => !BoolUguale(n.D, "inElenchi", false)));
         var schedeIndice = tutteOrd.Count == 0 ? "<p class=\"nx-vuoto\">Nessuna news pubblicata.</p>"
             : $"<div class=\"nx-lead\">{Scheda(tutteOrd[0], true)}<div class=\"nx-side\"><p class=\"nx-h\">Le più recenti</p><ul>"
               + string.Concat(tutteOrd.Skip(1).Take(5).Select(v => $"<li><a href=\"{v.Url}\">{EscTesto(TitoloVoce(v))}</a><span>{EscTesto(NomeCat(v["categoria"] ?? ""))}{(Vero(v["data"]) ? " · " + DataBreveSenzaGiorno(v["data"]!) : "")}</span></li>"))
-              + "</ul></div></div><h2 class=\"nx-tit\">Tutte le news</h2>" + Griglia(tutteOrd.Skip(1), 24, true);
+              + "</ul></div></div>" + SezioneGuide() + "<h2 class=\"nx-tit\">Tutte le news</h2>" + Griglia(tutteOrd.Skip(1), 24, true);
         var voci = tutteOrd;
         pagine[""] = Riempi(Modello("indice.html"), new()
         {
@@ -234,7 +267,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             ["briciole"] = Briciole(("Home", "/"), ("News", null)),
             ["h1"] = EscTesto(Str(indiceCfg, "h1")),
             ["intro"] = "Guide pratiche e notizie su fibra, Wi-Fi, app e tecnologia, scritte dalla redazione Beactive.",
-            ["bottoni"] = Bottoni(null),
+            ["bottoni"] = Bottoni(null) + (guide is { Count: > 0 } ? $"<a class=\"nx-chip nx-chip-g\" href=\"#guide\">Guide <span>{guide.Count}</span></a>" : ""),
             ["schede"] = schedeIndice,
         });
 

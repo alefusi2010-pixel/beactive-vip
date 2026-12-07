@@ -17,7 +17,7 @@
   </ItemGroup>
   <!-- Modelli delle pagine news e riquadro Opzione Gaming: dal sito, copiati con l'applicazione -->
   <ItemGroup>
-    <None Include="../../strumenti/news/modelli/*.html" Link="ModelliNews/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../strumenti/news/modelli/*.html;../../strumenti/news/modelli/guide.json" Link="ModelliNews/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Include="../../contenuti/parziali/opzione-gaming.html" Link="ModelliNews/opzione-gaming.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
