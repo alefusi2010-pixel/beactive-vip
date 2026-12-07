@@ -155,6 +155,34 @@
  },
  {
   "gruppo": "router",
+  "titolo": "Configurazione router FRITZ!Box 4630 Wi-Fi 7",
+  "descrizione": "",
+  "url": "https://www.beactive.it/configurazione-router/router-fibra/Fritzbox4630/",
+  "immagine": ""
+ },
+ {
+  "gruppo": "router",
+  "titolo": "Configurazione router FRITZ!Box 4690 Wi-Fi 7",
+  "descrizione": "",
+  "url": "https://www.beactive.it/configurazione-router/router-fibra/Fritzbox4690/",
+  "immagine": ""
+ },
+ {
+  "gruppo": "router",
+  "titolo": "Configurazione router FRITZ!Box 5690 Pro",
+  "descrizione": "",
+  "url": "https://www.beactive.it/configurazione-router/router-fibra/Fritzbox5690pro/",
+  "immagine": ""
+ },
+ {
+  "gruppo": "router",
+  "titolo": "Configurazione router FRITZ!Box 7690 Wi-Fi 7",
+  "descrizione": "",
+  "url": "https://www.beactive.it/configurazione-router/router-fibra/Fritzbox7690/",
+  "immagine": ""
+ },
+ {
+  "gruppo": "router",
   "titolo": "Fritz!Box: come configurare una memoria USB",
   "descrizione": "",
   "url": "https://www.beactive.it/configurazione-router/fritzbox-configurare-una-memoria-usb/",
