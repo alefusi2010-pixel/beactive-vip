@@ -347,6 +347,14 @@
     input.addEventListener('input', function () { input.style.height = 'auto'; input.style.height = Math.min(input.scrollHeight, 96) + 'px'; });
   }
 
+  // Natale: neve e cappelli dal 1 dicembre al 6 gennaio (assets/natale.js)
+  (function () {
+    var d = new Date(), m = d.getMonth() + 1, g = d.getDate();
+    if (m === 12 || (m === 1 && g <= 6)) {
+      var s = document.createElement('script'); s.src = '/assets/natale.js?v=3'; s.defer = true; document.head.appendChild(s);
+    }
+  })();
+
   // Si carica dopo la pagina, per non rallentarla
   if (document.readyState === 'complete') setTimeout(avvia, 300);
   else window.addEventListener('load', function () { setTimeout(avvia, 300); });
