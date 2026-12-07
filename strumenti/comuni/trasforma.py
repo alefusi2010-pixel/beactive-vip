@@ -112,11 +112,11 @@ OFFERTE = [
     dict(nome='IperFiber', per='La fibra premium, con Flexy', prezzo='17,90', poi='27,90',
          velo=['2,5 Giga ↓', '1 Giga ↑', 'QoS prioritario'], att=('29,90', '39'),
          punti=['<strong>Assistenza in 1 ora</strong>, anche proattiva', '<strong>Flexy</strong>: fino a 40 giorni l\'anno senza canone', '<strong>App dedicata Evoluta</strong>', 'Chiamate illimitate e FRITZ!Box 4630 inclusi'],
-         shop='f_3', url='/offerta-internet-casa-plus/', classe=' premium', tag='Premium'),
+         shop='f_4', url='/offerta-internet-casa-plus/', classe=' premium', tag='Premium'),
     dict(nome='IperFiber Mobile', per='IperFiber con SIM o eSIM inclusa', prezzo='19,90', poi='29,90',
          velo=['2,5 Giga ↓', '1 Giga ↑', '+ SIM 200 Giga'], att=('39,90', '49'),
          punti=['Tutto IperFiber, Flexy compreso', '<strong>SIM o eSIM</strong>: 200 Giga al mese', 'Minuti illimitati e 100 SMS', 'Assistenza in 1 ora e App Evoluta'],
-         shop='f_4', url='/offerta-internet-casa-plus/', classe=' premium', tag='Fibra + Mobile'),
+         shop='f_5', url='/offerta-internet-casa-plus/', classe=' premium', tag='Fibra + Mobile'),
 ]
 
 

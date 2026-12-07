@@ -116,8 +116,8 @@
    parte dall'offerta, senza offerta mostra i box per sceglierla. */
 (function () {
   'use strict';
-  // codici offerta che esistono già nello shop (stessa lista in copertura.js)
-  var OFFERTE_SHOP = ['f_1', 'f_2'];
+  // codici offerta dello shop (f_3 nello shop è FiberEvolution Plus): stessa lista in copertura.js e assistente.js
+  var OFFERTE_SHOP = ['f_1', 'f_2', 'f_4', 'f_5'];
   function salvato() {
     try {
       var d = JSON.parse(localStorage.getItem('be-indirizzo') || 'null');
@@ -130,7 +130,7 @@
     if (!d || !/^https:\/\/shop\.beactive\.it\/Shop_Plus\.aspx/i.test(a.href) || /[?&]comune=/.test(a.href)) return;
     // contratto con lo shop: step=3 + comune, indirizzo, civico (con o=f_N parte dall'offerta, senza mostra i box)
     var h = a.href.replace(/([?&])step=\d+/i, '$1step=3');
-    // offerta non ancora nello shop (IperFiber f_3, IperFiber Mobile f_4): si toglie, lo shop mostra i box con l'indirizzo
+    // codice offerta che lo shop non ha: si toglie, lo shop mostra i box con l'indirizzo
     h = h.replace(/([?&])o=(f_\d+)(&|$)/i, function (m, p, cod, fine) { return OFFERTE_SHOP.indexOf(cod.toLowerCase()) >= 0 ? m : (fine ? p : ''); });
     if (!/[?&]step=/i.test(h)) h += (h.indexOf('?') < 0 ? '?' : '&') + 'step=3';
     a.href = h + '&comune=' + encodeURIComponent(d.comune) + '&indirizzo=' + encodeURIComponent(d.indirizzo) +

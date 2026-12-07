@@ -10,8 +10,8 @@
   var OFFERTE = {
     base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
     full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
-    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_3', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
-    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_4', extra: 'IperFiber + SIM 200 Giga' }
+    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
+    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
   };
 
   /* ---------- lettura delle risposte del servizio (stesse regole di CoperturaFissaInterprete in tariffe.it) ---------- */
