@@ -47,6 +47,12 @@ jobs:
           printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
           ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
-          $SSH powershell -NoProfile -Command "New-Item -ItemType Directory -Force C:\\BeactiveVIP-deploy\\pacchetto | Out-Null"
+          # La shell SSH del server è cmd: i comandi PowerShell passano codificati, senza problemi di pipe e virgolette
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps "New-Item -ItemType Directory -Force 'C:\BeactiveVIP-deploy\pacchetto' | Out-Null"
           scp -i ~/.ssh/deploy_key -P "$PORT" "$RUNNER_TEMP/pacchetto/beactive-nuovo-sito.zip" "$USER@$HOST:C:/BeactiveVIP-deploy/pacchetto/in-arrivo.zip"
-          $SSH powershell -NoProfile -Command "\$d='C:\\BeactiveVIP-deploy\\pacchetto'; \$t=Get-Date -Format 'yyyy-MM-dd_HHmm'; Copy-Item \"\$d\\in-arrivo.zip\" \"\$d\\beactive-nuovo-sito_\$t.zip\" -Force; Move-Item \"\$d\\in-arrivo.zip\" \"\$d\\beactive-nuovo-sito.zip\" -Force; Get-ChildItem \"\$d\\beactive-nuovo-sito_*.zip\" | Sort-Object Name -Descending | Select-Object -Skip 5 | Remove-Item -Force; Get-ChildItem \$d | Format-Table Name, Length, LastWriteTime -AutoSize"
+          ps '$d = "C:\BeactiveVIP-deploy\pacchetto"; $t = Get-Date -Format "yyyy-MM-dd_HHmm"
+          Copy-Item "$d\in-arrivo.zip" "$d\beactive-nuovo-sito_$t.zip" -Force
+          Move-Item "$d\in-arrivo.zip" "$d\beactive-nuovo-sito.zip" -Force
+          Get-ChildItem "$d\beactive-nuovo-sito_*.zip" | Sort-Object Name -Descending | Select-Object -Skip 5 | Remove-Item -Force
+          Get-ChildItem $d | Format-Table Name, Length, LastWriteTime -AutoSize | Out-String'
