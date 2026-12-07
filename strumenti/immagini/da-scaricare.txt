@@ -1,0 +1,9 @@
+# Foto ufficiali dei router da fritz.com (pagine prodotto), salvate ridotte a 1000 px in sito/www/img/router/
+fritzbox-4630.webp https://fritz.com/cdn/shop/files/fritzbox_4630_main_2000x2000px.webp?v=1795541436
+fritzbox-4630-porte.webp https://fritz.com/cdn/shop/files/fritzbox_4630_anschlussgrafik_2000x2000px_en.webp?v=1794401313
+fritzbox-4690.webp https://fritz.com/cdn/shop/files/fritzbox_4690_main_2000x2000px.webp?v=1795541450
+fritzbox-4690-porte.webp https://fritz.com/cdn/shop/files/fritzbox_4690_anschlussgrafik_2000x2000_en.webp?v=1759309683
+fritzbox-5690-pro.webp https://fritz.com/cdn/shop/files/fritzbox_5690_pro_fiber_dsl_main_2000x2000px_en.webp?v=1795541705
+fritzbox-5690-pro-porte.webp https://fritz.com/cdn/shop/files/fritzbox_5690_pro_anschlussgrafik_2000x2000_en_882eec2b-2a51-46d2-906f-9600ccd96201.webp?v=1773943023
+fritzbox-7690.webp https://fritz.com/cdn/shop/files/fritzbox_7690_dsl_main_2000x2000px.webp?v=1795540749
+fritzbox-7690-porte.webp https://fritz.com/cdn/shop/files/fritzbox_7690_anschlussgrafik_2000x2000_en.webp?v=1759302822
