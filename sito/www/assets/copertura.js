@@ -7,6 +7,9 @@
   'use strict';
 
   var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx?step=2&o=';
+  /* codici offerta che esistono già nello shop: per gli altri (IperFiber f_3, IperFiber Mobile f_4) allo shop va solo
+     l'indirizzo. Quando i prodotti saranno nello shop, aggiungerli qui e nella stessa lista di site.js. */
+  var OFFERTE_SHOP = ['f_1', 'f_2'];
   var OFFERTE = {
     base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
     full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
@@ -228,6 +231,7 @@
        senza o mostra i box offerte. ab e tec sono indicativi: lo shop rifà comunque la copertura lato server. */
     function linkShop(cod) {
       if (!verificato) return SHOP + cod;
+      if (OFFERTE_SHOP.indexOf(cod) < 0) cod = ''; // prodotto non ancora nello shop: si passa solo l'indirizzo e lo shop mostra i box
       return SHOP.replace('step=2', 'step=3').replace(/&o=$/, '') + (cod ? '&o=' + cod : '') + parametriShop();
     }
     function parametriShop() {
