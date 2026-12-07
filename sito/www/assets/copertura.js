@@ -23,23 +23,30 @@
   function attivo(v) { return v.trim().toUpperCase() === 'ATTIVO'; }
   function mbps(v) { if (!v || !v.trim()) return null; var d = parseFloat(v.replace(',', '.')); return d > 0 ? Math.round(d) : null; }
 
-  var STATO_OF_ATTIVABILE = 105; // stesso valore in backoffice/BeactiveAdmin/Servizi/EsitoCopertura.cs
-  function interpreta(cop, fv) {
-    var C = function (k) { return S(cop, k); }, F = function (k) { return S(fv, k); };
+  function interpreta(cop) {
+    // solo api/Copertura: per Beactive la risposta "fibra vera" (CoperturaFibraVera) non si usa
+    var C = function (k) { return S(cop, k); };
     var comune = C('ComuneOUT');
     if (!comune.trim() || /NOT FOUND/i.test(C('DescResult'))) return { trovato: false };
     var t = [], vFtth = mbps(C('VelocitaFTTH'));
-    /* Open Fiber conta solo se l'edificio è già attivabile: CoperturaFibraVera può dire OpenFiber=SI anche per edifici
-       ancora in lavorazione (es. STATO_BUILDING 102), dove oggi arriva solo l'FTTC. Stati attivabili: 105 e oltre;
-       stato vuoto = nessuna informazione, vale OpenFiber come prima. */
-    var stato = (F('STATO_BUILDING') || C('STATO_BUILDING')).trim();
-    var ofAttivabile = !stato || !/^\d+$/.test(stato) || parseInt(stato, 10) >= STATO_OF_ATTIVABILE;
-    if ((si(F('OpenFiber')) || si(C('OpenFiber'))) && ofAttivabile) {
+    /* FTTH: stessa regola della pagina di verifica del vecchio sito (ASP), tutta sulla risposta di api/Copertura.
+       CoperturaFibraVera non si usa: può dire OpenFiber=SI dove arriva solo l'FTTC.
+       Open Fiber vale solo con OpenFiber=SI e uno stato dell'edificio attivabile:
+       - area bianca: STATO_BUILDING o STATO_SCALA_PALAZZINA 102 (bassa densità) o 602 (easy delivery);
+       - fuori area bianca: STATO_SCALA_PALAZZINA 110 (RFA), 104 (RFC), 102, 602, 105, 106. */
+    var bianca = C('AreaBianca').trim().toUpperCase() === 'SI';
+    var sb = C('STATO_BUILDING').trim(), ss = C('STATO_SCALA_PALAZZINA').trim();
+    var ofOk = si(C('OpenFiber')) && (bianca
+      ? ['102', '602'].indexOf(sb) >= 0 || ['102', '602'].indexOf(ss) >= 0
+      : ['110', '104', '102', '602', '105', '106'].indexOf(ss) >= 0);
+    if (ofOk) {
       // la rete potrebbe andare oltre (XGS-PON), ma mostriamo la velocità massima delle offerte Beactive
       t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Open Fiber', v: 2500 });
     }
-    if (attivo(C('copertura_bts_nga_vula_ftth')))
+    if (C('copertura_bts_nga_vula_ftth').toUpperCase().indexOf('ATTIV') >= 0)
       t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'FiberCop (TIM)', v: Math.min(vFtth || 1000, 1000) });
+    if (attivo(C('FastwebGPON')) || attivo(C('FastwebGPONseamless')))
+      t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Fastweb', v: 1000 });
     if (attivo(C('copertura_evsdl_bts_vula_nga')) && mbps(C('VelocitaEVDSL')))
       t.push({ cod: 'fttc', nome: 'Fibra misto rame (FTTC)', rete: 'FiberCop (TIM)', v: mbps(C('VelocitaEVDSL')), stima: true });
     else if (attivo(C('copertura_bts_vula_nga')) && mbps(C('VelocitaVDSL')))
@@ -47,7 +54,7 @@
     if (!t.length && C('copertura_bts_asimm_eth') && mbps(C('VelocitaADSL')))
       t.push({ cod: 'adsl', nome: 'ADSL', rete: 'rete TIM', v: mbps(C('VelocitaADSL')), stima: true });
     t.sort(function (a, b) { return (b.v || 0) - (a.v || 0); });
-    var ab = (C('AreaBianca') || F('AreaBianca')).trim().toUpperCase();
+    var ab = C('AreaBianca').trim().toUpperCase();
     return {
       trovato: true,
       comune: comune, via: C('IndirizzoOUT'), civico: C('CivicoOUT'),
@@ -335,13 +342,12 @@
       if (ext) ext.hidden = true;
       // prima il portale (/admin/api/indirizzo/copertura, niente CORS), poi, se non risponde, il servizio direttamente
       var verifica = indirizzi('copertura?comune=' + U(scelta.comune) + '&via=' + U(scelta.via) + '&civico=' + U(civ))
-        .then(function (r) { if (!r || !r.copertura) throw new Error('Risposta vuota'); return [r.copertura, r.fibraVera || null]; })
+        .then(function (r) { if (!r || !r.copertura) throw new Error('Risposta vuota'); return [r.copertura]; })
         .catch(function () {
-          var a = get('Copertura/?' + qs), b = get('CoperturaFibraVera?' + qs).catch(function () { return null; });
-          return Promise.all([a, b]);
+          return get('Copertura/?' + qs).then(function (c) { return [c]; });
         });
       verifica.then(function (r) {
-        var esito = mostraEsito(interpreta(r[0], r[1]));
+        var esito = mostraEsito(interpreta(r[0]));
         try { (window.dataLayer = window.dataLayer || []).push({ event: 'verifica_copertura', esito: esito }); } catch (x) { }
       }).catch(errore).then(function () {
         aggiornaStato();

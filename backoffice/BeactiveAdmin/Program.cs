@@ -176,7 +176,7 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
 //   comuni?q=…                  → copertura.beactive.it/api/Comune?type=json&comune=…
 //   vie?comune=…&q=…            → api/Indirizzo?type=json&comune=…&indirizzo=…
 //   civici?comune=…&via=…&q=…   → api/Civico?type=json&comune=…&indirizzo=…&civico=…
-//   copertura?comune=…&via=…&civico=… → api/Copertura e api/CoperturaFibraVera (esito della verifica)
+//   copertura?comune=…&via=…&civico=… → api/Copertura (esito della verifica)
 foreach (var prefisso in new[] { "/indirizzo", "/api/indirizzo" })
 {
     var g = app.MapGroup(prefisso).AllowAnonymous().RequireRateLimiting("indirizzi");
@@ -186,7 +186,7 @@ foreach (var prefisso in new[] { "/indirizzo", "/api/indirizzo" })
         RispostaIndirizzi(ctx, Indirizzi.Pulisci(comune, 2) is { } c && Indirizzi.Pulisci(q, 2) is { } v ? ind.Vie(c, v, ct) : null));
     g.MapGet("/civici", (HttpContext ctx, Indirizzi ind, string? comune, string? via, string? q, CancellationToken ct) =>
         RispostaIndirizzi(ctx, Indirizzi.Pulisci(comune, 2) is { } c && Indirizzi.Pulisci(via, 2) is { } v && Indirizzi.Pulisci(q, 1) is { } n ? ind.Civici(c, v, n, ct) : null));
-    // esito della verifica (pulsante "Verifica copertura"): api/Copertura + api/CoperturaFibraVera
+    // esito della verifica (pulsante "Verifica copertura"): api/Copertura
     g.MapGet("/copertura", (HttpContext ctx, Indirizzi ind, string? comune, string? via, string? civico, CancellationToken ct) =>
         RispostaIndirizzi(ctx, Indirizzi.Pulisci(comune, 2) is { } c && Indirizzi.Pulisci(via, 2) is { } v && Indirizzi.Pulisci(civico, 1) is { } n ? ind.Copertura(c, v, n, ct) : null));
 }
