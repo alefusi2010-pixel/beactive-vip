@@ -17,18 +17,19 @@
   var NOMI = { f_1: 'FiberEvolution Base', f_2: 'FiberEvolution Full', f_4: 'IperFiber', f_5: 'IperFiber Mobile' };
   var GUIDATO = 'Inserisco l\'indirizzo con i suggerimenti';
   var SUGGERIMENTI = ['Arriva la fibra a casa mia?', GUIDATO, 'Che differenza c\'è tra le offerte?', 'Come funziona Flexy?', 'Quanto costa l\'attivazione?'];
-  var BENVENUTO = 'Ciao! Sono l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';
+  var BENVENUTO = 'Ciao! Sono Bea, l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';
 
   var css = [
-    '.bea-btn{position:fixed;right:20px;bottom:20px;z-index:9998;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#ff5e13;color:#fff;font:600 16px/1 Barlow,system-ui,sans-serif;padding:0 20px 0 6px;height:56px;box-shadow:0 8px 24px rgba(11,61,46,.28);cursor:pointer}',
+    '.bea-btn{position:fixed;right:20px;bottom:20px;z-index:9998;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#ff5e13;color:#fff;font:600 16px/1 Barlow,system-ui,sans-serif;padding:0 22px 0 6px;height:64px;box-shadow:0 8px 24px rgba(11,61,46,.28);cursor:pointer}',
     '.bea-btn:hover{background:#e04f0c}',
-    '.bea-btn .bea-ico{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;color:#ff5e13;font:700 26px/1 "Barlow Condensed",Barlow,sans-serif}',
-    '.bea-btn.bea-mini{padding:0 6px}.bea-btn.bea-mini .bea-lbl{display:none}',
+    '.bea-btn .bea-ico{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#fff;color:#ff5e13;font:700 32px/1 "Barlow Condensed",Barlow,sans-serif}',
+    '.bea-btn .bea-lbl{font:700 21px/1 Barlow,system-ui,sans-serif;letter-spacing:.2px}.bea-btn .bea-lbl i{font-style:normal;font-weight:500;opacity:.9}',
+    '.bea-btn.bea-mini{padding:0 18px 0 6px}',
     '.bea-btn[aria-expanded="true"]{display:none}',
     '.bea-pan{position:fixed;right:20px;bottom:20px;z-index:9999;width:380px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 40px));display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:0 18px 50px rgba(11,61,46,.3);overflow:hidden;font:400 16px/1.45 Barlow,system-ui,sans-serif;color:#1f2d27}',
     '.bea-pan[hidden]{display:none}',
     '.bea-top{display:flex;align-items:center;gap:10px;background:#145a43;color:#fff;padding:12px 14px}',
-    '.bea-top .bea-ico{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#ff5e13;font:700 22px/1 "Barlow Condensed",Barlow,sans-serif;flex:none}',
+    '.bea-top .bea-ico{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#ff5e13;font:700 26px/1 "Barlow Condensed",Barlow,sans-serif;flex:none}',
     '.bea-top b{display:block;font-size:17px}.bea-top small{color:#7ee2a8;font-size:13px}',
     '.bea-x{margin-left:auto;background:none;border:0;color:#fff;font-size:26px;line-height:1;cursor:pointer;padding:4px 8px;border-radius:8px}',
     '.bea-x:hover{background:rgba(255,255,255,.12)}',
@@ -54,7 +55,7 @@
     '.bea-form button:disabled{opacity:.5;cursor:default}',
     '.bea-note{font-size:12px;color:#5b6b64;padding:0 12px 10px;background:#fff}',
     '.bea-note a{color:#5b6b64}',
-    '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:52px}.bea-btn .bea-lbl{display:none}.bea-btn{padding:0 4px}',
+    '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:58px}.bea-btn .bea-ico{width:48px;height:48px;font-size:28px}.bea-btn .bea-lbl{font-size:19px}.bea-btn{padding:0 16px 0 5px}',
     '.bea-pan{left:12px;right:12px;bottom:12px;width:auto;max-width:none;height:min(480px,calc(100dvh - 110px));border-radius:18px;box-shadow:0 12px 40px rgba(11,61,46,.35)}}',
     '.bea-ind{margin-top:10px;display:grid;gap:8px;background:#f4faf6;border:1px solid #d4e3d9;border-radius:12px;padding:10px}',
     '.bea-ind .bea-f{position:relative}',
@@ -258,12 +259,12 @@
 
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'bea-btn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'bea-pan');
-    btn.setAttribute('aria-label', 'Apri l\'assistente virtuale Beactive');
-    btn.innerHTML = '<span class="bea-ico" aria-hidden="true">b</span><span class="bea-lbl">Hai domande?</span>';
+    btn.setAttribute('aria-label', 'Apri MyBea, l\'assistente virtuale Beactive');
+    btn.innerHTML = '<span class="bea-ico" aria-hidden="true">b</span><span class="bea-lbl"><i>My</i>Bea</span>';
 
     var pan = document.createElement('section');
-    pan.id = 'bea-pan'; pan.className = 'bea-pan'; pan.hidden = true; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', 'Assistente virtuale Beactive');
-    pan.innerHTML = '<div class="bea-top"><span class="bea-ico" aria-hidden="true">b</span><div><b>Assistente Beactive</b><small>Assistente virtuale · risponde subito</small></div>' +
+    pan.id = 'bea-pan'; pan.className = 'bea-pan'; pan.hidden = true; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', 'MyBea, assistente virtuale Beactive');
+    pan.innerHTML = '<div class="bea-top"><span class="bea-ico" aria-hidden="true">b</span><div><b>MyBea</b><small>Assistente virtuale Beactive</small></div>' +
       '<button type="button" class="bea-x" aria-label="Chiudi l\'assistente">×</button></div>' +
       '<div class="bea-msgs" aria-live="polite"></div><div class="bea-sug"></div>' +
       '<form class="bea-form"><label class="sr-only" for="bea-in" style="position:absolute;left:-9999px">Scrivi la tua domanda</label>' +
