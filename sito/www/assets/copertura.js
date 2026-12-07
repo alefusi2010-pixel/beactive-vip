@@ -7,14 +7,15 @@
   'use strict';
 
   var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx?step=2&o=';
-  /* codici offerta che esistono già nello shop: per gli altri (IperFiber f_3, IperFiber Mobile f_4) allo shop va solo
-     l'indirizzo. Quando i prodotti saranno nello shop, aggiungerli qui e nella stessa lista di site.js. */
-  var OFFERTE_SHOP = ['f_1', 'f_2'];
+  /* codici offerta dello shop: f_1 Base, f_2 Full, f_4 IperFiber, f_5 IperFiber Mobile (f_3 nello shop è FiberEvolution Plus,
+     non usarlo). Finché IperFiber e IperFiber Mobile sono spente nello shop, i loro link mostrano i box offerte con
+     l'indirizzo. Un codice tolto da questa lista va allo shop senza offerta (stessa lista in site.js e assistente.js). */
+  var OFFERTE_SHOP = ['f_1', 'f_2', 'f_4', 'f_5'];
   var OFFERTE = {
     base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
     full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
-    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_3', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
-    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_4', extra: 'IperFiber + SIM 200 Giga' }
+    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
+    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
   };
 
   /* ---------- lettura delle risposte del servizio (stesse regole di CoperturaFissaInterprete in tariffe.it) ---------- */

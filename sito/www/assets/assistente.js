@@ -12,10 +12,9 @@
   // [[shop]] o [[shop:f_N]]: l'assistente lo aggiunge quando l'utente vuole attivare un'offerta; il sito mostra il pulsante per lo shop
   var SHOP_RE = /\[\[shop(?::\s*(f_\d+))?\]\]/gi;
   var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx';
-  /* codici offerta che esistono già nello shop (stessa lista in copertura.js e site.js): per gli altri (IperFiber f_3,
-     IperFiber Mobile f_4) allo shop va solo l'indirizzo. Quando saranno nello shop, aggiungerli qui. */
-  var OFFERTE_SHOP = ['f_1', 'f_2'];
-  var NOMI = { f_1: 'FiberEvolution Base', f_2: 'FiberEvolution Full', f_3: 'IperFiber', f_4: 'IperFiber Mobile' };
+  /* codici offerta dello shop (stessa lista in copertura.js e site.js); f_3 nello shop è FiberEvolution Plus. */
+  var OFFERTE_SHOP = ['f_1', 'f_2', 'f_4', 'f_5'];
+  var NOMI = { f_1: 'FiberEvolution Base', f_2: 'FiberEvolution Full', f_4: 'IperFiber', f_5: 'IperFiber Mobile' };
   var GUIDATO = 'Inserisco l\'indirizzo con i suggerimenti';
   var SUGGERIMENTI = ['Arriva la fibra a casa mia?', GUIDATO, 'Che differenza c\'è tra le offerte?', 'Come funziona Flexy?', 'Quanto costa l\'attivazione?'];
   var BENVENUTO = 'Ciao! Sono l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';

@@ -84,7 +84,7 @@ public sealed partial class Assistente
         - PASSAGGIO ALLO SHOP: quando l'utente vuole attivare, sottoscrivere, comprare o ordinare un'offerta, chiede come procedere
           o dove abbonarsi, oppure dice che è convinto (es. "ok la prendo", "voglio la Full"), mandalo allo shop: scrivi una frase breve
           e alla fine esattamente [[shop:CODICE]] con il codice dell'offerta scelta: f_1 = FiberEvolution Base, f_2 = FiberEvolution Full,
-          f_3 = IperFiber, f_4 = IperFiber Mobile. Se non ha ancora scelto l'offerta scrivi solo [[shop]].
+          f_4 = IperFiber, f_5 = IperFiber Mobile. Se non ha ancora scelto l'offerta scrivi solo [[shop]].
           Il sito mostra il pulsante per lo shop e ci aggiunge da solo l'indirizzo già verificato: non scrivere tu link allo shop
           e non spiegare il segnaposto. Se l'indirizzo non è ancora stato verificato puoi proporre di verificarlo prima
           (così nello shop è già inserito), ma se l'utente vuole procedere subito mandalo comunque allo shop: lo shop verifica la copertura.
