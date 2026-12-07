@@ -526,3 +526,39 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 .vc-lead{font-size:19px}
 }
 @media (max-width:640px){.vc-card .cov-form{grid-template-columns:1fr 90px}.vc-c{padding:24px 20px}}
+
+/* Mobile: menu raggruppato in un pulsante, "Scopri le offerte" in alto accanto ad Area clienti */
+.nav-toggle{display:none}
+@media (max-width:720px){
+  .site-header .wrap{flex-wrap:nowrap;gap:10px;padding-top:10px;padding-bottom:10px;position:relative}
+  .site-header .logo{gap:6px;flex:0 0 auto}
+  .site-header .logo .logo-b{height:30px;width:auto}
+  .site-header .logo .logo-w{height:26px;width:auto}
+  .site-header .area-link{margin-left:auto;font-size:14px;white-space:nowrap}
+  .site-header .btn-sm{font-size:14px;padding:8px 12px;white-space:nowrap;flex:0 0 auto}
+  .nav-toggle{display:inline-flex;flex-direction:column;justify-content:center;gap:4px;flex:0 0 auto;width:38px;height:38px;padding:0 9px;border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer}
+  .nav-toggle span{display:block;height:2px;border-radius:2px;background:var(--navy);transition:transform .2s,opacity .2s}
+  .site-header.menu-open .nav-toggle span:nth-child(1){transform:translateY(6px) rotate(45deg)}
+  .site-header.menu-open .nav-toggle span:nth-child(2){opacity:0}
+  .site-header.menu-open .nav-toggle span:nth-child(3){transform:translateY(-6px) rotate(-45deg)}
+  .site-header .main-nav{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 12px 24px rgba(20,48,58,.12);padding:8px 20px 14px;grid-template-columns:1fr 1fr;gap:0 16px;white-space:normal;overflow:visible;font-size:16px}
+  .site-header.menu-open .main-nav{display:grid}
+  .site-header .main-nav a{padding:11px 0;border-bottom:1px solid var(--line)}
+}
+@media (max-width:379px){
+  .site-header .logo .logo-w{display:none}
+}
+@media (max-width:340px){
+  .site-header .area-link{font-size:13px}
+  .site-header .btn-sm{font-size:13px;padding:8px 10px}
+}
+
+/* Home su mobile: le offerte subito dopo il testo di apertura, prima del box Beactive × FRITZ! */
+@media (max-width:760px){
+  main#main:has(> .pro-band)>.hero,main#main:has(> .pro-band)>.hero>.wrap{display:contents}
+  main#main:has(> .pro-band)>.hero .hero-text,main#main:has(> .pro-band)>.hero .hero-media{flex:none;background:var(--mist);padding-left:20px;padding-right:20px}
+  main#main:has(> .pro-band)>.hero .hero-text{order:1;padding-top:32px;padding-bottom:32px}
+  main#main:has(> .pro-band)>.hero .hero-media{order:3;padding-top:32px;padding-bottom:32px}
+  main#main:has(> .pro-band)>.offers{order:2}
+  main#main:has(> .pro-band)>.pro-band{order:3}
+}
