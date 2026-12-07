@@ -1,0 +1,40 @@
+// Inserti comuni a tutte le pagine, usati dalla build del sito (build-static.mjs)
+// e dal pacchetto per la pubblicazione (strumenti/pacchetto/crea.mjs).
+import { createHash } from 'node:crypto';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Assistente virtuale: tag dello script versionato con l'impronta del file
+export function tagAssistente(cartellaWww) {
+  const f = join(cartellaWww, 'assets', 'assistente.js');
+  if (!existsSync(f)) return '';
+  const v = createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10);
+  return `<script src="/assets/assistente.js?v=${v}" defer></script>\n`;
+}
+
+export function aggiungiAssistente(html, tag) {
+  if (!tag || html.includes('/assets/assistente.js')) return html;
+  return html.replace(/<\/body>/i, tag + '</body>');
+}
+
+// Opzione Gaming: riquadro subito sotto le offerte (sezione offerte del sito e pagine dei comuni)
+const PARZ_GAMING = join(ROOT, 'contenuti', 'parziali', 'opzione-gaming.html');
+const opzioneGaming = existsSync(PARZ_GAMING) ? readFileSync(PARZ_GAMING, 'utf8').trim() + '\n' : '';
+
+export function aggiungiOpzioneGaming(html) {
+  if (!opzioneGaming || html.includes('id="opzione-gaming"')) return html;
+  let chiude = -1;
+  const off = html.indexOf('class="offers"');
+  if (off >= 0) {
+    const fine = html.indexOf('<p class="fine">', off);
+    if (fine >= 0) chiude = html.indexOf('</p>', fine);
+  } else {
+    const nota = html.indexOf('<p class="costi-note">');
+    if (nota >= 0) chiude = html.indexOf('</p>', nota);
+  }
+  if (chiude < 0) return html;
+  return html.slice(0, chiude + 4) + '\n' + opzioneGaming + html.slice(chiude + 4);
+}

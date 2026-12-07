@@ -1,7 +1,9 @@
 # Beactive – nuovo sito (pacchetto statico)
 
-Versione del 6 dicembre 2026. Ricostruito dall'anteprima di riferimento
-https://claude.ai/artifact/TTWFkkff4v6dU9rdy9soyo con le stesse modifiche.
+Versione del 6 dicembre 2026.
+Pacchetto generato in automatico dal repository alefusi2010-pixel/beactive-vip a ogni pubblicazione su `main`
+(workflow "Pacchetto nuovo sito", script `strumenti/pacchetto/crea.mjs`) e salvato sul server in
+`C:\BeactiveVIP-deploy\pacchetto\`. È lo stesso contenuto dell'anteprima www.beactive.vip, con i link di produzione.
 
 ## Contenuto
 
@@ -10,7 +12,13 @@ https://claude.ai/artifact/TTWFkkff4v6dU9rdy9soyo con le stesse modifiche.
 - `www/assets/site.css`, `blog/assets/site.css` – foglio di stile unico della nuova grafica.
 - `www/img/nuove/` – 57 illustrazioni SVG che sostituiscono le immagini mancanti (404 sul sito attuale o ospitate su siti esterni).
 - `www/internet-casa/loghi/`, `www/offerte-fibra-img/loghi/`, `www/img/loghi/` – logo e favicon.
-- `elenco-pagine.csv` – URL, file e titolo di ogni pagina.
+- `www/news/` – le news (rifatte e archivio), generate dalle schede gestite con il back office.
+- `www/copertura-fibra-comuni/` – le pagine dei comuni in area bianca.
+- `backoffice/` – sorgenti del back office (news e assistente virtuale), applicazione ASP.NET Core da pubblicare su `/admin`.
+- `deploy/setup-admin.ps1` – installazione del back office su IIS e salvataggio della chiave dell'assistente (`-ChiaveAssistente`).
+- `elenco-pagine.csv` – URL, file e titolo di ogni pagina (esclusi i singoli comuni).
+
+Il pacchetto non contiene chiavi, token o password: stanno solo sul server, in `config\admin.json` del back office.
 
 Le altre immagini puntano ai percorsi già presenti sul server attuale (`/internet-casa/img/...`, `/wp-content/uploads/...`): non vanno spostate.
 
@@ -50,3 +58,16 @@ Il browser chiama il servizio direttamente: **su copertura.beactive.it va abilit
 In alternativa si può fare un proxy sul server del sito (IIS con URL Rewrite + ARR) e cambiare `data-api` del modulo in `/api/copertura/`.
 
 Regole di lettura: FTTH Open Fiber → tutte le offerte, IperFiber compresa; FTTH su altre reti → Base e Full; solo FTTC → Base e Full con velocità stimata; solo ADSL → offerte ADSL; campo AreaBianca valorizzato → prezzi di attivazione per area bianca.
+
+## Assistente virtuale
+
+Icona "Hai domande?" in basso a destra su tutte le pagine di www (script `www/assets/assistente.js`).
+Le risposte arrivano dal back office (`/admin/api/assistente`, modello Claude Haiku) e si basano solo sulla scheda
+`backoffice/BeactiveAdmin/Assistente/conoscenza.md`: aggiornarla quando cambiano offerte, prezzi o servizi.
+Senza chiave API l'assistente risponde che non è attivo e rimanda a offerte e supporto.
+
+## Opzione Gaming
+
+Riquadro subito sotto le offerte in tutte le pagine che le mostrano: FRITZ!Box 4690 con firmware che riconosce
+il traffico gaming, +1,50 € al mese IVA inclusa. Testo unico in `contenuti/parziali/opzione-gaming.html` del repository.
+

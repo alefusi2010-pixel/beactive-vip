@@ -1,0 +1,52 @@
+# Crea il pacchetto del nuovo sito (pagine, news, comuni, back office, istruzioni) a ogni pubblicazione su main
+# e lo salva sulla VPS Windows in C:\BeactiveVIP-deploy\pacchetto\ (non servito dal sito).
+# beactive-nuovo-sito.zip è sempre l'ultima versione; restano anche le ultime 5 copie datate.
+name: Pacchetto nuovo sito
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pacchetto
+  cancel-in-progress: true
+
+jobs:
+  pacchetto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Crea il pacchetto
+        run: |
+          node strumenti/pacchetto/crea.mjs "$RUNNER_TEMP/pacchetto/beactive-nuovo-sito"
+          cd "$RUNNER_TEMP/pacchetto" && zip -qr -9 beactive-nuovo-sito.zip beactive-nuovo-sito
+          ls -la beactive-nuovo-sito.zip
+
+      - name: Verifica secret
+        id: check
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          if [ -n "$HOST" ] && [ "${{ vars.VPS_TARGET }}" = "iis" ]; then echo "ready=true" >> "$GITHUB_OUTPUT"; else echo "::warning::VPS non configurata: pacchetto non copiato sul server."; fi
+
+      - name: Copia sul server (C:\BeactiveVIP-deploy\pacchetto)
+        if: steps.check.outputs.ready == 'true'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          $SSH powershell -NoProfile -Command "New-Item -ItemType Directory -Force C:\\BeactiveVIP-deploy\\pacchetto | Out-Null"
+          scp -i ~/.ssh/deploy_key -P "$PORT" "$RUNNER_TEMP/pacchetto/beactive-nuovo-sito.zip" "$USER@$HOST:C:/BeactiveVIP-deploy/pacchetto/in-arrivo.zip"
+          $SSH powershell -NoProfile -Command "\$d='C:\\BeactiveVIP-deploy\\pacchetto'; \$t=Get-Date -Format 'yyyy-MM-dd_HHmm'; Copy-Item \"\$d\\in-arrivo.zip\" \"\$d\\beactive-nuovo-sito_\$t.zip\" -Force; Move-Item \"\$d\\in-arrivo.zip\" \"\$d\\beactive-nuovo-sito.zip\" -Force; Get-ChildItem \"\$d\\beactive-nuovo-sito_*.zip\" | Sort-Object Name -Descending | Select-Object -Skip 5 | Remove-Item -Force; Get-ChildItem \$d | Format-Table Name, Length, LastWriteTime -AutoSize"
