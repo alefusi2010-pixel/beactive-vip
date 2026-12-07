@@ -55,6 +55,45 @@ public sealed partial class Indirizzi
 
     static string E(string s) => Uri.EscapeDataString(s);
 
+    /// <summary>Esito della verifica al civico: le risposte di api/Copertura e api/CoperturaFibraVera così come arrivano
+    /// (le legge copertura.js). Null se api/Copertura non risponde; FibraVera è facoltativa.</summary>
+    public async Task<object?> Copertura(string comune, string via, string civico, CancellationToken ct)
+    {
+        var qs = $"type=json&comune={E(comune)}&indirizzo={E(via)}&civico={E(civico)}";
+        var a = Grezzo("Copertura/?" + qs, ct);
+        var b = Grezzo("CoperturaFibraVera?" + qs, ct);
+        var cop = await a;
+        if (cop is null) return null;
+        return new { copertura = cop, fibraVera = await b };
+    }
+
+    /// <summary>Risposta JSON del servizio senza modifiche, in cache per 30 minuti.</summary>
+    async Task<System.Text.Json.Nodes.JsonNode?> Grezzo(string percorso, CancellationToken ct)
+    {
+        var chiave = "grezzo:" + percorso;
+        if (_cache.TryGetValue(chiave, out System.Text.Json.Nodes.JsonNode? salvato)) return salvato?.DeepClone();
+        try
+        {
+            using var r = await _http.GetAsync(_o.Api.TrimEnd('/') + "/" + percorso, HttpCompletionOption.ResponseHeadersRead, ct);
+            if (!r.IsSuccessStatusCode)
+            {
+                _log.LogWarning("Servizio copertura: HTTP {Stato} per {Percorso}", (int)r.StatusCode, percorso);
+                return null;
+            }
+            await using var flusso = await r.Content.ReadAsStreamAsync(ct);
+            var nodo = await System.Text.Json.Nodes.JsonNode.ParseAsync(flusso, cancellationToken: ct);
+            if (nodo is null) return null;
+            _cache.Set(chiave, nodo, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30), Size = 1 });
+            return nodo.DeepClone();
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _log.LogWarning(ex, "Servizio copertura non raggiungibile ({Percorso})", percorso);
+            return null;
+        }
+    }
+
     /// <summary>Elenco dei valori del campo indicato, senza doppioni; null se il servizio non risponde.</summary>
     async Task<List<string>?> Cerca(string percorso, string campo, CancellationToken ct)
     {

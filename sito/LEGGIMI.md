@@ -54,16 +54,7 @@ Il modulo comune → via → civico ha l'autocomplete su tutti e tre i campi, su
 
 Le rotte sono nel back office (`backoffice/BeactiveAdmin`, file `Servizi/Indirizzi.cs`), pubblicato anche come applicazione IIS `/api` con un suo application pool (`BeactiveVIP-api`), che risponde solo a `/api/indirizzo/...`. Rispondono con un elenco di nomi (JSON), tengono le risposte in memoria per 6 ore e limitano le richieste per indirizzo IP. Le stesse rotte rispondono anche sotto `/admin/api/indirizzo/...` (applicazione del back office, aggiornata dal workflow "Pubblica back office"): se `/api/indirizzo/` dà 404 perché l'applicazione `/api` non è ancora stata creata, il modulo passa da solo a quelle, quindi non serve nessun passaggio a mano. Per avere anche l'indirizzo `/api/indirizzo/...` basta lanciare una volta `deploy/setup-admin.ps1` come amministratore (l'utente di deploy del workflow non è amministratore e non può creare applicazioni IIS). L'indirizzo delle rotte si cambia con l'attributo `data-indirizzi` del modulo.
 
-**Esito della verifica** (pulsante "Verifica copertura"): il browser chiama ancora direttamente `https://copertura.beactive.it/api/` (Copertura e CoperturaFibraVera, attributo `data-api`), quindi **su copertura.beactive.it va abilitato il CORS** per i domini del sito, altrimenti il modulo mostra "verifica automatica non disponibile". Con il modulo CORS di IIS, nel web.config del servizio:
-
-```xml
-<system.webServer>
-  <cors enabled="true">
-    <add origin="https://www.beactive.it" />
-    <add origin="https://www.beactive.vip" />
-  </cors>
-</system.webServer>
-```
+**Esito della verifica** (pulsante "Verifica copertura"): anche questo passa dal portale, `/api/indirizzo/copertura?comune=…&via=…&civico=…` (o `/admin/api/indirizzo/copertura`), che chiama lato server `api/Copertura` e `api/CoperturaFibraVera` e restituisce le due risposte così come sono (`{ copertura, fibraVera }`). Niente CORS da configurare su copertura.beactive.it. Solo se il portale non risponde il modulo prova a chiamare il servizio direttamente (attributo `data-api`).
 
 Regole di lettura: FTTH Open Fiber → tutte le offerte, IperFiber compresa; FTTH su altre reti → Base e Full; solo FTTC → Base e Full con velocità stimata; solo ADSL → offerte ADSL; campo AreaBianca valorizzato → prezzi di attivazione per area bianca.
 

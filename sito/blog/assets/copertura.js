@@ -266,8 +266,14 @@
       if (!scelta.comune || !scelta.via || !civ) return;
       var qs = 'type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(scelta.via) + '&civico=' + U(civ);
       btn.disabled = true; out.innerHTML = '<p class="cov-wait">Verifica in corso…</p>';
-      var a = get('Copertura/?' + qs), b = get('CoperturaFibraVera?' + qs).catch(function () { return null; });
-      Promise.all([a, b]).then(function (r) {
+      // prima il portale (/admin/api/indirizzo/copertura, niente CORS), poi, se non risponde, il servizio direttamente
+      var verifica = indirizzi('copertura?comune=' + U(scelta.comune) + '&via=' + U(scelta.via) + '&civico=' + U(civ))
+        .then(function (r) { if (!r || !r.copertura) throw new Error('Risposta vuota'); return [r.copertura, r.fibraVera || null]; })
+        .catch(function () {
+          var a = get('Copertura/?' + qs), b = get('CoperturaFibraVera?' + qs).catch(function () { return null; });
+          return Promise.all([a, b]);
+        });
+      verifica.then(function (r) {
         var esito = mostraEsito(interpreta(r[0], r[1]));
         try { (window.dataLayer = window.dataLayer || []).push({ event: 'verifica_copertura', esito: esito }); } catch (x) { }
       }).catch(errore).then(function () { aggiornaStato(); out.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
