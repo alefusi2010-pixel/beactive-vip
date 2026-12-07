@@ -17,13 +17,8 @@ public static class EsitoCopertura
 
     sealed record Tecnologia(string Cod, string Nome, string Rete, int V, bool Stima);
 
-    /// <summary>Tecnologia per lo shop, come in assets/copertura.js: ftth_of (FTTH Open Fiber), ftth, fttc; vuoto se non c'è fibra.</summary>
-    public static string Tec(JsonObject riassunto)
-    {
-        var t = (riassunto["tecnologie"] as JsonArray ?? []).OfType<JsonObject>().ToList();
-        bool Ha(string nome, string? rete = null) => t.Any(x => (string?)x["tecnologia"] == nome && (rete is null || (string?)x["rete"] == rete));
-        return Ha("Fibra FTTH", "Open Fiber") ? "ftth_of" : Ha("Fibra FTTH") ? "ftth" : Ha("Fibra misto rame (FTTC)") ? "fttc" : "";
-    }
+    /// <summary>Tecnologia per lo shop, come in assets/copertura.js: ftth_of (FTTH su cui si attiva IperFiber: Open Fiber o FiberCop XGS-PON), ftth, fttc; vuoto se non c'è fibra.</summary>
+    public static string Tec(JsonObject riassunto) => (string?)riassunto["tec"] ?? "";
 
     public static JsonObject Riassumi(JsonNode? cop)
     {
@@ -42,7 +37,9 @@ public static class EsitoCopertura
             ? sb is "102" or "602" || ss is "102" or "602"
             : ss is "110" or "104" or "102" or "602" or "105" or "106");
         if (ofOk) t.Add(new("ftth", "Fibra FTTH", "Open Fiber", 2500, false));
-        if (S(cop, "copertura_bts_nga_vula_ftth").Contains("ATTIV", StringComparison.OrdinalIgnoreCase)) t.Add(new("ftth", "Fibra FTTH", "FiberCop (TIM)", Math.Min(vFtth ?? 1000, 1000), false));
+        // FTTH FiberCop: dove la rete è XGS-PON si attiva anche IperFiber (2,5 Giga), altrimenti fino a 1 Giga
+        var xgs = Si(S(cop, "CoperturaTIM_XGSPON"));
+        if (S(cop, "copertura_bts_nga_vula_ftth").Contains("ATTIV", StringComparison.OrdinalIgnoreCase)) t.Add(new("ftth", "Fibra FTTH", "FiberCop (TIM)", xgs ? 2500 : Math.Min(vFtth ?? 1000, 1000), false));
         if (Attivo(S(cop, "FastwebGPON")) || Attivo(S(cop, "FastwebGPONseamless"))) t.Add(new("ftth", "Fibra FTTH", "Fastweb", 1000, false));
         if (Attivo(S(cop, "copertura_evsdl_bts_vula_nga")) && Mbps(S(cop, "VelocitaEVDSL")) is { } ev) t.Add(new("fttc", "Fibra misto rame (FTTC)", "FiberCop (TIM)", ev, true));
         else if (Attivo(S(cop, "copertura_bts_vula_nga")) && Mbps(S(cop, "VelocitaVDSL")) is { } vd) t.Add(new("fttc", "Fibra misto rame (FTTC)", "FiberCop (TIM)", vd, true));
@@ -51,7 +48,8 @@ public static class EsitoCopertura
 
         var ab = S(cop, "AreaBianca").Trim().ToUpperInvariant();
         var areaBianca = ab.Length > 0 && ab != "NO" && ab != "0";
-        var ftthOF = t.Any(x => x.Cod == "ftth" && x.Rete == "Open Fiber");
+        // IperFiber: FTTH Open Fiber oppure FiberCop XGS-PON (2,5 Giga)
+        var ftthOF = t.Any(x => x.Cod == "ftth" && x.V >= 2500);
         var ftth = t.Any(x => x.Cod == "ftth");
         var fttc = t.Any(x => x.Cod == "fttc");
 
@@ -65,6 +63,7 @@ public static class EsitoCopertura
         return new JsonObject
         {
             ["trovato"] = true,
+            ["tec"] = ftth ? (ftthOF ? "ftth_of" : "ftth") : fttc ? "fttc" : "",
             ["indirizzo"] = $"{S(cop, "IndirizzoOUT")} {S(cop, "CivicoOUT")}, {comune}".Trim(),
             // solo la tecnologia migliore, senza la rete dell'operatore (non va mostrata ai clienti)
             ["tecnologia_migliore"] = t.Count == 0 ? null : new JsonObject
