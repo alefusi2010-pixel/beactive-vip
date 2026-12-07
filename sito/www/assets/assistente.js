@@ -20,11 +20,11 @@
   var BENVENUTO = 'Ciao! Sono Bea, l\'assistente virtuale di Beactive. Posso aiutarti a scegliere l\'offerta, capire come funziona Flexy o verificare la copertura. Cosa vuoi sapere?';
 
   var css = [
-    '.bea-btn{position:fixed;right:20px;bottom:20px;z-index:9998;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#ff5e13;color:#fff;font:600 16px/1 Barlow,system-ui,sans-serif;padding:0 22px 0 6px;height:64px;box-shadow:0 8px 24px rgba(11,61,46,.28);cursor:pointer}',
+    '.bea-btn{position:fixed;right:20px;bottom:20px;z-index:9998;display:flex;align-items:center;gap:10px;border:0;border-radius:999px;background:#ff5e13;color:#fff;font:600 16px/1 Barlow,system-ui,sans-serif;padding:0 28px;height:60px;box-shadow:0 8px 24px rgba(11,61,46,.28);cursor:pointer}',
     '.bea-btn:hover{background:#e04f0c}',
     '.bea-btn .bea-ico{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#fff;color:#ff5e13;font:700 32px/1 "Barlow Condensed",Barlow,sans-serif}',
-    '.bea-btn .bea-lbl{font:700 21px/1 Barlow,system-ui,sans-serif;letter-spacing:.2px}.bea-btn .bea-lbl i{font-style:normal;font-weight:500;opacity:.9}',
-    '.bea-btn.bea-mini{padding:0 18px 0 6px}',
+    '.bea-btn .bea-lbl{font:700 24px/1 Barlow,system-ui,sans-serif;letter-spacing:.2px}.bea-btn .bea-lbl i{font-style:normal;font-weight:500;opacity:.9}',
+    '.bea-btn.bea-mini{padding:0 28px}',
     '.bea-btn[aria-expanded="true"]{display:none}',
     '.bea-pan{position:fixed;right:20px;bottom:20px;z-index:9999;width:380px;max-width:calc(100vw - 24px);height:min(600px,calc(100vh - 40px));display:flex;flex-direction:column;background:#fff;border-radius:20px;box-shadow:0 18px 50px rgba(11,61,46,.3);overflow:hidden;font:400 16px/1.45 Barlow,system-ui,sans-serif;color:#1f2d27}',
     '.bea-pan[hidden]{display:none}',
@@ -55,7 +55,7 @@
     '.bea-form button:disabled{opacity:.5;cursor:default}',
     '.bea-note{font-size:12px;color:#5b6b64;padding:0 12px 10px;background:#fff}',
     '.bea-note a{color:#5b6b64}',
-    '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:58px}.bea-btn .bea-ico{width:48px;height:48px;font-size:28px}.bea-btn .bea-lbl{font-size:19px}.bea-btn{padding:0 16px 0 5px}',
+    '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:54px}.bea-btn .bea-lbl{font-size:21px}.bea-btn,.bea-btn.bea-mini{padding:0 22px}',
     '.bea-pan{left:12px;right:12px;bottom:12px;width:auto;max-width:none;height:min(480px,calc(100dvh - 110px));border-radius:18px;box-shadow:0 12px 40px rgba(11,61,46,.35)}}',
     '.bea-ind{margin-top:10px;display:grid;gap:8px;background:#f4faf6;border:1px solid #d4e3d9;border-radius:12px;padding:10px}',
     '.bea-ind .bea-f{position:relative}',
@@ -260,7 +260,7 @@
     var btn = document.createElement('button');
     btn.type = 'button'; btn.className = 'bea-btn'; btn.setAttribute('aria-expanded', 'false'); btn.setAttribute('aria-controls', 'bea-pan');
     btn.setAttribute('aria-label', 'Apri MyBea, l\'assistente virtuale Beactive');
-    btn.innerHTML = '<span class="bea-ico" aria-hidden="true">b</span><span class="bea-lbl"><i>My</i>Bea</span>';
+    btn.innerHTML = '<span class="bea-lbl"><i>My</i>Bea</span>';
 
     var pan = document.createElement('section');
     pan.id = 'bea-pan'; pan.className = 'bea-pan'; pan.hidden = true; pan.setAttribute('role', 'dialog'); pan.setAttribute('aria-label', 'MyBea, assistente virtuale Beactive');
