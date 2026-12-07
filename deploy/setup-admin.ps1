@@ -13,10 +13,12 @@
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -Database                   (news nel database BeactiveVIP + avvio rapido)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -AvvioRapido                (il back office si avvia subito dopo ogni pubblicazione)
 param(
   [string] $CreaAmministratore,
   [switch] $ChiaveAssistente,
   [switch] $Database,
+  [switch] $AvvioRapido,
   [string] $IstanzaSql = '.\SQLEXPRESS',
   [string] $Ramo = 'main'
 )
@@ -45,6 +47,50 @@ if ($CreaAmministratore) {
   Push-Location $AppDir
   try { & dotnet .\BeactiveAdmin.dll utente $CreaAmministratore --amministratore } finally { Pop-Location }
   exit $LASTEXITCODE
+}
+
+$publishAdmin = @'
+$ErrorActionPreference = 'Stop'
+$inc = 'C:\BeactiveVIP-deploy\incoming'
+$zip = Join-Path $inc 'admin.zip'
+$tmp = Join-Path $inc 'admin'
+$app = 'C:\BeactiveVIP-admin\app'
+if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+Expand-Archive -Path $zip -DestinationPath $tmp
+if (-not (Test-Path (Join-Path $tmp 'BeactiveAdmin.dll'))) { throw 'Pacchetto del back office non valido: pubblicazione annullata' }
+# app_offline.htm ferma il programma mentre si copiano i file
+Set-Content -Encoding UTF8 (Join-Path $app 'app_offline.htm') '<!doctype html><meta charset="utf-8"><title>Aggiornamento</title><p>Back office in aggiornamento: riprova tra un minuto.</p>'
+Start-Sleep -Seconds 3
+robocopy $tmp $app /MIR /XF app_offline.htm /XD logs /NFL /NDL /NJH /NP | Out-Null
+$rc = $LASTEXITCODE
+Remove-Item (Join-Path $app 'app_offline.htm') -Force
+Remove-Item $tmp -Recurse -Force; Remove-Item $zip -Force
+if ($rc -ge 8) { throw "robocopy errore $rc" }
+Write-Output 'Back office pubblicato'
+# Avvio subito (senza aspettare il primo visitatore): richiesta locale a /admin/avvio, aperta solo da questo server
+for ($i = 0; $i -lt 10; $i++) {
+  try {
+    $req = [Net.HttpWebRequest]::Create('http://127.0.0.1/admin/avvio'); $req.Host = 'www.beactive.vip'; $req.Timeout = 30000
+    $res = $req.GetResponse(); $res.Close(); Write-Output 'Back office avviato'; break
+  } catch { Start-Sleep -Seconds 3 }
+}
+exit 0
+'@
+
+# Script di pubblicazione del back office e accesso locale senza password a /admin/avvio (solo per l'avvio)
+function Scrivi-PublishAdmin {
+  $publishAdmin | Set-Content -Encoding UTF8 "$DeployDir\publish-admin.ps1"
+  icacls "$DeployDir\publish-admin.ps1" /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:RX" | Out-Null
+  $loc = "$SiteName/admin/avvio"
+  Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/anonymousAuthentication' -Name enabled -Value $true
+  Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location $loc -Filter 'system.webServer/security/authentication/basicAuthentication' -Name enabled -Value $false
+}
+
+# 0a. Avvio del back office subito dopo ogni pubblicazione
+if ($AvvioRapido) {
+  Scrivi-PublishAdmin
+  Write-Output 'publish-admin.ps1 aggiornato: dopo ogni pubblicazione il back office si avvia subito.'
+  exit 0
 }
 
 # 0b. Chiave API Anthropic dell'assistente virtuale: salvata solo in config\admin.json (mai nel repository)
@@ -193,27 +239,7 @@ if (-not (Test-Path $adminJson)) {
 }
 
 # 6. Script di pubblicazione lanciato dal workflow via SSH (sola lettura per beactivevip)
-@'
-$ErrorActionPreference = 'Stop'
-$inc = 'C:\BeactiveVIP-deploy\incoming'
-$zip = Join-Path $inc 'admin.zip'
-$tmp = Join-Path $inc 'admin'
-$app = 'C:\BeactiveVIP-admin\app'
-if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-Expand-Archive -Path $zip -DestinationPath $tmp
-if (-not (Test-Path (Join-Path $tmp 'BeactiveAdmin.dll'))) { throw 'Pacchetto del back office non valido: pubblicazione annullata' }
-# app_offline.htm ferma il programma mentre si copiano i file
-Set-Content -Encoding UTF8 (Join-Path $app 'app_offline.htm') '<!doctype html><meta charset="utf-8"><title>Aggiornamento</title><p>Back office in aggiornamento: riprova tra un minuto.</p>'
-Start-Sleep -Seconds 3
-robocopy $tmp $app /MIR /XF app_offline.htm /XD logs /NFL /NDL /NJH /NP | Out-Null
-$rc = $LASTEXITCODE
-Remove-Item (Join-Path $app 'app_offline.htm') -Force
-Remove-Item $tmp -Recurse -Force; Remove-Item $zip -Force
-if ($rc -ge 8) { throw "robocopy errore $rc" }
-Write-Output 'Back office pubblicato'
-exit 0
-'@ | Set-Content -Encoding UTF8 "$DeployDir\publish-admin.ps1"
-icacls "$DeployDir\publish-admin.ps1" /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:RX" | Out-Null
+Scrivi-PublishAdmin
 
 Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
 Restart-WebAppPool -Name $ApiPool -ErrorAction SilentlyContinue
