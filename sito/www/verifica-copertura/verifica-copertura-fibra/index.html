@@ -34,13 +34,13 @@
 <p class="vc-lead">Inserisci il tuo indirizzo e scopri subito quale tecnologia arriva a casa tua, FTTH, FTTC, FWA o ADSL, e quali offerte Beactive puoi attivare.</p>
 <ul class="vc-trust"><li>Gratis e senza impegno</li><li>Nessun dato personale richiesto</li><li>Risultato in pochi secondi</li></ul>
 </div>
-<div class="cov vc-card" id="verifica" data-api="https://copertura.beactive.it/api/">
+<div class="cov vc-card" id="verifica" data-api="https://copertura.beactive.it/api/" data-indirizzi="/api/indirizzo/">
 <h2>Verifica la copertura al tuo indirizzo</h2>
 <p class="cov-sub">Comune, via e numero civico: ti diciamo quale tecnologia arriva e quali offerte puoi attivare.</p>
 <form class="cov-form" novalidate autocomplete="off">
 <div class="cov-f vc-full"><label for="cov-comune">Comune</label><input id="cov-comune" type="text" placeholder="Es. Viterbo" role="combobox" aria-expanded="false"></div>
 <div class="cov-f"><label for="cov-via">Via o piazza</label><input id="cov-via" type="text" placeholder="Es. Via Cairoli" role="combobox" aria-expanded="false" disabled></div>
-<div class="cov-f cov-n"><label for="cov-civico">Civico</label><input id="cov-civico" type="text" placeholder="1" role="combobox" aria-expanded="false" disabled></div>
+<div class="cov-f cov-n"><label for="cov-civico">Civico</label><input id="cov-civico" type="text" placeholder="1" autocapitalize="characters" role="combobox" aria-expanded="false" disabled></div>
 <button class="btn cov-btn vc-full" type="submit" disabled>Verifica copertura</button>
 </form>
 <div class="cov-out" aria-live="polite"></div>

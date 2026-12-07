@@ -5,6 +5,7 @@
 #  - C:\BeactiveVIP-admin\app     il programma (aggiornato dal workflow GitHub "Pubblica back office")
 #  - C:\BeactiveVIP-admin\config  configurazione riservata: token GitHub, utenti, registro (mai nel repository)
 #  - l'application pool "BeactiveVIP-admin" e l'applicazione IIS /admin dentro il sito BeactiveVIP
+#  - l'application pool "BeactiveVIP-api" e l'applicazione IIS /api (stesso programma, solo /api/indirizzo/...)
 #  - C:\BeactiveVIP-deploy\publish-admin.ps1, lanciato via SSH dal workflow
 #
 # Uso:
@@ -26,6 +27,11 @@ $DeployDir  = 'C:\BeactiveVIP-deploy'
 $DeployUser = 'beactivevip'
 $AuthUser   = 'anteprima'
 $PoolUser   = "IIS AppPool\$PoolName"
+# Applicazione IIS /api: stesso programma, solo per l'autocomplete indirizzi del sito (/api/indirizzo/...).
+# Pool separato e cartella di configurazione separata, senza token né chiavi del back office.
+$ApiPool      = 'BeactiveVIP-api'
+$ApiConfigDir = "$Root\config-api"
+$ApiPoolUser  = "IIS AppPool\$ApiPool"
 
 Import-Module WebAdministration
 
@@ -90,6 +96,24 @@ if (-not (Get-WebApplication -Site $SiteName -Name 'admin')) {
   Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name applicationPool -Value $PoolName
 }
 
+# 4b. Applicazione IIS /api (autocomplete indirizzi della verifica copertura), nel suo application pool
+if (-not (Test-Path "IIS:\AppPools\$ApiPool")) { New-WebAppPool -Name $ApiPool | Out-Null }
+Set-ItemProperty "IIS:\AppPools\$ApiPool" -Name managedRuntimeVersion -Value ''
+Set-ItemProperty "IIS:\AppPools\$ApiPool" -Name startMode -Value 'AlwaysRunning'
+New-Item -ItemType Directory -Force -Path $ApiConfigDir, "$ApiConfigDir\chiavi" | Out-Null
+icacls $AppDir /grant "${ApiPoolUser}:(OI)(CI)RX" | Out-Null
+icacls $ApiConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${ApiPoolUser}:(OI)(CI)M" | Out-Null
+# il pool /api legge la configurazione da config-api, non da config (dove stanno token e chiavi del back office)
+$envFilter = "system.applicationHost/applicationPools/add[@name='$ApiPool']/environmentVariables"
+Remove-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter $envFilter -Name '.' -AtElement @{ name = 'BEACTIVEADMIN_Admin__CartellaConfig' } -ErrorAction SilentlyContinue
+Add-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Filter $envFilter -Name '.' -Value @{ name = 'BEACTIVEADMIN_Admin__CartellaConfig'; value = $ApiConfigDir }
+if (-not (Get-WebApplication -Site $SiteName -Name 'api')) {
+  New-WebApplication -Site $SiteName -Name 'api' -PhysicalPath $AppDir -ApplicationPool $ApiPool | Out-Null
+} else {
+  Set-ItemProperty "IIS:\Sites\$SiteName\api" -Name physicalPath -Value $AppDir
+  Set-ItemProperty "IIS:\Sites\$SiteName\api" -Name applicationPool -Value $ApiPool
+}
+
 # 5. Token GitHub (fine-grained, solo il repository beactive-vip: Contents lettura e scrittura, Actions lettura)
 $adminJson = "$ConfigDir\admin.json"
 if (-not (Test-Path $adminJson)) {
@@ -130,10 +154,12 @@ exit 0
 icacls "$DeployDir\publish-admin.ps1" /inheritance:r /grant:r 'Administrators:F' 'SYSTEM:F' "${DeployUser}:RX" | Out-Null
 
 Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+Restart-WebAppPool -Name $ApiPool -ErrorAction SilentlyContinue
 
 Write-Output ''
 Write-Output 'Fatto. Prossimi passi:'
 Write-Output ' 1. Su GitHub lancia (o aspetta) il workflow "Pubblica back office".'
 Write-Output ' 2. Crea il primo amministratore:  powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore <nome>'
 Write-Output ' 3. Entra su https://www.beactive.vip/admin/ (prima la password dell''anteprima, poi utente e password del back office).'
+Write-Output ' 4. Prova l''autocomplete indirizzi:  https://www.beactive.vip/api/indirizzo/comuni?q=viter'
 Write-Output 'Il sito statico e il progetto "tariffe" non sono stati modificati.'

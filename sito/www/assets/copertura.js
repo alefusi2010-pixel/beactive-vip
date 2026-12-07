@@ -1,5 +1,7 @@
 /* Verifica copertura Beactive: comune → via → civico, poi tecnologia disponibile e offerte attivabili.
-   Usa il servizio https://copertura.beactive.it/api/ (lo stesso del progetto tariffe.it).
+   Autocomplete di comune, via e civico: rotte del portale /api/indirizzo/{comuni,vie,civici} (attributo data-indirizzi),
+   che girano la richiesta lato server a https://copertura.beactive.it/api/ (Comune, Indirizzo, Civico).
+   Esito della verifica: servizio https://copertura.beactive.it/api/ (attributo data-api, lo stesso del progetto tariffe.it).
    Nessun dato personale: si chiede solo l'indirizzo, e l'evento di analytics non contiene l'indirizzo. */
 (function () {
   'use strict';
@@ -68,22 +70,33 @@
     if (!box || box.__cov) return;
     box.__cov = true;
     var API = (box.getAttribute('data-api') || 'https://copertura.beactive.it/api/').replace(/\/?$/, '/');
+    var IND = (box.getAttribute('data-indirizzi') || '/api/indirizzo/').replace(/\/?$/, '/');
     var f = box.querySelector('form'), out = box.querySelector('.cov-out');
     var inC = box.querySelector('#cov-comune'), inV = box.querySelector('#cov-via'), inN = box.querySelector('#cov-civico');
     var btn = box.querySelector('.cov-btn');
     var scelta = { comune: '', via: '', civico: '' };
     var cache = {};
 
-    function get(path) {
-      if (cache[path]) return cache[path];
-      var p = fetch(API + path, { headers: { Accept: 'application/json' } }).then(function (r) {
+    function get(path, base) {
+      var url = (base || API) + path;
+      if (cache[url]) return cache[url];
+      var p = fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       });
-      cache[path] = p; p.catch(function () { delete cache[path]; });
+      cache[url] = p; p.catch(function () { delete cache[url]; });
       return p;
     }
     function U(s) { return encodeURIComponent(s.trim().toUpperCase()); }
+    function indirizzi(path) { return get(path, IND); }
+    /* le rotte del portale restituiscono un elenco di stringhe; per sicurezza si accettano anche oggetti { campo: valore } */
+    function valori(arr, campo) {
+      return (Array.isArray(arr) ? arr : []).map(function (o) {
+        var v = o && typeof o === 'object' ? o[campo] : o;
+        return v == null ? '' : String(v).trim();
+      }).filter(function (s, i, a) { return s && a.indexOf(s) === i; });
+    }
+    var stretto = window.matchMedia ? window.matchMedia('(max-width: 760px)') : { matches: false };
 
     function aggiornaStato() {
       inV.disabled = !scelta.comune;
@@ -91,73 +104,102 @@
       btn.disabled = !(scelta.comune && scelta.via && inN.value.trim());
     }
 
-    function autocomplete(input, cerca, campo, minimo, onPick, fmt) {
+    function autocomplete(input, cerca, minimo, onPick, fmt) {
       fmt = fmt || leggibile;
       var list = document.createElement('ul');
       list.className = 'cov-sug'; list.setAttribute('role', 'listbox'); list.hidden = true;
       list.id = input.id + '-lista';
       input.setAttribute('aria-controls', list.id); input.setAttribute('aria-autocomplete', 'list');
+      input.setAttribute('autocomplete', 'off'); input.setAttribute('autocorrect', 'off');
+      input.setAttribute('spellcheck', 'false'); input.setAttribute('enterkeyhint', 'next');
       input.parentNode.appendChild(list);
-      var voci = [], att = -1, timer = null, giro = 0;
+      var voci = [], att = -1, timer = null, giro = 0, scelto = false;
 
-      function chiudi() { list.hidden = true; att = -1; input.setAttribute('aria-expanded', 'false'); }
+      function chiudi() { list.hidden = true; att = -1; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); }
       function evid(i) {
         att = i;
         [].forEach.call(list.children, function (li, j) { li.setAttribute('aria-selected', j === i ? 'true' : 'false'); });
+        if (i >= 0 && list.children[i]) {
+          input.setAttribute('aria-activedescendant', list.children[i].id);
+          var li = list.children[i];
+          if (li.offsetTop < list.scrollTop) list.scrollTop = li.offsetTop;
+          else if (li.offsetTop + li.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = li.offsetTop + li.offsetHeight - list.clientHeight;
+        } else input.removeAttribute('aria-activedescendant');
       }
-      function scegli(i) { var v = voci[i]; if (v == null) return; input.value = fmt(v); chiudi(); onPick(v); }
+      function scegli(i) { var v = voci[i]; if (v == null) return; scelto = true; input.value = fmt(v); chiudi(); onPick(v); }
+      function avviso(testo) {
+        voci = []; list.innerHTML = '';
+        var li = document.createElement('li'); li.className = 'cov-sug-info'; li.textContent = testo;
+        list.appendChild(li); list.hidden = false; input.setAttribute('aria-expanded', 'false');
+      }
       function mostra(arr) {
-        voci = arr.slice(0, 12); list.innerHTML = '';
-        if (!voci.length) { chiudi(); return; }
+        voci = arr.slice(0, 15); list.innerHTML = '';
+        if (!voci.length) { avviso('Nessun risultato: controlla come hai scritto'); return; }
         voci.forEach(function (v, i) {
           var li = document.createElement('li');
+          li.id = list.id + '-' + i;
           li.setAttribute('role', 'option'); li.textContent = fmt(v);
-          li.addEventListener('mousedown', function (e) { e.preventDefault(); scegli(i); });
+          // mousedown con preventDefault: l'input non perde il fuoco (vale anche per il tocco, dove mousedown arriva dopo il tap)
+          li.addEventListener('mousedown', function (e) { e.preventDefault(); });
+          li.addEventListener('click', function () { scegli(i); });
           list.appendChild(li);
         });
         list.hidden = false; input.setAttribute('aria-expanded', 'true'); evid(-1);
+        // su telefono porta il campo in alto, così l'elenco resta visibile sopra la tastiera
+        if (stretto.matches && document.activeElement === input) {
+          var r = input.getBoundingClientRect();
+          if (r.top > window.innerHeight * 0.35) window.scrollBy({ top: r.top - 80, behavior: 'smooth' });
+        }
       }
       input.addEventListener('input', function () {
+        scelto = false;
         onPick(null);
         var q = input.value.trim();
         clearTimeout(timer);
-        if (q.length < minimo) { chiudi(); return; }
         var mio = ++giro;
+        if (q.length < minimo) { chiudi(); return; }
         timer = setTimeout(function () {
+          if (!voci.length) avviso('Cerco…');
           cerca(q).then(function (arr) {
             if (mio !== giro) return;
-            mostra((arr || []).map(function (o) { return o && o[campo] ? String(o[campo]).trim() : ''; })
-              .filter(function (s, i, a) { return s && a.indexOf(s) === i; }));
+            if (document.activeElement !== input) { voci = arr || []; chiudi(); controlla(); return; }
+            mostra(arr || []);
           }).catch(function () { if (mio === giro) { chiudi(); errore(); } });
         }, 220);
       });
       input.addEventListener('keydown', function (e) {
-        if (list.hidden) return;
+        if (list.hidden || !voci.length) return;
         if (e.key === 'ArrowDown') { e.preventDefault(); evid(Math.min(att + 1, voci.length - 1)); }
         else if (e.key === 'ArrowUp') { e.preventDefault(); evid(Math.max(att - 1, 0)); }
         else if (e.key === 'Enter') { e.preventDefault(); scegli(att >= 0 ? att : 0); }
         else if (e.key === 'Escape') chiudi();
       });
-      input.addEventListener('blur', function () { setTimeout(chiudi, 120); });
+      /* scritto per intero senza toccare l'elenco (succede spesso su telefono): se corrisponde a una voce, vale come scelta */
+      function controlla() {
+        if (scelto) return;
+        var q = input.value.trim().toUpperCase();
+        for (var i = 0; i < voci.length; i++) if (String(voci[i]).toUpperCase() === q) { scegli(i); return; }
+      }
+      input.addEventListener('blur', function () { setTimeout(function () { chiudi(); controlla(); }, 150); });
     }
 
-    autocomplete(inC, function (q) { return get('Comune?type=json&comune=' + U(q)); }, 'comune', 2, function (v) {
+    autocomplete(inC, function (q) { return indirizzi('comuni?q=' + U(q)).then(function (a) { return valori(a, 'comune'); }); }, 2, function (v) {
       scelta.comune = v || ''; scelta.via = ''; scelta.civico = ''; if (v) { inV.value = ''; inN.value = ''; } aggiornaStato(); if (v) inV.focus();
     });
     autocomplete(inV, function (q) {
-      return get('Indirizzo?type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(q)).then(function (a) {
+      return indirizzi('vie?comune=' + U(scelta.comune) + '&q=' + U(q)).then(function (a) {
         var qq = q.trim().toUpperCase();
-        return (a || []).filter(function (o) { return o.indirizzo && o.indirizzo.indexOf(' / ') < 0; })
-          .sort(function (x, y) { return (x.indirizzo.indexOf(qq) >= 0 ? 0 : 1) - (y.indirizzo.indexOf(qq) >= 0 ? 0 : 1); });
+        return valori(a, 'indirizzo').filter(function (s) { return s.indexOf(' / ') < 0; })
+          .sort(function (x, y) { return (x.toUpperCase().indexOf(qq) >= 0 ? 0 : 1) - (y.toUpperCase().indexOf(qq) >= 0 ? 0 : 1); });
       });
-    }, 'indirizzo', 2, function (v) {
+    }, 2, function (v) {
       scelta.via = v || ''; scelta.civico = ''; if (v) inN.value = ''; aggiornaStato(); if (v) inN.focus();
     });
     autocomplete(inN, function (q) {
-      return get('Civico?type=json&comune=' + U(scelta.comune) + '&indirizzo=' + U(scelta.via) + '&civico=' + U(q)).then(function (a) {
-        return (a || []).sort(function (x, y) { return (parseInt(x.civico, 10) || 1e9) - (parseInt(y.civico, 10) || 1e9) || (x.civico < y.civico ? -1 : 1); });
+      return indirizzi('civici?comune=' + U(scelta.comune) + '&via=' + U(scelta.via) + '&q=' + U(q)).then(function (a) {
+        return valori(a, 'civico').sort(function (x, y) { return (parseInt(x, 10) || 1e9) - (parseInt(y, 10) || 1e9) || (x < y ? -1 : 1); });
       });
-    }, 'civico', 1, function (v) { scelta.civico = v || ''; aggiornaStato(); if (v) btn.focus(); }, function (v) { return v; });
+    }, 1, function (v) { scelta.civico = v || ''; aggiornaStato(); if (v && !stretto.matches) btn.focus(); }, function (v) { return v; });
     inN.addEventListener('input', aggiornaStato);
 
     function errore() {
