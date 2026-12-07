@@ -58,6 +58,8 @@ function fixLinks(html, isBlog) {
     if (p.startsWith('/blog/')) return `href="${BLOG}${p.slice(5)}${h}"`;
     return `href="${WWW}${p}${h}"`;
   });
+  // immagini e video assoluti del vecchio sito che ora sono anche qui -> relativi
+  html = html.replace(/(src|poster)="https:\/\/www\.beactive\.it(\/[^"]+)"/g, (m, a, p) => (exists(p) ? `${a}="${p}"` : m));
   // immagini che non sono nel pacchetto -> server attuale
   html = html.replace(/src="(\/[^"]+)"/g, (m, p) => (exists(p) ? m : `src="${WWW}${p}"`));
   return html;
