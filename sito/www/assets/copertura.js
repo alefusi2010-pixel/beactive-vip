@@ -45,7 +45,8 @@
       t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Open Fiber', v: 2500 });
     }
     if (C('copertura_bts_nga_vula_ftth').toUpperCase().indexOf('ATTIV') >= 0)
-      t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'FiberCop (TIM)', v: Math.min(vFtth || 1000, 1000) });
+      // dove la rete FiberCop è XGS-PON si attiva anche IperFiber (2,5 Giga)
+      t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'FiberCop (TIM)', v: si(C('CoperturaTIM_XGSPON')) ? 2500 : Math.min(vFtth || 1000, 1000) });
     if (attivo(C('FastwebGPON')) || attivo(C('FastwebGPONseamless')))
       t.push({ cod: 'ftth', nome: 'Fibra FTTH', rete: 'Fastweb', v: 1000 });
     if (attivo(C('copertura_evsdl_bts_vula_nga')) && mbps(C('VelocitaEVDSL')))
@@ -60,7 +61,8 @@
       trovato: true,
       comune: comune, via: C('IndirizzoOUT'), civico: C('CivicoOUT'),
       tecnologie: t,
-      ftthOF: t.some(function (x) { return x.cod === 'ftth' && x.rete === 'Open Fiber'; }),
+      // IperFiber attivabile: FTTH Open Fiber oppure FiberCop XGS-PON
+      ftthOF: t.some(function (x) { return x.cod === 'ftth' && x.v >= 2500; }),
       ftth: t.some(function (x) { return x.cod === 'ftth'; }),
       fttc: t.some(function (x) { return x.cod === 'fttc'; }),
       adsl: t.some(function (x) { return x.cod === 'adsl'; }),
