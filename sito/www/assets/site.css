@@ -744,3 +744,35 @@ main#main:has(> .pro-band.sp-area){display:block}
 /* Barra IperFiber sotto "1 Giga simmetrico" */
 .sym-strip.iper-strip{margin-top:10px;background:#fff4ec;border-left-color:var(--orange)}.sym-strip.iper-strip b{color:var(--orange-d)}.sym-strip.iper-strip strong{color:var(--navy)}
 @media(max-width:760px){main#main:has(> .pro-band)>.offers .sym-strip~.sym-strip.iper-strip:not(.offer-grid):not(.offer-dots):not(.offer-car){order:1}}
+
+/* Pagina fibra business (bz-) */
+.bz-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px;margin:0 0 22px}
+.bz-price small{flex-basis:100%;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:1px;font-size:13px}
+.bz-price b{font-family:"Barlow Condensed",sans-serif;font-size:54px;line-height:1;color:var(--navy)}.bz-price span{color:var(--muted)}
+.bz-offer{padding:64px 0}.bz-offer h2{margin:0}
+.bz-h3{margin:6px 0 0;color:var(--muted);font-weight:500;font-size:18px}
+.bz-grid{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:30px;align-items:start}
+.bz-card .speed{grid-template-columns:1fr}
+.bz-h4{margin:4px 0 0;font-size:16px;color:var(--navy)}
+.bz-side{display:grid;gap:18px}
+.bz-box{background:var(--mist);border-radius:var(--radius);padding:24px}
+.bz-box h2{font-size:26px;margin:0 0 12px}.bz-box h3{margin:0 0 8px;color:var(--teal);font-size:18px}.bz-box p{margin:0;line-height:1.55}
+.bz-dl{margin:0;display:grid;gap:8px}.bz-dl div{display:flex;justify-content:space-between;gap:12px;background:#fff;border-radius:12px;padding:12px 14px}
+.bz-dl dt{color:var(--muted)}.bz-dl dd{margin:0;font-weight:700;color:var(--navy);text-align:right}
+.bz-voip{background:linear-gradient(135deg,var(--navy),var(--navy-2));color:#fff}.bz-voip h2{color:#fff}.bz-voip h3{color:var(--cyan)}.bz-voip p{color:#d9ece2}.bz-voip strong{color:#fff}
+.bz-offer .fine{margin-top:22px}
+.bz-steps-sec{padding:0 0 64px}.bz-steps-sec h2{margin:0 0 22px}
+.bz-steps{grid-template-columns:repeat(4,1fr)}
+.bz-premium{padding:0 0 72px}
+.bz-prem-card{display:grid;grid-template-columns:1.2fr 1fr;gap:36px;align-items:center;background:#0d1f18;color:#fff;border-radius:24px;padding:40px;position:relative;overflow:hidden}
+.bz-prem-card:before{content:"";position:absolute;right:-100px;top:-140px;width:380px;height:380px;border-radius:50%;background:radial-gradient(circle,rgba(255,94,19,.25),transparent 70%)}
+.bz-prem-card h2{color:#fff;font-size:38px;margin:6px 0 12px}.bz-prem-card p{color:#cfe6da;font-size:17px;line-height:1.55;margin:0}.bz-prem-card strong{color:#fff}
+.bz-prem-card .eyebrow{color:var(--orange)}
+.bz-prem-links{display:grid;gap:14px;position:relative}
+.bz-prem{display:grid;grid-template-columns:1fr auto;align-items:center;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:16px;padding:18px 20px;color:#fff;text-decoration:none;transition:background .15s,border-color .15s}
+.bz-prem small{grid-column:1;color:#9fc7b3;font-size:13px}.bz-prem b{grid-column:1;font-size:22px}.bz-prem span{grid-column:2;grid-row:1/3;font-size:26px;color:var(--orange)}
+.bz-prem:hover{background:rgba(255,94,19,.14);border-color:var(--orange)}
+.bz-prem.ai{border-color:rgba(126,226,168,.4)}.bz-prem.ai span{color:var(--cyan)}
+main#main:has(> .pro-band.bz-band){display:block}
+@media (max-width:980px){.bz-grid,.bz-prem-card{grid-template-columns:1fr}.bz-steps{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:640px){.bz-steps{grid-template-columns:1fr}.bz-prem-card{padding:26px}.bz-prem-card h2{font-size:30px}.bz-price b{font-size:44px}.bz-offer{padding:48px 0}}
