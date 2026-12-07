@@ -77,7 +77,7 @@
   function linkSicuro(u) {
     u = u.trim();
     if (/^\/(?!\/)/.test(u)) return u;
-    if (/^https:\/\/(www\.beactive\.it|shop\.beactive\.it)\//i.test(u)) return u;
+    if (/^https:\/\/(www\.beactive\.it|shop\.beactive\.it|accedi\.beactive\.it)\//i.test(u)) return u;
     return null;
   }
 

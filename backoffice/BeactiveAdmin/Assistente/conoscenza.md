@@ -36,7 +36,7 @@ In caso di recesso entro 36 mesi si restituiscono gli sconti ricevuti con la pro
 - Con Full, IperFiber e IperFiber Mobile il FRITZ!Box arriva già configurato e possiamo assistere anche da remoto. Con Base aiutiamo a verificare la linea fino alla presa.
 - Se serve un tecnico a casa organizziamo noi l'appuntamento.
 - App: MyBeactive. Versione Smart (Base e Full): stato della linea, segnalazioni, contratto e fatture. Versione Evoluta (IperFiber): in più gestione di Wi-Fi e Flexy e assistente AI.
-- Pagina sull'assistenza proattiva: /assistenza-proattiva/ . Supporto e contatti: /supporto-offerte-fibra-adsl/ . Area clienti: /accesso-areariservata/ . Metodi di pagamento: https://www.beactive.it/supporto-offerte-fibra-adsl/metodi-pagamento/ . Configurazione del router: /configurazione-router/
+- Pagina sull'assistenza proattiva: /assistenza-proattiva/ . Supporto e contatti: /supporto-offerte-fibra-adsl/ . Area clienti: https://accedi.beactive.it/app . Metodi di pagamento: https://www.beactive.it/supporto-offerte-fibra-adsl/metodi-pagamento/ . Configurazione del router: /configurazione-router/
 
 ## Copertura
 - La copertura si verifica civico per civico: comune, via e numero civico. Bastano pochi secondi e non servono dati personali.
