@@ -6,7 +6,7 @@
 :root{color-scheme:light}
 /* Beactive 2026 – foglio di stile unico per www.beactive.it e blog.beactive.it */
 :root{
-  --navy:#0b3d2e; --navy-2:#1d5442; --teal:#0f7a43; --cyan:#7ee2a8; --orange:#ff5e13; --orange-d:#e24d06;
+  --navy:#145a43; --navy-2:#236a51; --teal:#0f7a43; --cyan:#7ee2a8; --orange:#ff5e13; --orange-d:#e24d06;
   --mist:#eef4f1; --line:#dbe5e0; --muted:#46564f; --white:#fff;
   --wrap:1240px; --radius:18px;
 }
@@ -188,7 +188,7 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 @media (max-width:720px){.logo .logo-b{height:36px}.logo .logo-w{height:32px}}
 
 .pv-bar a{color:#7ee2a8}.card .map{background:#eef4f1}
-.pv-map{list-style:none;padding:0;columns:2 420px;column-gap:40px}.pv-map li{break-inside:avoid;padding:8px 0;border-top:1px solid #dbe5e0}.pv-map a{font-weight:600;text-decoration:none;color:#0b3d2e}.pv-map a:hover{color:#0f7a43}.pv-map span{display:block;font-size:13px;color:#46564f;overflow-wrap:anywhere}
+.pv-map{list-style:none;padding:0;columns:2 420px;column-gap:40px}.pv-map li{break-inside:avoid;padding:8px 0;border-top:1px solid #dbe5e0}.pv-map a{font-weight:600;text-decoration:none;color:#145a43}.pv-map a:hover{color:#0f7a43}.pv-map span{display:block;font-size:13px;color:#46564f;overflow-wrap:anywhere}
 /* Comuni aree bianche in home */
 .comuni-band{background:var(--navy);color:#fff}
 .comuni-band .wrap{display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding-top:56px;padding-bottom:56px}
@@ -215,7 +215,7 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .sp-dir b{font-family:"Barlow Condensed",sans-serif;font-size:28px;line-height:1;white-space:nowrap}
 .sp-dir small{grid-column:2;font-size:12px;color:#b8d4c7;line-height:1.2}
 .sp-sym{flex:1 0 100%;text-align:center;font-weight:700;font-size:13px;letter-spacing:1px;text-transform:uppercase;color:var(--teal);background:#e1f3e9;border-radius:999px;padding:5px 10px}
-.sp-iper .sp-dir{background:linear-gradient(0deg,#072a20,#0b3d2e)}
+.sp-iper .sp-dir{background:linear-gradient(0deg,#072a20,#145a43)}
 .sp-iper .sp-sym{background:#fff1e9;color:#b23f06}
 .aside-box .speed .sp-dir b{font-size:24px}
 .sym-strip{margin-top:20px;display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;background:var(--mist);border-left:4px solid var(--cyan);border-radius:12px;padding:14px 18px}
@@ -346,7 +346,7 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .aside-offers .mini-off span{display:block;font-size:12.5px;color:var(--muted);line-height:1.3}
 .aside-offers .mini-off em{font-style:normal;font-weight:800;color:var(--navy);white-space:nowrap}
 .aside-offers .mini-note{font-size:12px;color:var(--muted);margin:0 0 10px}
-.pro-band{background:linear-gradient(135deg,#072a20 0%,#0b3d2e 55%,#0f5a3c 100%);color:#fff;padding:64px 0;position:relative;overflow:hidden}
+.pro-band{background:linear-gradient(135deg,#072a20 0%,#145a43 55%,#0f5a3c 100%);color:#fff;padding:64px 0;position:relative;overflow:hidden}
 .pro-band:before{content:"";position:absolute;right:-120px;top:-120px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(126,226,168,.18),transparent 70%);animation:proGlow 6s ease-in-out infinite}
 .pro-grid{display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center;position:relative}
 .pro-eyebrow{color:var(--cyan)!important}
@@ -447,7 +447,7 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 @media(max-width:760px){main#main:has(> .pro-band)>.fx-band{order:3}main#main:has(> .pro-band)>.pro-band{order:4}main#main:has(> .pro-band)>.reviews,main#main:has(> .pro-band)>.content,main#main:has(> .pro-band)>.comuni-band{order:5}}
 
 /* App Beactive (area clienti) */
-.app-card{display:flex;gap:28px;align-items:flex-start;background:#0b3d2e;color:#fff;border-radius:22px;padding:30px}
+.app-card{display:flex;gap:28px;align-items:flex-start;background:#145a43;color:#fff;border-radius:22px;padding:30px}
 .app-icon{flex:0 0 96px;height:96px;border-radius:24px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .app-icon img{width:62px;height:auto}
 .app-text h2{color:#fff;margin:0 0 10px}

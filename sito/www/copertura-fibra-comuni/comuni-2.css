@@ -3,7 +3,7 @@
   --arancio:#ff5e13;      /* arancio Beactive: solo per le azioni */
   --arancio-scuro:#d94a06;
   --fibra:#0f7a43;        /* azzurro fibra, lo stesso dei grafici velocit&#224; dello shop */
-  --notte:#0b3d2e;        /* blu petrolio: testi forti e fasce scure */
+  --notte:#145a43;        /* blu petrolio: testi forti e fasce scure */
   --pietra:#56675f;       /* testo secondario */
   --nebbia:#eef6f1;       /* fondo sezioni alterne */
   --bianco:#ffffff;
@@ -234,7 +234,7 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .mappa-cop .legenda li{display:inline-flex;align-items:center;gap:8px}
 .mappa-cop .legenda li::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--c)}
 .mappa-cop .leaflet-container{font-family:Barlow,system-ui,sans-serif}
-.nome-via span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1.1 Barlow,system-ui,sans-serif;color:#0b3d2e;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
+.nome-via span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 12px/1.1 Barlow,system-ui,sans-serif;color:#145a43;text-shadow:0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff;pointer-events:none}
 .hero-visivo .borgo{align-self:auto}
 @media (max-width:900px){.mappa-cop .area{height:300px}.hero-visivo{align-self:auto}}
 
@@ -251,7 +251,7 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .offerta .prezzo{font-size:52px}
 .offerta .prezzo-nota{margin:4px 0 14px}
 .offerta .velo{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:0;list-style:none}
-.offerta .velo li{padding:5px 10px;border-radius:999px;background:#e4f2e9;color:#0b3d2e;font-weight:600;font-size:14px}
+.offerta .velo li{padding:5px 10px;border-radius:999px;background:#e4f2e9;color:#145a43;font-weight:600;font-size:14px}
 .offerta .velo li::before{display:none}
 .offerta .tag{position:absolute;top:-13px;left:22px;background:var(--arancio);color:#fff;font:600 13px/1 Barlow,sans-serif;padding:7px 12px;border-radius:999px;letter-spacing:.02em}
 .offerta .att{margin:0 0 18px;padding:10px 12px;border-radius:10px;background:#fff0e6;color:#7a2e04;font-size:15px;line-height:1.35}
@@ -259,12 +259,12 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .offerta ul.punti{font-size:16px;gap:8px;margin:0 0 22px}
 .offerta .btn{align-self:stretch;justify-content:center;padding:15px 20px}
 .offerta .dettagli{margin-top:12px;font-size:15px;font-weight:600;color:var(--notte);text-align:center}
-.offerta.premium{background:#0b3d2e;border-color:#0b3d2e;color:#fff}
+.offerta.premium{background:#145a43;border-color:#145a43;color:#fff}
 .offerta.premium .prezzo{color:#fff}
 .offerta.premium .per-chi,.offerta.premium .prezzo-nota{color:#c6dccf}
 .offerta.premium .velo li{background:rgba(126,226,168,.16);color:#7ee2a8}
 .offerta.premium ul.punti li::before{background:#7ee2a8}
-.offerta.premium .tag{background:#7ee2a8;color:#0b3d2e}
+.offerta.premium .tag{background:#7ee2a8;color:#145a43}
 .offerta.premium .att{background:rgba(255,94,19,.16);color:#ffd9c4}
 .offerta.premium .dettagli{color:#7ee2a8}
 
