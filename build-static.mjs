@@ -65,6 +65,26 @@ const tagAssistente = existsSync(ASSISTENTE)
   ? `<script src="/assets/assistente.js?v=${createHash('sha1').update(readFileSync(ASSISTENTE)).digest('hex').slice(0, 10)}" defer></script>\n`
   : '';
 
+// Opzione Gaming: riquadro subito sotto le offerte di ogni pagina (sezione offerte e pagine dei comuni)
+const PARZ_GAMING = join(ROOT, 'contenuti', 'parziali', 'opzione-gaming.html');
+const opzioneGaming = existsSync(PARZ_GAMING) ? readFileSync(PARZ_GAMING, 'utf8').trim() + '\n' : '';
+function aggiungiOpzioneGaming(html) {
+  if (!opzioneGaming || html.includes('id="opzione-gaming"')) return html;
+  const off = html.indexOf('class="offers"');
+  if (off >= 0) {
+    const fine = html.indexOf('<p class="fine">', off);
+    const chiude = fine >= 0 ? html.indexOf('</p>', fine) : -1;
+    if (chiude >= 0) return html.slice(0, chiude + 4) + '\n' + opzioneGaming + html.slice(chiude + 4);
+    return html;
+  }
+  const nota = html.indexOf('<p class="costi-note">');
+  if (nota >= 0) {
+    const chiude = html.indexOf('</p>', nota);
+    return html.slice(0, chiude + 4) + '\n' + opzioneGaming + html.slice(chiude + 4);
+  }
+  return html;
+}
+
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
 const urls = [];
 for (const f of files) {
@@ -75,6 +95,7 @@ for (const f of files) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   }
+  html = aggiungiOpzioneGaming(html);
   if (tagAssistente && !html.includes('/assets/assistente.js')) html = html.replace(/<\/body>/i, tagAssistente + '</body>');
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
