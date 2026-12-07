@@ -259,7 +259,7 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .pc-lock{display:flex;align-items:center;justify-content:center;gap:16px;box-sizing:border-box;width:100%;padding:10px 18px;border:1.5px solid #cfe3d8;border-radius:999px;background:linear-gradient(180deg,#fff 0%,#f3faf6 100%);box-shadow:0 4px 14px rgba(11,61,46,.08);font-weight:700;font-size:15px;color:var(--navy)}
 .hero-media .partner-card img.pc-logo{height:38px;width:auto;max-height:none;border-radius:0;background:none;border:0;padding:0;aspect-ratio:auto}
 .pc-x{color:var(--teal);font-style:italic;font-weight:600;font-size:34px;line-height:1;margin:0;transform:translateX(-7px)}
-.pc-lock>*{flex:none}.pc-lock .pc-logo{height:32px}.pc-lock .pc-word{height:38px;margin-left:-3px}.pc-lock .pc-fritz-logo{height:23px}
+.pc-lock>*{flex:none}.pc-lock .pc-logo{height:32px;filter:brightness(.9)}.pc-lock .pc-word{height:38px;margin-left:-3px}.pc-lock .pc-fritz-logo{height:23px}
 @media (max-width:400px){.pc-lock{gap:10px;padding:8px 12px}.pc-lock .pc-logo{height:26px}.pc-lock .pc-word{height:31px}.pc-lock .pc-fritz-logo{height:19px}.pc-x{font-size:28px;transform:translateX(-4px)}}
 .partner-card .pc-brand{display:flex;align-items:center;gap:2px}
 .partner-card img.pc-logo.pc-word{height:46px;margin-left:-4px}
