@@ -1,0 +1,39 @@
+# Scansiona il vecchio sito www.beactive.it (link interni, profondità 6, User-Agent dichiarato, rispetta robots.txt)
+# e salva l'elenco degli URL in strumenti/migrazione/url-vecchio-sito.txt: serve a preparare i redirect 301 della migrazione.
+name: Inventario vecchio sito
+
+on:
+  push:
+    paths: ['strumenti/migrazione/avvia-inventario.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inventario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scansione
+        run: |
+          mkdir -p /tmp/scan && cd /tmp/scan
+          wget --spider -r -l 6 -D www.beactive.it --wait=0.2 --tries=2 --timeout=20 \
+            -U 'TariffeBeactive/1.0 (+https://www.beactive.it)' \
+            -R 'jpg,jpeg,png,gif,webp,svg,ico,css,js,pdf,mp4,woff,woff2,ttf,zip' \
+            -o wget.log https://www.beactive.it/ || true
+          grep -oE '^--[0-9: -]+--  https://www\.beactive\.it[^ ]*' wget.log | sed -E 's/^--[^h]*//' | sort -u > urls.txt
+          # esito di ogni URL (200, 301, 404...)
+          awk '/^--[0-9]/{u=$3} /HTTP request sent, awaiting response/{print $NF, u}' wget.log > /dev/null || true
+          grep -E 'awaiting response\.\.\. [0-9]{3}' -B1 wget.log | true
+          cd "$GITHUB_WORKSPACE"
+          { echo "# URL trovati scansionando https://www.beactive.it il $(date -u +%F) (uno per riga)"; cat /tmp/scan/urls.txt; } > strumenti/migrazione/url-vecchio-sito.txt
+          wc -l strumenti/migrazione/url-vecchio-sito.txt
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add strumenti/migrazione/url-vecchio-sito.txt
+          git diff --cached --quiet || git commit -m "Inventario URL del vecchio sito www.beactive.it"
+          git push
