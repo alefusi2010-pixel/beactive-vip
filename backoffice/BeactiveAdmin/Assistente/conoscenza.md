@@ -19,6 +19,11 @@ In caso di recesso entro 36 mesi si restituiscono gli sconti ricevuti con la pro
 - La velocità di 2,5 Giga di IperFiber è disponibile sui civici raggiunti dalla fibra FTTH Open Fiber. Dove arriva la fibra FTTH FiberCop si va fino a 1 Giga; con la fibra misto rame (FTTC) la velocità dipende dalla linea e si attivano Base e Full.
 - Confronto completo delle offerte: /offerte-internet-casa/ . Offerte per aziende: https://www.beactive.it/offerte-fibra/offerte-fibra-business/ . Internet senza linea telefonica: /internet-senza-linea-telefonica/
 
+## Opzione Gaming
+- Opzione da aggiungere all'offerta internet casa: 1,50 € al mese, IVA inclusa.
+- Comprende il FRITZ!Box 4690 con firmware aggiornato, in grado di riconoscere nativamente il traffico dei videogiochi online.
+- Per altri dettagli (come richiederla, compatibilità con le singole offerte) rimanda a [Supporto e contatti](/supporto-offerte-fibra-adsl/).
+
 ## Servizio Flexy (solo IperFiber e IperFiber Mobile)
 - Quando sei fuori casa non paghi il canone: lo attivi dall'app Evoluta per i giorni che vuoi, anche un giorno solo, fino a 40 giorni l'anno in totale, anche spezzati in più volte.
 - Nei giorni Flexy la linea resta accesa a 5 Mega: telecamere, antifurto, termostato, domotica e sensori continuano a funzionare.
