@@ -32,13 +32,14 @@ public sealed partial class Assistente
     readonly OpzioniAssistente _o;
     readonly Opzioni _admin;
     readonly ILogger<Assistente> _log;
+    readonly Indirizzi _ind;
     static string? _conoscenza;
     static readonly ConcurrentDictionary<DateOnly, int> Conteggio = new();
     static readonly object Lock = new();
 
-    public Assistente(HttpClient http, IOptions<OpzioniAssistente> o, IOptions<Opzioni> admin, ILogger<Assistente> log)
+    public Assistente(HttpClient http, IOptions<OpzioniAssistente> o, IOptions<Opzioni> admin, Indirizzi ind, ILogger<Assistente> log)
     {
-        _http = http; _o = o.Value; _admin = admin.Value; _log = log;
+        _http = http; _o = o.Value; _admin = admin.Value; _ind = ind; _log = log;
         _http.Timeout = TimeSpan.FromSeconds(45);
     }
 
@@ -55,11 +56,24 @@ public sealed partial class Assistente
         - Rispondi in italiano, in modo cordiale, chiaro e breve (di solito 2-5 frasi, al massimo un elenco corto). Dai del tu.
         - Usa SOLO le informazioni della sezione CONOSCENZA. Non inventare prezzi, velocità, tempi, condizioni, promozioni o numeri di telefono.
           Se l'informazione non c'è, dillo con semplicità e indica la pagina di supporto: [Supporto e contatti](/supporto-offerte-fibra-adsl/).
-        - Per sapere se la fibra arriva a un indirizzo NON puoi verificarlo tu: invita a usare la verifica copertura
-          [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che chiede solo comune, via e civico.
+        - Puoi VERIFICARE LA COPERTURA a un indirizzo con gli strumenti cerca_comune, cerca_via, cerca_civico e verifica_copertura
+          (stesso servizio della pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/)). Servono comune, via e civico:
+          se manca qualcosa chiedilo in una frase. L'indirizzo non è un dato da evitare: chiedi solo quello, mai nome o altri dati.
+          L'utente può scrivere l'indirizzo in modo impreciso: tocca a te trovare quello giusto ragionando per ipotesi.
+          * Prima cerca il comune (cerca_comune con il nome o le prime lettere). Se ci sono più comuni simili, chiedi quale.
+          * Poi cerca la via con cerca_via usando la parola più caratteristica, senza il tipo (es. "CAIROLI" per "v. Cairoli",
+            "XX SETTEMBRE" o "VENTI SETTEMBRE" per "via 20 settembre", "GARIBALDI" per "p.zza Garibaldi").
+            Considera abbreviazioni (C.so = corso, V.le = viale, P.zza = piazza, Loc. = località, Fraz. = frazione), numeri scritti
+            in cifre o in lettere, errori di battitura e nomi propri parziali; se non trovi nulla, prova 2-3 varianti prima di arrenderti.
+            Se escono più vie plausibili, chiedi quale (proponile in elenco).
+          * Poi controlla il civico con cerca_civico. Se il numero esatto non c'è, proponi i civici più vicini disponibili (es. "12/A", "14").
+          * Usa in verifica_copertura i valori ESATTI restituiti dalle ricerche (comune, via e civico come scritti dal servizio).
+          * Riporta l'esito in modo semplice: tecnologia, velocità massima, se il comune è in area bianca (attivazione scontata)
+            e le offerte attivabili con link alla loro pagina. L'esito è indicativo e viene confermato prima dell'attivazione.
+          * Se il servizio non risponde, dillo e invita a riprovare o a usare la pagina di verifica o [Supporto e contatti](/supporto-offerte-fibra-adsl/).
         - Quando consigli un'offerta, metti il link alla sua pagina. Puoi usare **grassetto** e link nel formato [testo](/pagina/).
           Usa solo i link presenti nella CONOSCENZA.
-        - Non chiedere mai dati personali (nome, telefono, email, codice fiscale, IBAN, numero cliente). Se l'utente li scrive, non ripeterli
+        - Non chiedere mai dati personali (nome, telefono, email, codice fiscale, IBAN, numero cliente): per la copertura basta l'indirizzo. Se l'utente li scrive, non ripeterli
           e ricordagli che i dati si inseriscono solo alla fine dell'ordine, sul sito.
         - Per problemi di un cliente già attivo (guasti, fatture, contratto) rimanda all'[Area clienti](/accesso-areariservata/),
           all'app MyBeactive o a [Supporto e contatti](/supporto-offerte-fibra-adsl/): non puoi vedere i dati dei clienti.
@@ -83,6 +97,45 @@ public sealed partial class Assistente
         var messaggi = new JsonArray();
         foreach (var m in chat)
             messaggi.Add(new JsonObject { ["role"] = m.Ruolo == "assistente" ? "assistant" : "user", ["content"] = m.Testo });
+
+        try
+        {
+            // Giro di domanda e risposta; se il modello usa gli strumenti della copertura si eseguono e si continua (al massimo 8 giri)
+            for (var giro = 0; giro < 8; giro++)
+            {
+                var risposta = await Chiama(messaggi, ct);
+                if (risposta is null) return new(MessaggioErrore, true);
+                var contenuto = risposta["content"]?.AsArray() ?? new JsonArray();
+                var strumenti = contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "tool_use").ToList();
+                if ((string?)risposta["stop_reason"] == "tool_use" && strumenti.Count > 0)
+                {
+                    messaggi.Add(new JsonObject { ["role"] = "assistant", ["content"] = contenuto.DeepClone() });
+                    var esiti = new JsonArray();
+                    foreach (var t in strumenti)
+                        esiti.Add(new JsonObject
+                        {
+                            ["type"] = "tool_result",
+                            ["tool_use_id"] = (string?)t["id"],
+                            ["content"] = await EseguiStrumento((string?)t["name"] ?? "", t["input"] as JsonObject ?? new JsonObject(), ct),
+                        });
+                    messaggi.Add(new JsonObject { ["role"] = "user", ["content"] = esiti });
+                    continue;
+                }
+                var testo = string.Concat(contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"])).Trim();
+                Registra(chat[^1].Testo, testo);
+                return new(testo.Length > 0 ? testo : MessaggioErrore, testo.Length == 0);
+            }
+            return new("Non sono riuscito a trovare l'indirizzo. Prova dalla pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che ti suggerisce comune, via e civico mentre scrivi.", true);
+        }
+        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        {
+            _log.LogWarning(e, "Assistente non raggiungibile");
+            return new(MessaggioErrore, true);
+        }
+    }
+
+    async Task<JsonNode?> Chiama(JsonArray messaggi, CancellationToken ct)
+    {
         var corpo = new JsonObject
         {
             ["model"] = _o.Modello,
@@ -93,7 +146,8 @@ public sealed partial class Assistente
                 ["text"] = Sistema(),
                 ["cache_control"] = new JsonObject { ["type"] = "ephemeral" },
             }),
-            ["messages"] = messaggi,
+            ["tools"] = Strumenti(),
+            ["messages"] = messaggi.DeepClone(),
         };
         // Con i modelli Claude 5 il ragionamento consuma max_tokens: per Haiku si spegne
         if (_o.Modello.StartsWith("claude-haiku", StringComparison.OrdinalIgnoreCase)) corpo["thinking"] = new JsonObject { ["type"] = "disabled" };
@@ -105,29 +159,69 @@ public sealed partial class Assistente
         else req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", chiave);
         if (!string.IsNullOrWhiteSpace(_o.WorkspaceId)) req.Headers.Add("anthropic-workspace-id", _o.WorkspaceId.Trim());
         req.Headers.Add("anthropic-version", "2023-06-01");
+        using var res = await _http.SendAsync(req, ct);
+        var json = await res.Content.ReadAsStringAsync(ct);
+        if (!res.IsSuccessStatusCode)
+        {
+            _log.LogWarning("API Anthropic {Codice}: {Dettaglio}", (int)res.StatusCode, json.Length > 300 ? json[..300] : json);
+            return null;
+        }
+        return JsonNode.Parse(json);
+    }
+
+    // ---------------------------------------------------------------- strumenti della copertura
+
+    static JsonArray? _strumenti;
+    static JsonArray Strumenti() => (JsonArray)(_strumenti ??= (JsonArray)JsonNode.Parse("""
+        [
+          {"name":"cerca_comune","description":"Cerca i comuni italiani il cui nome inizia con o contiene il testo indicato (almeno 2 caratteri). Restituisce i nomi esatti come li vuole il servizio di copertura.",
+           "input_schema":{"type":"object","properties":{"testo":{"type":"string","description":"Nome del comune o sue prime lettere, es. VITERBO o VITER"}},"required":["testo"]}},
+          {"name":"cerca_via","description":"Cerca le vie di un comune che contengono il testo indicato (almeno 2 caratteri). Usa la parola più caratteristica, senza il tipo di via.",
+           "input_schema":{"type":"object","properties":{"comune":{"type":"string","description":"Nome esatto del comune, da cerca_comune"},"testo":{"type":"string","description":"Parte del nome della via, es. CAIROLI"}},"required":["comune","testo"]}},
+          {"name":"cerca_civico","description":"Elenca i numeri civici di una via che iniziano con il testo indicato (almeno 1 carattere).",
+           "input_schema":{"type":"object","properties":{"comune":{"type":"string"},"via":{"type":"string","description":"Nome esatto della via, da cerca_via"},"testo":{"type":"string","description":"Inizio del numero civico, es. 12"}},"required":["comune","via","testo"]}},
+          {"name":"verifica_copertura","description":"Verifica quale connessione arriva al civico (FTTH, FTTC, ADSL), la velocità, se il comune è in area bianca e quali offerte Beactive si possono attivare. Usa i valori esatti delle ricerche.",
+           "input_schema":{"type":"object","properties":{"comune":{"type":"string"},"via":{"type":"string"},"civico":{"type":"string"}},"required":["comune","via","civico"]}}
+        ]
+        """)!).DeepClone();
+
+    async Task<string> EseguiStrumento(string nome, JsonObject input, CancellationToken ct)
+    {
+        string? P(string k, int minimo) => Indirizzi.Pulisci(input[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null, minimo);
         try
         {
-            using var res = await _http.SendAsync(req, ct);
-            var json = await res.Content.ReadAsStringAsync(ct);
-            if (!res.IsSuccessStatusCode)
+            switch (nome)
             {
-                _log.LogWarning("API Anthropic {Codice}: {Dettaglio}", (int)res.StatusCode, json.Length > 300 ? json[..300] : json);
-                return new(MessaggioErrore, true);
+                case "cerca_comune":
+                    if (P("testo", 2) is not { } c) return Errore("Scrivi almeno 2 lettere del comune.");
+                    return Elenco(await _ind.Comuni(c, ct), "comuni");
+                case "cerca_via":
+                    if (P("comune", 2) is not { } c2 || P("testo", 2) is not { } v) return Errore("Servono comune e almeno 2 lettere della via.");
+                    return Elenco((await _ind.Vie(c2, v, ct))?.Where(x => !x.Contains(" / ")).ToList(), "vie");
+                case "cerca_civico":
+                    if (P("comune", 2) is not { } c3 || P("via", 2) is not { } v3 || P("testo", 1) is not { } n) return Errore("Servono comune, via e l'inizio del civico.");
+                    return Elenco(await _ind.Civici(c3, v3, n, ct), "civici");
+                case "verifica_copertura":
+                    if (P("comune", 2) is not { } c4 || P("via", 2) is not { } v4 || P("civico", 1) is not { } n4) return Errore("Servono comune, via e civico.");
+                    var r = await _ind.Copertura(c4, v4, n4, ct);
+                    if (r is null) return Errore("Il servizio di copertura non risponde in questo momento.");
+                    var nodo = JsonSerializer.SerializeToNode(r)!;
+                    return EsitoCopertura.Riassumi(nodo["copertura"], nodo["fibraVera"]).ToJsonString();
+                default:
+                    return Errore("Strumento sconosciuto.");
             }
-            using var doc = JsonDocument.Parse(json);
-            var testo = new StringBuilder();
-            foreach (var b in doc.RootElement.GetProperty("content").EnumerateArray())
-                if (b.TryGetProperty("type", out var t) && t.GetString() == "text") testo.Append(b.GetProperty("text").GetString());
-            var risposta = testo.ToString().Trim();
-            Registra(chat[^1].Testo, risposta);
-            return new(risposta.Length > 0 ? risposta : MessaggioErrore, risposta.Length == 0);
         }
-        catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
-            _log.LogWarning(e, "Assistente non raggiungibile");
-            return new(MessaggioErrore, true);
+            _log.LogWarning(e, "Strumento {Nome} non riuscito", nome);
+            return Errore("Il servizio di copertura non risponde in questo momento.");
         }
     }
+
+    static string Errore(string testo) => new JsonObject { ["errore"] = testo }.ToJsonString();
+    static string Elenco(List<string>? voci, string nome) => voci is null
+        ? Errore("Il servizio di copertura non risponde in questo momento.")
+        : new JsonObject { [nome] = new JsonArray(voci.Take(30).Select(x => (JsonNode)JsonValue.Create(x)!).ToArray()), ["totale"] = voci.Count }.ToJsonString();
 
     const string MessaggioErrore = "In questo momento non riesco a rispondere. Riprova tra poco, oppure guarda le [offerte](/offerte-internet-casa/) o scrivici da [Supporto e contatti](/supporto-offerte-fibra-adsl/).";
 
