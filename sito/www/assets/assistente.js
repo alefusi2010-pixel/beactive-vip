@@ -95,7 +95,7 @@
       '<div class="bea-msgs" aria-live="polite"></div><div class="bea-sug"></div>' +
       '<form class="bea-form"><label class="sr-only" for="bea-in" style="position:absolute;left:-9999px">Scrivi la tua domanda</label>' +
       '<textarea id="bea-in" rows="1" maxlength="1000" placeholder="Scrivi la tua domanda…"></textarea><button type="submit">Invia</button></form>' +
-      '<p class="bea-note">Risposte di un assistente virtuale: possono contenere imprecisioni. Non scrivere dati personali. <a href="https://www.beactive.it/privacy" target="_blank" rel="noopener">Privacy</a></p>';
+      '<p class="bea-note">Risposte di un assistente virtuale: possono contenere imprecisioni. Per la copertura basta l\'indirizzo: non scrivere nome, telefono o email. <a href="https://www.beactive.it/privacy" target="_blank" rel="noopener">Privacy</a></p>';
     document.body.appendChild(btn); document.body.appendChild(pan);
 
     var msgs = pan.querySelector('.bea-msgs'), sug = pan.querySelector('.bea-sug'), form = pan.querySelector('form');
