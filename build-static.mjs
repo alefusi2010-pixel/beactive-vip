@@ -30,7 +30,10 @@ mkdirSync(OUT, { recursive: true });
 cpSync(join(SRC, 'www'), OUT, { recursive: true });
 cpSync(join(SRC, 'blog'), join(OUT, 'blog'), { recursive: true });
 
-const exists = (p) => existsSync(join(OUT, decodeURI(p.split('#')[0].split('?')[0]).replace(/\/$/, '/index.html')));
+// Le pagine news (/news/...) e le immagini caricate (/img_news/...) le genera il back office sul server dal database:
+// non sono in dist/, ma esistono sul sito
+const SUL_SERVER = /^\/(news|img_news)(\/|$)/;
+const exists = (p) => SUL_SERVER.test(p) || existsSync(join(OUT, decodeURI(p.split('#')[0].split('?')[0]).replace(/\/$/, '/index.html')));
 const urlPath = (f) => '/' + relative(OUT, f).split(sep).join('/').replace(/index\.html$/, '');
 
 // Riscrive i link perché il sito funzioni sia su beactive.vip sia su beactive.it.
