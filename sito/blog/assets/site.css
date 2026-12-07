@@ -258,12 +258,12 @@ p,ul,ol,table,blockquote,figure{margin:0 0 1em}
 .partner-card{width:100%;max-width:360px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:24px 26px;box-shadow:0 12px 30px rgba(20,48,58,.08);text-align:left}
 .pc-lock{display:flex;align-items:center;gap:14px;font-weight:700;font-size:15px;color:var(--navy)}
 .hero-media .partner-card img.pc-logo{height:38px;width:auto;max-height:none;border-radius:0;background:none;border:0;padding:0;aspect-ratio:auto}
-.pc-x{color:var(--muted);font-weight:400;font-size:22px;line-height:1}
+.pc-x{color:var(--teal);font-style:italic;font-weight:600;font-size:38px;line-height:1;margin:0 2px}
 .partner-card .pc-brand{display:flex;align-items:center;gap:2px}
 .partner-card img.pc-logo.pc-word{height:46px;margin-left:-4px}
 .partner-card .pc-fritz-logo{height:27px;width:auto;display:block;flex:none}
 .pc-fritz{letter-spacing:.5px}
-.hero .partner-card .pc-sub{margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--muted)}
+.hero .partner-card .pc-sub{margin:6px 0 0;font-size:15px;line-height:1.4;font-style:italic;color:var(--muted)}
 .pc-router{display:flex;justify-content:center;margin:10px 0 6px}
 .pc-router svg{max-width:100%;height:auto}
 .partner-card .pc-router img.pc-photo{display:block;width:100%;max-width:220px;margin:0 auto;height:auto;max-height:none;border:0;border-radius:0;background:none;padding:0;aspect-ratio:auto;object-fit:contain}
