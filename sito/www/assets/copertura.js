@@ -88,7 +88,16 @@
       return p;
     }
     function U(s) { return encodeURIComponent(s.trim().toUpperCase()); }
-    function indirizzi(path) { return get(path, IND); }
+    /* se /api/indirizzo/ non esiste ancora sul server (404), si usano le stesse rotte del back office
+       in /admin/api/indirizzo/: nessun passaggio a mano sulla VPS */
+    var IND_RISERVA = box.getAttribute('data-indirizzi-riserva') || '/admin/api/indirizzo/';
+    function indirizzi(path) {
+      return get(path, IND).catch(function (e) {
+        if (!/HTTP 404/.test(e && e.message) || IND === IND_RISERVA) throw e;
+        IND = IND_RISERVA;
+        return get(path, IND);
+      });
+    }
     /* le rotte del portale restituiscono un elenco di stringhe; per sicurezza si accettano anche oggetti { campo: valore } */
     function valori(arr, campo) {
       return (Array.isArray(arr) ? arr : []).map(function (o) {
