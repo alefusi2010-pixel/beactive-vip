@@ -17,6 +17,14 @@ public static class EsitoCopertura
 
     sealed record Tecnologia(string Cod, string Nome, string Rete, int V, bool Stima);
 
+    /// <summary>Tecnologia per lo shop, come in assets/copertura.js: ftth_of (FTTH Open Fiber), ftth, fttc; vuoto se non c'è fibra.</summary>
+    public static string Tec(JsonObject riassunto)
+    {
+        var t = (riassunto["tecnologie"] as JsonArray ?? []).OfType<JsonObject>().ToList();
+        bool Ha(string nome, string? rete = null) => t.Any(x => (string?)x["tecnologia"] == nome && (rete is null || (string?)x["rete"] == rete));
+        return Ha("Fibra FTTH", "Open Fiber") ? "ftth_of" : Ha("Fibra FTTH") ? "ftth" : Ha("Fibra misto rame (FTTC)") ? "fttc" : "";
+    }
+
     public static JsonObject Riassumi(JsonNode? cop, JsonNode? fv)
     {
         var comune = S(cop, "ComuneOUT");

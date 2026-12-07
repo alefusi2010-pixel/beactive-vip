@@ -24,6 +24,10 @@ public sealed class OpzioniAssistente
 
 public sealed record MessaggioChat(string Ruolo, string Testo);
 
+/// <summary>Indirizzo verificato dall'assistente con verifica_copertura: il sito lo salva come la pagina Verifica copertura
+/// (localStorage 'be-indirizzo', 24 ore) e lo passa allo shop. Tec: ftth_of, ftth o fttc (vuoto = niente fibra, il sito lo cancella).</summary>
+public sealed record IndirizzoVerificato(string Comune, string Indirizzo, string Civico, bool Ab, string Tec);
+
 /// <summary>Assistente virtuale per chi visita il sito: risponde su offerte, Flexy, copertura, attivazione e assistenza,
 /// solo con le informazioni di Assistente/conoscenza.md. Non chiede né conserva dati personali.</summary>
 public sealed partial class Assistente
@@ -77,6 +81,15 @@ public sealed partial class Assistente
             il sito mostra i tre campi con l'autocompletamento (prima il comune, poi la via, poi il civico). Non spiegare il segnaposto.
           * Quando il messaggio dell'utente finisce con [comune: …; via: …; civico: … — scelti dai suggerimenti], quei valori sono già
             esatti: chiama subito verifica_copertura con quei tre valori, senza altre ricerche.
+        - PASSAGGIO ALLO SHOP: quando l'utente vuole attivare, sottoscrivere, comprare o ordinare un'offerta, chiede come procedere
+          o dove abbonarsi, oppure dice che è convinto (es. "ok la prendo", "voglio la Full"), mandalo allo shop: scrivi una frase breve
+          e alla fine esattamente [[shop:CODICE]] con il codice dell'offerta scelta: f_1 = FiberEvolution Base, f_2 = FiberEvolution Full,
+          f_3 = IperFiber, f_4 = IperFiber Mobile. Se non ha ancora scelto l'offerta scrivi solo [[shop]].
+          Il sito mostra il pulsante per lo shop e ci aggiunge da solo l'indirizzo già verificato: non scrivere tu link allo shop
+          e non spiegare il segnaposto. Se l'indirizzo non è ancora stato verificato puoi proporre di verificarlo prima
+          (così nello shop è già inserito), ma se l'utente vuole procedere subito mandalo comunque allo shop: lo shop verifica la copertura.
+          Se la verifica dice che all'indirizzo arriva solo l'ADSL o niente, non mandarlo allo shop della fibra.
+          Quando l'utente è indeciso ma interessato, dopo aver risposto puoi chiedergli se vuole attivarla.
         - Quando consigli un'offerta, metti il link alla sua pagina. Puoi usare **grassetto** e link nel formato [testo](/pagina/).
           Usa solo i link presenti nella CONOSCENZA.
         - Non chiedere mai dati personali (nome, telefono, email, codice fiscale, IBAN, numero cliente): per la copertura basta l'indirizzo. Se l'utente li scrive, non ripeterli
@@ -90,7 +103,8 @@ public sealed partial class Assistente
         {Conoscenza()}
         """;
 
-    public sealed record Esito(string Testo, bool Errore);
+    /// <summary>Indirizzo: verificato in questa risposta (null se non c'è stata una verifica con esito).</summary>
+    public sealed record Esito(string Testo, bool Errore, IndirizzoVerificato? Indirizzo = null);
 
     public async Task<Esito> RispondiAsync(IReadOnlyList<MessaggioChat> chat, CancellationToken ct)
     {
@@ -104,6 +118,7 @@ public sealed partial class Assistente
         foreach (var m in chat)
             messaggi.Add(new JsonObject { ["role"] = m.Ruolo == "assistente" ? "assistant" : "user", ["content"] = m.Testo });
 
+        IndirizzoVerificato? verificato = null;
         try
         {
             // Giro di domanda e risposta; se il modello usa gli strumenti della copertura si eseguono e si continua (al massimo 8 giri)
@@ -122,14 +137,14 @@ public sealed partial class Assistente
                         {
                             ["type"] = "tool_result",
                             ["tool_use_id"] = (string?)t["id"],
-                            ["content"] = await EseguiStrumento((string?)t["name"] ?? "", t["input"] as JsonObject ?? new JsonObject(), ct),
+                            ["content"] = await EseguiStrumento((string?)t["name"] ?? "", t["input"] as JsonObject ?? new JsonObject(), v => verificato = v, ct),
                         });
                     messaggi.Add(new JsonObject { ["role"] = "user", ["content"] = esiti });
                     continue;
                 }
                 var testo = string.Concat(contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"])).Trim();
                 Registra(chat[^1].Testo, testo);
-                return new(testo.Length > 0 ? testo : MessaggioErrore, testo.Length == 0);
+                return new(testo.Length > 0 ? testo : MessaggioErrore, testo.Length == 0, testo.Length > 0 ? verificato : null);
             }
             return new("Non sono riuscito a trovare l'indirizzo. Prova dalla pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che ti suggerisce comune, via e civico mentre scrivi.", true);
         }
@@ -191,7 +206,7 @@ public sealed partial class Assistente
         ]
         """)!).DeepClone();
 
-    async Task<string> EseguiStrumento(string nome, JsonObject input, CancellationToken ct)
+    async Task<string> EseguiStrumento(string nome, JsonObject input, Action<IndirizzoVerificato> verificato, CancellationToken ct)
     {
         string? P(string k, int minimo) => Indirizzi.Pulisci(input[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : null, minimo);
         try
@@ -212,7 +227,10 @@ public sealed partial class Assistente
                     var r = await _ind.Copertura(c4, v4, n4, ct);
                     if (r is null) return Errore("Il servizio di copertura non risponde in questo momento.");
                     var nodo = JsonSerializer.SerializeToNode(r)!;
-                    return EsitoCopertura.Riassumi(nodo["copertura"], nodo["fibraVera"]).ToJsonString();
+                    var esito = EsitoCopertura.Riassumi(nodo["copertura"], nodo["fibraVera"]);
+                    if ((bool?)esito["trovato"] == true)
+                        verificato(new(c4.ToUpperInvariant(), v4.ToUpperInvariant(), n4.ToUpperInvariant(), (bool?)esito["area_bianca"] == true, EsitoCopertura.Tec(esito)));
+                    return esito.ToJsonString();
                 default:
                     return Errore("Strumento sconosciuto.");
             }
