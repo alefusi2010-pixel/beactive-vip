@@ -312,14 +312,13 @@
         tit = 'A questo civico non risultano linee fisse';
         sub = '<a href="/supporto-offerte-fibra-adsl/">Contattaci</a>: verifichiamo insieme le alternative.';
       }
-      var tecno = e.tecnologie.map(function (x, i) {
-        return '<li' + (i === 0 ? ' class="top"' : '') + '><b>' + x.nome + '</b><span>rete ' + x.rete + ' · fino a ' + velocita(x.v) + (x.stima ? ' (stima)' : '') + '</span></li>';
-      }).join('');
+      // mostriamo solo la tecnologia migliore (la più veloce), senza indicare la rete dell'operatore
+      var tecno = best ? '<li class="top"><b>' + best.nome + '</b><span>fino a ' + velocita(best.v) + (best.stima ? ' (stima)' : '') + '</span></li>' : '';
       mostra('<div class="cr' + (ok ? '' : ' cr-no') + '">' +
         '<div class="cr-head"><span class="cr-ico">' + (ok ? ICO_OK : ICO_INFO) + '</span><div>' +
         '<p class="cr-addr">' + ind + ' <button type="button" class="cr-mod">Cambia indirizzo</button></p>' +
         '<h2 class="cr-tit">' + tit + '</h2><p class="cr-sub">' + sub + '</p></div></div>' +
-        (tecno ? '<ul class="cr-tec" aria-label="Tecnologie disponibili">' + tecno + '</ul>' : '') +
+        (tecno ? '<ul class="cr-tec" aria-label="Tecnologia disponibile">' + tecno + '</ul>' : '') +
         (ab && (e.ftth || e.fttc) ? '<p class="cr-ab"><b>Area bianca</b> Il tuo comune è in area bianca: l\'attivazione costa meno.</p>' : '') +
         (offs ? '<ul class="cr-offs">' + offs + '</ul>' : '') +
         (offs && verificato ? '<p class="cr-shop"><a href="' + esc(linkShop('')) + '" target="_blank" rel="noopener">Preferisci confrontarle sullo shop? Il tuo indirizzo è già inserito</a></p>' : '') +

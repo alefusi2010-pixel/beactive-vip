@@ -57,7 +57,7 @@ public static class EsitoCopertura
 
         string[] offerte = ftth ? (ftthOF ? ["FiberEvolution Base", "FiberEvolution Full", "IperFiber", "IperFiber Mobile"] : ["FiberEvolution Base", "FiberEvolution Full"])
             : fttc ? ["FiberEvolution Base", "FiberEvolution Full"] : [];
-        var nota = ftth ? (ftthOF ? "Arriva la fibra FTTH Open Fiber: attivabili tutte le offerte, IperFiber compresa (fino a 2,5 Giga)." : "Arriva la fibra FTTH: attivabili Base e Full fino a 1 Giga simmetrico.")
+        var nota = ftth ? (ftthOF ? "Arriva la fibra FTTH: attivabili tutte le offerte, IperFiber compresa (fino a 2,5 Giga)." : "Arriva la fibra FTTH: attivabili Base e Full fino a 1 Giga simmetrico.")
             : fttc ? $"Arriva la fibra misto rame (FTTC), velocità stimata fino a {Velocita(t.First(x => x.Cod == "fttc").V)}: attivabili Base e Full a quella velocità."
             : t.Any(x => x.Cod == "adsl") ? "Arriva solo l'ADSL: niente fibra per ora, ci sono le offerte ADSL (pagina /offerte-adsl/offerte-adsl-casa/)."
             : "A questo civico non risultano linee fisse: invitare a contattare il supporto.";
@@ -66,13 +66,14 @@ public static class EsitoCopertura
         {
             ["trovato"] = true,
             ["indirizzo"] = $"{S(cop, "IndirizzoOUT")} {S(cop, "CivicoOUT")}, {comune}".Trim(),
-            ["tecnologie"] = new JsonArray(t.Select(x => (JsonNode)new JsonObject
+            // solo la tecnologia migliore, senza la rete dell'operatore (non va mostrata ai clienti)
+            ["tecnologia_migliore"] = t.Count == 0 ? null : new JsonObject
             {
-                ["tecnologia"] = x.Nome, ["rete"] = x.Rete, ["fino_a"] = Velocita(x.V) + (x.Stima ? " (stima)" : ""),
-            }).ToArray()),
+                ["tecnologia"] = t[0].Nome, ["fino_a"] = Velocita(t[0].V) + (t[0].Stima ? " (stima)" : ""),
+            },
             ["area_bianca"] = areaBianca && (ftth || fttc),
             ["offerte_attivabili"] = new JsonArray(offerte.Select(o => (JsonNode)JsonValue.Create(o)!).ToArray()),
-            ["nota"] = nota + (areaBianca && (ftth || fttc) ? " Comune in area bianca: attivazione scontata." : "") + " Esito indicativo, confermato prima dell'attivazione.",
+            ["nota"] = nota + " Non nominare la rete o l'operatore dell'infrastruttura." + (areaBianca && (ftth || fttc) ? " Comune in area bianca: attivazione scontata." : "") + " Esito indicativo, confermato prima dell'attivazione.",
         };
     }
 }
