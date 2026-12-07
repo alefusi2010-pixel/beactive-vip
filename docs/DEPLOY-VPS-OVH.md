@@ -147,6 +147,8 @@ Nel nuovo sito questo è già incluso: in produzione tutte le pagine, comuni com
 
 ## 8. Più avanti: il passaggio a www.beactive.it
 
+La checklist completa, passo per passo, è in [`docs/GO-LIVE.md`](GO-LIVE.md).
+
 Quando il rifacimento è completo e approvato:
 1. `npm run build` (versione produzione: indicizzabile, con sitemap e GTM).
 2. I 289 URL della mappa (`seo/mappa-redirect.csv`) restano identici o hanno già il loro 301: vedi `src/data/legacy.mjs` e `docs/copertura-url.tsv`. Le destinazioni delle 3 vecchie news .asp sono state confermate il 30/11/2026.

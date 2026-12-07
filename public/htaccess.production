@@ -7,11 +7,14 @@ AddDefaultCharset UTF-8
 <IfModule mod_rewrite.c>
 RewriteEngine On
 # HTTPS + www (una sola versione del dominio)
+# (anche beactive.it senza www e il vecchio indirizzo dell'anteprima beactive.vip finiscono qui)
 RewriteCond %{HTTPS} !=on [OR]
-RewriteCond %{HTTP_HOST} !^www\. [NC]
+RewriteCond %{HTTP_HOST} !^www\.beactive\.it$ [NC]
 RewriteRule ^ https://www.beactive.it%{REQUEST_URI} [R=301,L]
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
+# Vecchi URL con redirect 301 (generati dalla build da src/data/legacy.mjs)
+# REDIRECT-LEGACY
 </IfModule>
 
 <IfModule mod_headers.c>

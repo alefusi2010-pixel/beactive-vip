@@ -1,0 +1,36 @@
+# Copia dal sito attuale (www.beactive.it) le immagini, i video e i PDF elencati in strumenti/risorse/da-scaricare.txt
+# dentro sito/www/ allo stesso percorso, con un commit sullo stesso ramo. Serve per il go-live: quando www.beactive.it
+# diventa il nuovo sito, questi file devono essere nel nuovo sito e non più sul vecchio server.
+name: Scarica risorse
+
+on:
+  push:
+    paths: ['strumenti/risorse/da-scaricare.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica
+        run: |
+          grep -v '^#' strumenti/risorse/da-scaricare.txt | while read -r p; do
+            [ -z "$p" ] && continue
+            case "$p" in /*) ;; *) echo "SALTATO (non inizia con /) $p"; continue ;; esac
+            case "$p" in *..*) echo "SALTATO $p"; continue ;; esac
+            dest="sito/www$p"
+            [ -f "$dest" ] && continue
+            mkdir -p "$(dirname "$dest")"
+            curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "$dest" "https://www.beactive.it$p" && echo "ok $p" || { echo "ERRORE $p"; rm -f "$dest"; }
+          done
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sito/www
+          git diff --cached --quiet || git commit -m "Risorse copiate da www.beactive.it (immagini e video usati dal nuovo sito)"
+          git push

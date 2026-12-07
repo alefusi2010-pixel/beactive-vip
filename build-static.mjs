@@ -6,6 +6,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { legacy } from './src/data/legacy.mjs';
+import { site } from './src/data/site.mjs';
 import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -63,6 +65,15 @@ function fixLinks(html, isBlog) {
   return html;
 }
 
+// Produzione: Google Tag Manager (stesso container del sito attuale) nelle pagine che non lo hanno già.
+// L'anteprima non lo carica mai, per non sporcare i dati di Analytics.
+function aggiungiGtm(html) {
+  if (!site.gtm || html.includes('GTM-')) return html;
+  const head = `<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','${site.gtm}');</script>`;
+  const body = `<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=${site.gtm}" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>`;
+  return html.replace(/<\/head>/i, `${head}\n</head>`).replace(/<body([^>]*)>/i, `<body$1>\n${body}`);
+}
+
 // Inserti comuni (assistente virtuale, opzione Gaming): strumenti/inserti.mjs
 const assistente = tagAssistente(OUT);
 const copertura = tagCopertura(OUT);
@@ -79,6 +90,7 @@ for (const f of files) {
   }
   html = aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura);
   html = aggiornaVersioni(html, OUT);
+  if (!PREVIEW) html = aggiungiGtm(html);
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
 }
@@ -103,8 +115,26 @@ if (PREVIEW) {
   writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\n`);
   writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.sort().map((u) => `  <url><loc>${WWW}${encodeURI(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
-cpSync(join(ROOT, 'public', PREVIEW ? 'htaccess.preview' : 'htaccess.production'), join(OUT, '.htaccess'));
-cpSync(join(ROOT, 'public', PREVIEW ? 'web.preview.config' : 'web.production.config'), join(OUT, 'web.config'));
+// Produzione: i redirect 301 di src/data/legacy.mjs vanno in .htaccess (Apache) e web.config (IIS)
+const redirect = legacy.filter((l) => l.action === 'redirect');
+const rx = (p) => p.replace(/^\//, '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const xml = (t) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+let htaccess = readFileSync(join(ROOT, 'public', PREVIEW ? 'htaccess.preview' : 'htaccess.production'), 'utf8');
+let webConfig = readFileSync(join(ROOT, 'public', PREVIEW ? 'web.preview.config' : 'web.production.config'), 'utf8');
+if (!PREVIEW) {
+  htaccess = htaccess.replace('# REDIRECT-LEGACY', redirect.map((l) => `RewriteRule ^${rx(l.path)}$ ${l.to} [R=301,L,NC]`).join('\n'));
+  webConfig = webConfig.replace('<!-- REDIRECT-LEGACY -->', redirect.map((l, i) =>
+    `<rule name="legacy-${i + 1}" stopProcessing="true"><match url="^${xml(rx(l.path))}$" ignoreCase="true" /><action type="Redirect" url="${xml(l.to)}" redirectType="Permanent" /></rule>`).join('\n        '));
+  if (htaccess.includes('REDIRECT-LEGACY') || webConfig.includes('REDIRECT-LEGACY')) throw new Error('Segnaposto REDIRECT-LEGACY non sostituito');
+}
+writeFileSync(join(OUT, '.htaccess'), htaccess);
+writeFileSync(join(OUT, 'web.config'), webConfig);
 if (!existsSync(join(OUT, 'favicon.ico'))) cpSync(join(ROOT, 'public/favicon.ico'), join(OUT, 'favicon.ico'));
 
 console.log(`${PREVIEW ? 'Anteprima' : 'Produzione'}: ${files.length} pagine in dist/`);
+
+// File (immagini, video, PDF) ancora presi dal server attuale: dopo il go-live www.beactive.it sarà questo sito,
+// quindi devono essere copiati qui (elenco in strumenti/risorse/da-scaricare.txt, workflow "Scarica risorse").
+const mancanti = new Set();
+for (const f of files) for (const m of readFileSync(f, 'utf8').matchAll(/(?:src|href)="https:\/\/www\.beactive\.it(\/[^"#?]+)/g)) mancanti.add(m[1]);
+if (mancanti.size) console.warn(`Attenzione: ${mancanti.size} file sono ancora presi da www.beactive.it e vanno copiati nel sito prima del go-live:\n  ${[...mancanti].sort().join('\n  ')}`);

@@ -1,4 +1,4 @@
-# Pubblica l'ANTEPRIMA protetta su www.beactive.vip, nella cartella /var/www/BeactiveVIP della VPS OVH.
+# Pubblica l'ANTEPRIMA protetta su www.beactive.vip (o, con la variabile SITO_PRODUZIONE=true, il sito di produzione), nella cartella /var/www/BeactiveVIP della VPS OVH.
 # Usa un utente SSH dedicato (beactivevip) che può scrivere solo lì: non tocca il progetto "tariffe".
 # Secret richiesti (Settings > Secrets and variables > Actions):
 #   VPS_HOST       IP o hostname della VPS OVH (es. vps-xxxx.vps.ovh.net)
@@ -27,16 +27,34 @@ jobs:
         with:
           node-version: 20
 
+      # Go-live: variabile di repository SITO_PRODUZIONE = true (Settings > Secrets and variables > Actions > Variables).
+      # Da quel momento lo stesso workflow pubblica la versione di PRODUZIONE (indicizzabile, sitemap, GTM, redirect 301).
       - name: Build anteprima (noindex, senza sitemap)
+        if: vars.SITO_PRODUZIONE != 'true'
         run: npm run build:preview
 
       - name: Controllo sicurezza anteprima
+        if: vars.SITO_PRODUZIONE != 'true'
         run: |
           grep -q 'X-Robots-Tag "noindex, nofollow"' dist/.htaccess
           grep -q 'name="X-Robots-Tag" value="noindex, nofollow"' dist/web.config
           test ! -f dist/sitemap.xml
           ! grep -L 'name="robots" content="noindex, nofollow"' -r dist --include=*.html | grep .
           ! grep -q 'Disallow: /$' dist/robots.txt
+
+      - name: Build produzione (www.beactive.it)
+        if: vars.SITO_PRODUZIONE == 'true'
+        run: npm run build
+
+      - name: Controllo produzione
+        if: vars.SITO_PRODUZIONE == 'true'
+        run: |
+          test -f dist/sitemap.xml
+          ! grep -q 'noindex' dist/web.config dist/.htaccess
+          ! grep -q 'name="robots" content="noindex' dist/index.html
+          grep -q 'GTM-' dist/index.html
+          grep -q 'Sitemap: https://www.beactive.it/sitemap.xml' dist/robots.txt
+          grep -q 'legacy-1' dist/web.config
 
       - name: Verifica secret
         id: check

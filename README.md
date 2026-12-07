@@ -37,6 +37,7 @@ Richiede Node 18 o superiore.
 | `src/data/comuni.txt` | (facoltativo) altri slug di comuni da generare, uno per riga |
 | `src/assets/` | CSS, JS, logo ufficiale (`logo.svg` per fondi chiari, `logo-white.svg` per fondi scuri), favicon |
 | `public/` | `.htaccess` e `web.config` per anteprima e produzione |
+| `docs/GO-LIVE.md` | checklist del passaggio da www.beactive.vip a www.beactive.it (DNS, IIS, back office, shop, SEO) |
 | `docs/DEPLOY-VPS-OVH.md` | istruzioni passo passo: DNS, VPS OVH, SSL, password, deploy da GitHub |
 | `deploy/` | script di preparazione VPS e vhost nginx/Apache per beactive.vip |
 | `docs/copertura-url.tsv` | rigenerato a ogni build: stato di ciascuno dei 289 URL nel nuovo sito |

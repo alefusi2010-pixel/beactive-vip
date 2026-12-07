@@ -199,7 +199,7 @@
 198.0	/news/social-network/Come-usare-Internet-per-trovare-nuove-amicizie-online/	C - media	Mantenere URL	PAGINA (stesso URL)
 199.0	/news/web/Che-succede-alla-connessione-Internet-durante-un-blackout/	C - media	Mantenere URL	PAGINA (stesso URL)
 200.0	/news/tutorial/A-tu-per-tu-con-i-led-del-router-FritzBox-7590/	C - media	Mantenere URL	PAGINA (stesso URL)
-GA4-1	/Shop_Plus.aspx	A - critica	Mantenere funzionante	MANTENERE SUL SERVER: flusso di acquisto (applicazione attuale). Va lasciato noindex fino al go-live
+GA4-1	/Shop_Plus.aspx	A - critica	Mantenere funzionante	301 -> https://shop.beactive.it/Shop_Plus.aspx
 GA4-2	/accesso-bp	B - alta	Mantenere URL	301 -> /accesso-bp/
 GA4-3	/company	B - alta	301	301 -> /company/
 GA4-4	/news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display	C - media	Mantenere URL	301 -> /news/device/Occhi-puntati-sui-nuovi-Meta-Ray-Ban-Display/
