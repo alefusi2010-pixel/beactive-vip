@@ -1,13 +1,13 @@
 # Pubblica il BACK OFFICE NEWS (backoffice/BeactiveAdmin) in C:\BeactiveVIP-admin\app sulla VPS Windows/IIS.
-# Parte solo quando cambia il codice del back office: le news salvate dal back office pubblicano invece il sito
-# con il workflow "Deploy anteprima beactive.vip".
+# Parte quando cambia il codice del back office o i modelli delle pagine news: al riavvio il back office
+# rigenera tutte le pagine news dal database (le news salvate vanno online subito, senza workflow).
 # Prima volta: sul server va lanciato deploy/setup-admin.ps1 (vedi docs/BACK-OFFICE-NEWS.md).
 name: Pubblica back office
 
 on:
   push:
     branches: [main]
-    paths: ['backoffice/**', '.github/workflows/pubblica-backoffice.yml']
+    paths: ['backoffice/**', 'strumenti/news/modelli/**', 'contenuti/parziali/**', '.github/workflows/pubblica-backoffice.yml']
   workflow_dispatch:
 
 concurrency:

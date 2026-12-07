@@ -12,7 +12,6 @@
     <a class="btn btn-sec" href="@Model.UrlSito@esiste.Url" target="_blank" rel="noopener">Vedi sul sito ↗</a>
   }
 </div>
-<p id="pubblicazione" class="pubblicazione" data-api="@Url.Content("~/api/pubblicazione")" hidden></p>
 @if (Model.Errori.Count > 0)
 {
   <div class="avviso errore" role="alert"><ul>@foreach (var e in Model.Errori) { <li>@e</li> }</ul></div>
@@ -131,7 +130,7 @@
           <legend>Elimina</legend>
           <label class="spunta"><input type="checkbox" name="ConfermaEliminazione" value="true"> Confermo: la news sparisce dal sito e il suo indirizzo darà errore</label>
           <button class="btn btn-rosso" name="Azione" value="elimina" formnovalidate>Elimina la news</button>
-          <small>Si può recuperare dalla cronologia del repository GitHub.</small>
+          <small>L'eliminazione è definitiva: la news sparisce subito dal sito.</small>
         </fieldset>
       }
     </aside>

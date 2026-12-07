@@ -4,19 +4,19 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
 
 namespace BeactiveAdmin.Servizi;
 
 public sealed record Categoria(string Id, string Nome);
 
-/// <summary>Una news come file JSON in contenuti/news/&lt;categoria&gt;/&lt;slug&gt;.json.
+/// <summary>Una news: riga della tabella dbo.News con la scheda completa in JSON (colonna Dati).
 /// Si tiene l'oggetto completo per non perdere i campi che il back office non modifica.</summary>
 public sealed class News
 {
     public required JsonObject Dati { get; init; }
-    public string? Sha { get; init; }
 
-    string S(string k) => Dati[k]?.GetValue<string>() ?? "";
+    string S(string k) => Dati[k] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
     public string Categoria => S("categoria");
     public string Slug => S("slug");
     public string Titolo => S("titolo");
@@ -31,24 +31,23 @@ public sealed class News
     public string Stato => S("stato") == "bozza" ? "bozza" : "pubblicata";
     public string ModificataDa => S("modificataDa");
     public string Modificata => S("modificata");
-    public bool Importata => Dati["importata"]?.GetValue<bool>() == true;
-    public string Percorso => $"contenuti/news/{Categoria}/{Slug}.json";
+    public bool Importata => Dati["importata"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+    public string Chiave => $"{Categoria}/{Slug}";
     public string Url => $"/news/{Categoria}/{Slug}/";
 }
 
-/// <summary>Elenco delle news del sito, letto da GitHub e tenuto in memoria (si aggiorna solo ciò che cambia).</summary>
-public sealed class ArchivioNews(GitHub gh, ILogger<ArchivioNews> log)
+/// <summary>News, categorie e impostazioni nel database BeactiveVIP (SQL Server), tenute in memoria:
+/// si rileggono solo dopo un salvataggio dal back office.</summary>
+public sealed class ArchivioNews(Database db, ILogger<ArchivioNews> log)
 {
-    public const string Cartella = "contenuti/news";
     readonly SemaphoreSlim _sem = new(1, 1);
-    Dictionary<string, News> _news = new();
+    List<News>? _news;
     List<Categoria> _categorie = new();
-    string? _shaCommit;
-    DateTime _letto = DateTime.MinValue;
+    readonly Dictionary<string, JsonNode> _impostazioni = new();
 
     public static readonly JsonSerializerOptions JsonScrittura = new()
     {
-        WriteIndented = true,
+        WriteIndented = false,
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
@@ -57,48 +56,138 @@ public sealed class ArchivioNews(GitHub gh, ILogger<ArchivioNews> log)
         await _sem.WaitAsync(ct);
         try
         {
-            if (forza || DateTime.UtcNow - _letto > TimeSpan.FromSeconds(20))
-            {
-                var (sha, file) = await gh.Elenca(Cartella, ct);
-                if (sha != _shaCommit)
-                {
-                    var nuovo = new Dictionary<string, News>();
-                    var daLeggere = new List<VoceAlbero>();
-                    foreach (var f in file.Where(f => f.Percorso.EndsWith(".json") && f.Percorso.Count(c => c == '/') == 3))
-                    {
-                        if (_news.TryGetValue(f.Percorso, out var n) && n.Sha == f.Sha) nuovo[f.Percorso] = n;
-                        else daLeggere.Add(f);
-                    }
-                    foreach (var gruppo in daLeggere.Chunk(8))
-                    {
-                        var letti = await Task.WhenAll(gruppo.Select(async f =>
-                        {
-                            var json = JsonNode.Parse(await gh.LeggiBlob(f.Sha, ct))!.AsObject();
-                            return new News { Dati = json, Sha = f.Sha };
-                        }));
-                        foreach (var (f, n) in gruppo.Zip(letti)) nuovo[f.Percorso] = n;
-                    }
-                    var cat = file.FirstOrDefault(f => f.Percorso == $"{Cartella}/_categorie.json");
-                    if (cat != null)
-                    {
-                        var arr = JsonNode.Parse(await gh.LeggiBlob(cat.Sha, ct))!.AsArray();
-                        _categorie = arr.Select(c => new Categoria(c!["id"]!.GetValue<string>(), c["nome"]!.GetValue<string>())).ToList();
-                    }
-                    _news = nuovo;
-                    _shaCommit = sha;
-                    log.LogInformation("News lette da GitHub: {N} ({L} file aggiornati)", nuovo.Count, daLeggere.Count);
-                }
-                _letto = DateTime.UtcNow;
-            }
-            return (_news.Values.ToList(), _categorie);
+            if (forza || _news == null) await Carica(ct);
+            return (_news!, _categorie);
         }
         finally { _sem.Release(); }
     }
 
-    public void Invalida() => _letto = DateTime.MinValue;
+    /// <summary>Impostazione in JSON (categorie, indice, archivio); null se manca.</summary>
+    public async Task<JsonNode?> Impostazione(string nome, CancellationToken ct = default)
+    {
+        await Leggi(false, ct);
+        return _impostazioni.TryGetValue(nome, out var n) ? n.DeepClone() : null;
+    }
 
-    public static byte[] Serializza(JsonObject dati) =>
-        Encoding.UTF8.GetBytes(dati.ToJsonString(JsonScrittura) + "\n");
+    async Task Carica(CancellationToken ct)
+    {
+        var news = new List<News>();
+        await using var cn = await db.Apri(ct);
+        await using (var cmd = cn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT Dati FROM dbo.News";
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct)) news.Add(new News { Dati = JsonNode.Parse(r.GetString(0))!.AsObject() });
+        }
+        _impostazioni.Clear();
+        await using (var cmd = cn.CreateCommand())
+        {
+            cmd.CommandText = "SELECT Nome, Dati FROM dbo.NewsImpostazioni";
+            await using var r = await cmd.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct)) _impostazioni[r.GetString(0)] = JsonNode.Parse(r.GetString(1))!;
+        }
+        _categorie = _impostazioni.TryGetValue("categorie", out var c)
+            ? c.AsArray().Select(x => new Categoria(x!["id"]!.GetValue<string>(), x["nome"]!.GetValue<string>())).ToList()
+            : new();
+        _news = news;
+        log.LogInformation("News lette dal database: {N}", news.Count);
+    }
+
+    public void Invalida() => _news = null;
+
+    /// <summary>Salva (o sposta, se è cambiata la chiave) una news in un'unica transazione.</summary>
+    public async Task Salva(JsonObject dati, string? chiavePrecedente, string utente, CancellationToken ct = default)
+    {
+        var n = new News { Dati = dati };
+        await using var cn = await db.Apri(ct);
+        await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);
+        if (chiavePrecedente != null && chiavePrecedente != n.Chiave)
+        {
+            var parti = chiavePrecedente.Split('/', 2);
+            await Esegui(cn, tx, "DELETE FROM dbo.News WHERE Categoria = @c AND Slug = @s", ct, ("@c", parti[0]), ("@s", parti[1]));
+        }
+        await Esegui(cn, tx, """
+            MERGE dbo.News WITH (HOLDLOCK) AS t
+            USING (SELECT @c AS Categoria, @s AS Slug) AS s ON t.Categoria = s.Categoria AND t.Slug = s.Slug
+            WHEN MATCHED THEN UPDATE SET Titolo = @t, Stato = @st, Data = @d, Dati = @j, Modificata = SYSUTCDATETIME(), ModificataDa = @u
+            WHEN NOT MATCHED THEN INSERT (Categoria, Slug, Titolo, Stato, Data, Dati, ModificataDa) VALUES (@c, @s, @t, @st, @d, @j, @u);
+            """, ct, ("@c", n.Categoria), ("@s", n.Slug), ("@t", Tronca(n.Titolo, 250)), ("@st", n.Stato),
+            ("@d", n.Data.Length == 10 ? n.Data : null), ("@j", dati.ToJsonString(JsonScrittura)), ("@u", utente));
+        await tx.CommitAsync(ct);
+        Invalida();
+    }
+
+    public async Task Elimina(string chiave, CancellationToken ct = default)
+    {
+        var parti = chiave.Split('/', 2);
+        await using var cn = await db.Apri(ct);
+        await Esegui(cn, null, "DELETE FROM dbo.News WHERE Categoria = @c AND Slug = @s", ct, ("@c", parti[0]), ("@s", parti[1]));
+        Invalida();
+    }
+
+    public async Task SalvaImpostazione(string nome, JsonNode dati, CancellationToken ct = default)
+    {
+        await using var cn = await db.Apri(ct);
+        await Esegui(cn, null, """
+            MERGE dbo.NewsImpostazioni WITH (HOLDLOCK) AS t USING (SELECT @n AS Nome) AS s ON t.Nome = s.Nome
+            WHEN MATCHED THEN UPDATE SET Dati = @j, Modificata = SYSUTCDATETIME()
+            WHEN NOT MATCHED THEN INSERT (Nome, Dati) VALUES (@n, @j);
+            """, ct, ("@n", nome), ("@j", dati.ToJsonString(JsonScrittura)));
+        Invalida();
+    }
+
+    public async Task<int> Conta(CancellationToken ct = default)
+    {
+        await using var cn = await db.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT COUNT(*) FROM dbo.News";
+        return Convert.ToInt32(await cmd.ExecuteScalarAsync(ct));
+    }
+
+    // --- immagini caricate (servite come /img_news/<nome>)
+    public async Task SalvaImmagine(string nome, byte[] contenuto, string utente, CancellationToken ct = default)
+    {
+        await using var cn = await db.Apri(ct);
+        await Esegui(cn, null, "IF NOT EXISTS (SELECT 1 FROM dbo.NewsImmagini WHERE Nome = @n) INSERT dbo.NewsImmagini (Nome, Contenuto, CreataDa) VALUES (@n, @b, @u)",
+            ct, ("@n", nome), ("@b", contenuto), ("@u", utente));
+    }
+
+    public async Task<List<(string Nome, byte[] Contenuto)>> Immagini(CancellationToken ct = default)
+    {
+        var l = new List<(string, byte[])>();
+        await using var cn = await db.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT Nome, Contenuto FROM dbo.NewsImmagini";
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) l.Add((r.GetString(0), (byte[])r.GetValue(1)));
+        return l;
+    }
+
+    static string Tronca(string s, int max) => s.Length <= max ? s : s[..max];
+
+    static async Task Esegui(SqlConnection cn, SqlTransaction? tx, string sql, CancellationToken ct, params (string Nome, object? Valore)[] par)
+    {
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        if (tx != null) cmd.Transaction = tx;
+        foreach (var (nome, valore) in par) cmd.Parameters.AddWithValue(nome, valore ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+}
+
+/// <summary>Connessione al database BeactiveVIP (stringa ConnectionStrings:BeactiveVIP, accesso integrato dell'app pool).</summary>
+public sealed class Database(IConfiguration cfg)
+{
+    public string? Stringa => cfg.GetConnectionString("BeactiveVIP");
+    public bool Configurato => !string.IsNullOrWhiteSpace(Stringa);
+
+    public async Task<SqlConnection> Apri(CancellationToken ct = default)
+    {
+        if (!Configurato) throw new InvalidOperationException("Manca la stringa di connessione ConnectionStrings:BeactiveVIP.");
+        var cn = new SqlConnection(Stringa);
+        await cn.OpenAsync(ct);
+        return cn;
+    }
 }
 
 public static partial class Slug

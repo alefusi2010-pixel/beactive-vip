@@ -74,27 +74,4 @@
     aggiorna();
   });
 
-  // --- Stato della pubblicazione automatica
-  var box = document.getElementById('pubblicazione');
-  if (box && window.fetch) {
-    var giri = 0;
-    (function controlla() {
-      fetch(box.dataset.api, { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (s) {
-        if (!s) return;
-        var inizio = s.inizio ? new Date(s.inizio) : null;
-        var ora = inizio ? inizio.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : '';
-        if (s.stato !== 'completed') {
-          box.hidden = false; box.className = 'pubblicazione corso';
-          box.textContent = 'Pubblicazione sul sito in corso (avviata alle ' + ora + '): le ultime modifiche saranno online tra pochi minuti.';
-          if (giri++ < 60) setTimeout(controlla, 15000);
-        } else if (s.esito !== 'success') {
-          box.hidden = false; box.className = 'pubblicazione';
-          box.textContent = 'Attenzione: l\'ultima pubblicazione (' + ora + ') non è andata a buon fine. Avvisa chi gestisce il sito.';
-        } else if (inizio && Date.now() - inizio.getTime() < 30 * 60 * 1000) {
-          box.hidden = false; box.className = 'pubblicazione';
-          box.textContent = 'Sito aggiornato: ultima pubblicazione completata (avviata alle ' + ora + ').';
-        }
-      }).catch(function () {});
-    })();
-  }
 })();

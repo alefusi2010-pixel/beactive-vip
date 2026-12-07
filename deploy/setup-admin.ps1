@@ -11,9 +11,13 @@
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -Database                   (news nel database BeactiveVIP + avvio rapido)
 param(
   [string] $CreaAmministratore,
-  [switch] $ChiaveAssistente
+  [switch] $ChiaveAssistente,
+  [switch] $Database,
+  [string] $IstanzaSql = '.\SQLEXPRESS',
+  [string] $Ramo = 'main'
 )
 $ErrorActionPreference = 'Stop'
 
@@ -52,6 +56,64 @@ if ($ChiaveAssistente) {
   Remove-Variable key, sec, ass
   Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
   Write-Output 'Chiave salvata in admin.json e back office riavviato: l''assistente del sito è attivo.'
+  exit 0
+}
+
+# 0c. News nel database BeactiveVIP (SQL Server) e back office sempre pronto
+if ($Database) {
+  $SiteDir = 'C:\inetpub\BeactiveVIP'
+  function Esegui-Sql([string] $db, [string] $sql) {
+    $cn = New-Object System.Data.SqlClient.SqlConnection "Server=$IstanzaSql;Database=$db;Integrated Security=True;TrustServerCertificate=True"
+    $cn.Open()
+    try {
+      foreach ($blocco in ($sql -split '(?m)^\s*GO\s*$')) {
+        if ($blocco.Trim()) { $cmd = $cn.CreateCommand(); $cmd.CommandText = $blocco; $cmd.CommandTimeout = 120; [void]$cmd.ExecuteNonQuery() }
+      }
+    } finally { $cn.Close() }
+  }
+
+  # Database, accesso dell'app pool (solo lettura e scrittura dati) e tabelle
+  Write-Output "Database BeactiveVIP su $IstanzaSql..."
+  Esegui-Sql 'master' "IF DB_ID(N'BeactiveVIP') IS NULL CREATE DATABASE BeactiveVIP;"
+  Esegui-Sql 'master' "IF SUSER_ID(N'$PoolUser') IS NULL CREATE LOGIN [$PoolUser] FROM WINDOWS;"
+  Esegui-Sql 'BeactiveVIP' @"
+IF USER_ID(N'$PoolUser') IS NULL CREATE USER [$PoolUser] FOR LOGIN [$PoolUser];
+ALTER ROLE db_datareader ADD MEMBER [$PoolUser];
+ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
+"@
+  $schema = Join-Path $PSScriptRoot 'beactive-vip.sql'
+  if (Test-Path $schema) { $sql = Get-Content -Raw -Encoding UTF8 $schema }
+  else {
+    $url = "https://raw.githubusercontent.com/alefusi2010-pixel/beactive-vip/$Ramo/database/beactive-vip.sql"
+    $sql = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray())
+  }
+  Esegui-Sql 'BeactiveVIP' $sql
+  Write-Output 'Tabelle News, NewsImpostazioni e NewsImmagini pronte.'
+
+  # Cartelle in cui il back office scrive le pagine news e le immagini (sito e pacchetto di produzione)
+  foreach ($d in "$SiteDir\news", "$SiteDir\img_news", "$DeployDir\pacchetto\news-produzione") {
+    New-Item -ItemType Directory -Force -Path $d | Out-Null
+    icacls $d /grant "${PoolUser}:(OI)(CI)M" | Out-Null
+  }
+  icacls "$DeployDir\pacchetto" /grant "${DeployUser}:(OI)(CI)M" | Out-Null
+
+  # La pubblicazione del sito non deve cancellare le pagine news generate sul server
+  $pub = "$DeployDir\publish.ps1"
+  if (Test-Path $pub) {
+    $testo = Get-Content -Raw -Encoding UTF8 $pub
+    if ($testo -notmatch '/XD news img_news') {
+      $testo = $testo.Replace("'C:\inetpub\BeactiveVIP' /MIR ", "'C:\inetpub\BeactiveVIP' /MIR /XD news img_news ")
+      Set-Content -Encoding UTF8 $pub $testo
+      Write-Output 'publish.ps1: le cartelle news e img_news restano quelle generate dal back office.'
+    }
+  }
+
+  # Back office sempre acceso: niente spegnimento dopo 20 minuti e precaricamento dopo ogni riavvio
+  Set-ItemProperty "IIS:\AppPools\$PoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
+  Set-ItemProperty "IIS:\AppPools\$PoolName" -Name startMode -Value 'AlwaysRunning'
+  Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name preloadEnabled -Value $true
+  Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+  Write-Output 'Fatto: alla prossima pubblicazione il back office copia le news nel database e rigenera le pagine dal database.'
   exit 0
 }
 

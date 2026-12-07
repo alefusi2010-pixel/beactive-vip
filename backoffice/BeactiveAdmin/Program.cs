@@ -80,8 +80,11 @@ builder.Services.AddRazorPages(o =>
 });
 builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
+builder.Services.AddSingleton<Database>();
 builder.Services.AddSingleton<ArchivioNews>();
+builder.Services.AddSingleton<GeneratoreNews>();
 builder.Services.AddHttpClient<GitHub>();
+builder.Services.AddHostedService<AvvioNews>();
 builder.Services.AddHttpClient<Assistente>();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
 
@@ -120,13 +123,6 @@ app.Use(async (ctx, next) =>
 });
 app.UseAuthorization();
 app.MapRazorPages();
-
-// Stato dell'ultima pubblicazione (per l'avviso "online tra qualche minuto")
-app.MapGet("/api/pubblicazione", async (GitHub gh, CancellationToken ct) =>
-{
-    try { return Results.Json(await gh.UltimaPubblicazione(ct)); }
-    catch (Exception) { return Results.Json(null); }
-});
 
 // Assistente virtuale del sito (pubblico, senza login): riceve la conversazione e restituisce la risposta
 app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, CancellationToken ct) =>

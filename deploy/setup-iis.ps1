@@ -72,7 +72,7 @@ if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
 New-Item -ItemType Directory -Path $tmp | Out-Null
 tar -xzf (Join-Path $inc 'site.tgz') -C $tmp
 if (-not (Test-Path (Join-Path $tmp 'web.config'))) { throw 'web.config mancante: pubblicazione annullata' }
-robocopy $tmp 'C:\inetpub\BeactiveVIP' /MIR /NFL /NDL /NJH /NP | Out-Null
+robocopy $tmp 'C:\inetpub\BeactiveVIP' /MIR /XD news img_news /NFL /NDL /NJH /NP | Out-Null
 if ($LASTEXITCODE -ge 8) { throw "robocopy errore $LASTEXITCODE" }
 Remove-Item $tmp -Recurse -Force; Remove-Item (Join-Path $inc 'site.tgz') -Force
 Write-Output 'Pubblicazione completata'

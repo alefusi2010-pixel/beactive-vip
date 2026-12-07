@@ -8,6 +8,18 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>
+  <!-- Database: Microsoft.Data.SqlClient. Senza accesso a NuGet: dotnet build -p:UseStubs=true (mai in produzione) -->
+  <ItemGroup Condition="'$(UseStubs)' != 'true'">
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.6" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(UseStubs)' == 'true'">
+    <Compile Include="../stubs/SqlClientStub.cs" />
+  </ItemGroup>
+  <!-- Modelli delle pagine news e riquadro Opzione Gaming: dal sito, copiati con l'applicazione -->
+  <ItemGroup>
+    <None Include="../../strumenti/news/modelli/*.html" Link="ModelliNews/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Include="../../contenuti/parziali/opzione-gaming.html" Link="ModelliNews/opzione-gaming.html" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <None Update="Assistente/conoscenza.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

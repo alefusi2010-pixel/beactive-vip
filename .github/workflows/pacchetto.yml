@@ -1,4 +1,5 @@
-# Crea il pacchetto del nuovo sito (pagine, news, comuni, back office, istruzioni) a ogni pubblicazione su main
+# Crea il pacchetto del nuovo sito (pagine, comuni, back office, istruzioni) a ogni pubblicazione su main;
+# sul server aggiunge le pagine news generate dal back office dal database (news-produzione)
 # e lo salva sulla VPS Windows in C:\BeactiveVIP-deploy\pacchetto\ (non servito dal sito).
 # beactive-nuovo-sito.zip è sempre l'ultima versione; restano anche le ultime 5 copie datate.
 name: Pacchetto nuovo sito
@@ -52,6 +53,19 @@ jobs:
           ps "New-Item -ItemType Directory -Force 'C:\BeactiveVIP-deploy\pacchetto' | Out-Null"
           scp -i ~/.ssh/deploy_key -P "$PORT" "$RUNNER_TEMP/pacchetto/beactive-nuovo-sito.zip" "$USER@$HOST:C:/BeactiveVIP-deploy/pacchetto/in-arrivo.zip"
           ps '$d = "C:\BeactiveVIP-deploy\pacchetto"; $t = Get-Date -Format "yyyy-MM-dd_HHmm"
+          # Le news stanno nel database: il back office le scrive in news-produzione, qui entrano nello zip in www/
+          $src = "$d\news-produzione"
+          if (Test-Path $src) {
+            Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
+            $z = [IO.Compression.ZipFile]::Open("$d\in-arrivo.zip", "Update")
+            try {
+              Get-ChildItem $src -Recurse -File | ForEach-Object {
+                $rel = $_.FullName.Substring($src.Length + 1).Replace("\", "/")
+                [void][IO.Compression.ZipFileExtensions]::CreateEntryFromFile($z, $_.FullName, "beactive-nuovo-sito/www/$rel", "Optimal")
+              }
+            } finally { $z.Dispose() }
+            "News aggiunte al pacchetto: " + (Get-ChildItem "$src\news" -Recurse -Filter index.html).Count + " pagine"
+          }
           Copy-Item "$d\in-arrivo.zip" "$d\beactive-nuovo-sito_$t.zip" -Force
           Move-Item "$d\in-arrivo.zip" "$d\beactive-nuovo-sito.zip" -Force
           Get-ChildItem "$d\beactive-nuovo-sito_*.zip" | Sort-Object Name -Descending | Select-Object -Skip 5 | Remove-Item -Force

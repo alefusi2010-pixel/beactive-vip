@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BeactiveAdmin.Pages;
 
-public class IndexModel(ArchivioNews archivio, GitHub gh) : PageModel
+public class IndexModel(ArchivioNews archivio, Database db) : PageModel
 {
     static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
@@ -18,7 +18,7 @@ public class IndexModel(ArchivioNews archivio, GitHub gh) : PageModel
 
     public async Task OnGetAsync(CancellationToken ct)
     {
-        if (!gh.Configurato) { Errore = "Manca il token GitHub nella configurazione del server (admin.json): il back office non può leggere le news."; return; }
+        if (!db.Configurato) { Errore = "Manca la connessione al database nella configurazione del server: il back office non può leggere le news."; return; }
         try
         {
             var (news, cat) = await archivio.Leggi(ct: ct);
@@ -30,7 +30,7 @@ public class IndexModel(ArchivioNews archivio, GitHub gh) : PageModel
             if (!string.IsNullOrEmpty(Stato)) q = q.Where(n => n.Stato == Stato);
             Elenco = q.OrderByDescending(n => n.Stato == "bozza").ThenByDescending(n => n.Data).ThenByDescending(n => n.Modificata).ToList();
         }
-        catch (ErroreGitHub e) { Errore = e.Message; }
+        catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { Errore = "Database non raggiungibile: " + e.Message; }
     }
 
     public string NomeCategoria(string id) => Categorie.FirstOrDefault(c => c.Id == id)?.Nome ?? id;

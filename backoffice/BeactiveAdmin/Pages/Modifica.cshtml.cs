@@ -10,7 +10,7 @@ using Microsoft.Extensions.Options;
 
 namespace BeactiveAdmin.Pages;
 
-public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, IOptions<Opzioni> opzioni) : PageModel
+public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Database db, Registro registro, IOptions<Opzioni> opzioni) : PageModel
 {
     // Chiave della news esistente (vuota per una news nuova)
     [BindProperty(SupportsGet = true)] public string? Cat { get; set; }
@@ -42,7 +42,7 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
 
     async Task<bool> Carica(CancellationToken ct, bool forza = false)
     {
-        if (!gh.Configurato) { TempData["Errore"] = "Manca il token GitHub nella configurazione del server."; return false; }
+        if (!db.Configurato) { TempData["Errore"] = "Manca la connessione al database nella configurazione del server."; return false; }
         var (news, cat) = await archivio.Leggi(forza, ct);
         Categorie = cat;
         if (!Nuova)
@@ -56,7 +56,7 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
     public async Task<IActionResult> OnGetAsync(CancellationToken ct)
     {
         try { if (!await Carica(ct)) return RedirectToPage("/Index"); }
-        catch (ErroreGitHub e) { TempData["Errore"] = e.Message; return RedirectToPage("/Index"); }
+        catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { TempData["Errore"] = "Database non raggiungibile: " + e.Message; return RedirectToPage("/Index"); }
         if (Esistente is { } n)
         {
             Categoria = n.Categoria; NuovoSlug = n.Slug; Titolo = n.Titolo; Sottotitolo = n.Sottotitolo;
@@ -76,9 +76,9 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
             if (Azione == "elimina") return await Elimina(ct);
             return await Salva(ct);
         }
-        catch (ErroreGitHub e)
+        catch (Microsoft.Data.SqlClient.SqlException e)
         {
-            Errori.Add(e.Message + " Le modifiche non sono state salvate.");
+            Errori.Add("Errore del database: " + e.Message + " Le modifiche non sono state salvate.");
             return Page();
         }
     }
@@ -104,12 +104,12 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
         if (Descrizione.Length > 300) Errori.Add("La descrizione per Google è troppo lunga (massimo 300 caratteri, ideale 150-160).");
         if (pubblica && Corpo.Length < 50) Errori.Add("Il testo della news è troppo corto per pubblicarla (puoi salvarla come bozza).");
         if (!string.IsNullOrWhiteSpace(ImmagineUrl) && !PuliziaHtml.UrlSicuro(ImmagineUrl, immagine: true)) Errori.Add("Indirizzo dell'immagine non valido.");
-        var percorso = $"{ArchivioNews.Cartella}/{cat}/{slug}.json";
-        var spostata = Esistente != null && Esistente.Percorso != percorso;
-        if ((Esistente == null || spostata) && news.Any(n => n.Percorso == percorso))
+        var chiave = $"{cat}/{slug}";
+        var spostata = Esistente != null && Esistente.Chiave != chiave;
+        if ((Esistente == null || spostata) && news.Any(n => n.Chiave == chiave))
             Errori.Add("Esiste già una news con questo indirizzo: cambia il titolo o lo slug.");
 
-        var file = new List<FileDaSalvare>();
+        (string Nome, byte[] Dati)? immagine = null;
         string? nuovaImmagine = null;
         if (FileImmagine is { Length: > 0 })
         {
@@ -118,7 +118,7 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
             else
             {
                 var nomeFile = $"{slug}-{DateTime.UtcNow:yyyyMMddHHmmss}{est}";
-                file.Add(new FileDaSalvare($"sito/www/img_news/{nomeFile}", byteImg));
+                immagine = (nomeFile, byteImg!);
                 nuovaImmagine = $"/img_news/{nomeFile}";
             }
         }
@@ -148,16 +148,15 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
         d["modificata"] = ora;
         d["modificataDa"] = NomeUtente;
 
-        file.Insert(0, new FileDaSalvare(percorso, ArchivioNews.Serializza(d)));
-        if (spostata) file.Add(new FileDaSalvare(Esistente!.Percorso, null));
+        if (immagine is { } im) await archivio.SalvaImmagine(im.Nome, im.Dati, NomeUtente, ct);
+        await archivio.Salva(d, Esistente?.Chiave, NomeUtente, ct);
 
         var azione = Esistente == null ? "nuova" : "modifica";
         var stato = pubblica ? "pubblicata" : "bozza";
-        await gh.Commit(file, $"News {azione} ({stato}): {Titolo}\n\nDal back office, da {NomeUtente}.", NomeUtente, ct);
-        archivio.Invalida();
+        await generatore.GeneraTutto(ct);
         registro.Scrivi(User.Identity!.Name!, $"{azione} {stato}: {cat}/{slug}");
         TempData["Messaggio"] = pubblica
-            ? $"News «{Titolo}» salvata. Sarà online tra 3-5 minuti su {UrlSito}/news/{cat}/{slug}/"
+            ? $"News «{Titolo}» salvata e già online su {UrlSito}/news/{cat}/{slug}/"
             : $"Bozza «{Titolo}» salvata. Non è visibile sul sito finché non la pubblichi.";
         return RedirectToPage("/Modifica", new { cat, slug });
     }
@@ -166,11 +165,10 @@ public class ModificaModel(ArchivioNews archivio, GitHub gh, Registro registro, 
     {
         if (Esistente == null) return RedirectToPage("/Index");
         if (!ConfermaEliminazione) { Errori.Add("Per eliminare la news spunta la conferma."); return Page(); }
-        await gh.Commit(new[] { new FileDaSalvare(Esistente.Percorso, null) },
-            $"News eliminata: {Esistente.Titolo}\n\nDal back office, da {NomeUtente}.", NomeUtente, ct);
-        archivio.Invalida();
+        await archivio.Elimina(Esistente.Chiave, ct);
+        await generatore.GeneraTutto(ct);
         registro.Scrivi(User.Identity!.Name!, $"eliminata: {Esistente.Categoria}/{Esistente.Slug}");
-        TempData["Messaggio"] = $"News «{Esistente.Titolo}» eliminata. Sparirà dal sito tra 3-5 minuti.";
+        TempData["Messaggio"] = $"News «{Esistente.Titolo}» eliminata e tolta dal sito.";
         return RedirectToPage("/Index");
     }
 
