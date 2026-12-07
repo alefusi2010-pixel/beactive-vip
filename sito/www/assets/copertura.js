@@ -82,18 +82,20 @@
       if (cache[url]) return cache[url];
       var p = fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (base && !/json/i.test(r.headers.get('content-type') || '')) throw new Error('Risposta non JSON');
         return r.json();
       });
       cache[url] = p; p.catch(function () { delete cache[url]; });
       return p;
     }
     function U(s) { return encodeURIComponent(s.trim().toUpperCase()); }
-    /* se /api/indirizzo/ non esiste ancora sul server (404), si usano le stesse rotte del back office
+    /* se /api/indirizzo/ non risponde con un elenco (per esempio non esiste ancora sul server), si usano le stesse rotte del back office
        in /admin/api/indirizzo/: nessun passaggio a mano sulla VPS */
     var IND_RISERVA = box.getAttribute('data-indirizzi-riserva') || '/admin/api/indirizzo/';
     function indirizzi(path) {
       return get(path, IND).catch(function (e) {
-        if (!/HTTP 404/.test(e && e.message) || IND === IND_RISERVA) throw e;
+        // qualunque errore (404, pagina HTML al posto del JSON, 401/403/5xx...): si riprova sulle rotte del back office
+        if (IND === IND_RISERVA) throw e;
         IND = IND_RISERVA;
         return get(path, IND);
       });
