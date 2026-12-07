@@ -1,0 +1,35 @@
+# Scarica dal vecchio sito le immagini e i video elencati in strumenti/asset/da-scaricare.txt (un URL per riga)
+# e li salva in sito/www/ con lo stesso percorso, con un commit sullo stesso ramo: dopo la migrazione il vecchio server non ci sarà più.
+name: Scarica asset
+
+on:
+  push:
+    paths: ['strumenti/asset/da-scaricare.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scarica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica
+        run: |
+          ok=0; ko=0
+          grep -v '^#' strumenti/asset/da-scaricare.txt | while read -r url; do
+            [ -z "$url" ] && continue
+            rel=$(printf '%s' "$url" | sed -E 's#^https?://(www\.)?beactive\.it/##; s#\?.*$##')
+            dest="sito/www/$(python3 -c 'import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1]))' "$rel")"
+            [ -f "$dest" ] && continue
+            mkdir -p "$(dirname "$dest")"
+            if curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "$dest" "$url"; then echo "ok   $rel"; else echo "ERRORE $url"; rm -f "$dest"; fi
+          done
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sito/www
+          git diff --cached --quiet || git commit -m "Immagini e video del vecchio sito copiati nel nuovo (per la migrazione)"
+          git push
