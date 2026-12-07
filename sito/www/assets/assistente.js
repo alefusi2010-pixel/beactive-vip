@@ -309,6 +309,7 @@
       try { localStorage.setItem('be-assistente-visto', '1'); } catch (e) { }
       try { (window.dataLayer = window.dataLayer || []).push({ event: 'assistente_aperto' }); } catch (e) { }
     }
+    document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-apri-bea]'); if (t) { e.preventDefault(); apri(); } });
     function chiudi() { pan.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.classList.add('bea-mini'); btn.focus(); }
 
     function chiedi(testo) {
