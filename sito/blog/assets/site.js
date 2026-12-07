@@ -14,7 +14,7 @@
         b.type = 'button';
         var n = c.querySelector('.name');
         b.setAttribute('aria-label', 'Mostra ' + (n ? n.textContent : 'offerta ' + (i + 1)));
-        b.addEventListener('click', function () { vai(i, true); });
+        b.addEventListener('click', function () { toccato = true; vai(i, true); });
         dots.appendChild(b);
       });
       g.parentNode.insertBefore(dots, g.nextSibling);
@@ -32,7 +32,15 @@
         [].forEach.call(dots.children, function (b, i) { b.setAttribute('aria-current', i === migliore ? 'true' : 'false'); });
       }
       g.addEventListener('scroll', function () { window.requestAnimationFrame(aggiorna); }, { passive: true });
-      if (scorre()) vai(1, false);
+      // Parte centrata su FiberEvolution Full (la più scelta). Ripete il centraggio dopo il caricamento
+      // di immagini e font (Safari su iPhone a volte ignora il primo), finché l'utente non tocca le schede.
+      var toccato = false, piuScelta = Math.max(0, cards.indexOf(g.querySelector('.offer.hl')));
+      function centra() { if (!toccato && scorre()) { g.style.scrollSnapType = 'none'; vai(piuScelta, false); g.style.scrollSnapType = ''; aggiorna(); } }
+      ['touchstart', 'pointerdown', 'wheel'].forEach(function (t) { g.addEventListener(t, function () { toccato = true; }, { passive: true }); });
+      centra();
+      window.requestAnimationFrame(centra);
+      if (document.readyState !== 'complete') window.addEventListener('load', centra);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(centra);
       aggiorna();
     });
   }

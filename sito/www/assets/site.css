@@ -553,12 +553,14 @@ main#main:has(> .pro-band)>.pro-band{order:3}
   .site-header .btn-sm{font-size:13px;padding:8px 10px}
 }
 
-/* Home su mobile: le offerte subito dopo il testo di apertura, prima del box Beactive × FRITZ! */
+/* Home su mobile: prima le offerte, poi il testo di apertura e il box Beactive × FRITZ!, poi il resto */
 @media (max-width:760px){
   main#main:has(> .pro-band)>.hero,main#main:has(> .pro-band)>.hero>.wrap{display:contents}
-  main#main:has(> .pro-band)>.hero .hero-text,main#main:has(> .pro-band)>.hero .hero-media{flex:none;background:var(--mist);padding-left:20px;padding-right:20px}
-  main#main:has(> .pro-band)>.hero .hero-text{order:1;padding-top:32px;padding-bottom:32px}
-  main#main:has(> .pro-band)>.hero .hero-media{order:3;padding-top:32px;padding-bottom:32px}
-  main#main:has(> .pro-band)>.offers{order:2}
-  main#main:has(> .pro-band)>.pro-band{order:3}
+  main#main:has(> .pro-band)>.hero .hero-text,main#main:has(> .pro-band)>.hero .hero-media{flex:none;order:2;background:var(--mist);padding-left:20px;padding-right:20px}
+  main#main:has(> .pro-band)>.hero .hero-text{padding-top:32px;padding-bottom:8px}
+  main#main:has(> .pro-band)>.hero .hero-media{padding-top:24px;padding-bottom:32px}
+  main#main:has(> .pro-band)>.offers{order:1;padding-top:28px}
+  main#main:has(> .pro-band)>.offers>.wrap{display:flex;flex-direction:column}
+  main#main:has(> .pro-band)>.offers .sym-strip{order:1;margin-top:20px}
+  main#main:has(> .pro-band)>.offers .sym-strip~:not(.offer-grid):not(.offer-dots){order:2}
 }
