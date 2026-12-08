@@ -27,4 +27,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add strumenti/migrazione/url-vecchio-sito.tsv
           git diff --cached --quiet || git commit -m "Inventario URL del vecchio sito www.beactive.it"
-          git push
+          git pull --rebase -q && git push
