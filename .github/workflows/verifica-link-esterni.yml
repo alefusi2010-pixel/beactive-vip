@@ -15,6 +15,6 @@ jobs:
         run: |
           grep -v '^#' strumenti/migrazione/link-esterni.txt | while read -r u; do
             [ -z "$u" ] && continue
-            c=$(curl -s -o /dev/null -L --max-time 20 -A 'Mozilla/5.0 (compatible; TariffeBeactive/1.0; +https://www.beactive.it)' -w '%{http_code}' "$u")
+            c=$(curl -s -o /dev/null -L --max-time 20 -A 'Mozilla/5.0 (compatible; TariffeBeactive/1.0; +https://www.beactive.it)' -w '%{http_code}' "$u" || true)
             echo "ESITO $c $u"
           done
