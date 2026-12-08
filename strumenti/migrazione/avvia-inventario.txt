@@ -1,2 +1,2 @@
 # Modifica questa riga per rilanciare la scansione del vecchio sito (workflow "Inventario vecchio sito")
-2026-12-07
+2026-12-08
