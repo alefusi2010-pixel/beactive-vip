@@ -306,6 +306,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             if (versioneCss != null) html = VersioneCss().Replace(html, $"/assets/site.css?v={versioneCss}");
             if (versioneJs != null) html = VersioneJs().Replace(html, $"/assets/site.js?v={versioneJs}");
             html = AggiungiGaming(html, gaming);
+            // immagini delle news del vecchio server, copiate in img_news del sito (workflow "Copia immagini news")
+            html = Regex.Replace(html, @"https?://(www\.)?beactive\.it/img_news/", "/img_news/", RegexOptions.IgnoreCase);
             if (tagAssistente != null && !html.Contains("/assets/assistente.js")) html = Regex.Replace(html, "</body>", tagAssistente + "</body>", RegexOptions.IgnoreCase);
             if (u.Anteprima)
             {

@@ -1,0 +1,20 @@
+# Controlla che i link esterni del sito (strumenti/migrazione/link-esterni.txt) rispondano: stampa codice HTTP e URL.
+name: Verifica link esterni
+
+on:
+  push:
+    paths: ['strumenti/migrazione/link-esterni.txt']
+  workflow_dispatch:
+
+jobs:
+  verifica:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controllo
+        run: |
+          grep -v '^#' strumenti/migrazione/link-esterni.txt | while read -r u; do
+            [ -z "$u" ] && continue
+            c=$(curl -s -o /dev/null -L --max-time 20 -A 'Mozilla/5.0 (compatible; TariffeBeactive/1.0; +https://www.beactive.it)' -w '%{http_code}' "$u")
+            echo "ESITO $c $u"
+          done

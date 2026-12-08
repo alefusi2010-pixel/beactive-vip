@@ -58,6 +58,8 @@ function fixLinks(html, isBlog) {
     if (p.startsWith('/blog/')) return `href="${BLOG}${p.slice(5)}${h}"`;
     return `href="${WWW}${p}${h}"`;
   });
+  // immagini delle news sul vecchio dominio (anche senza www) -> /img_news/ del sito (copiate sul server)
+  html = html.replace(/(src|href)="https?:\/\/(www\.)?beactive\.it\/img_news\//g, '$1="/img_news/');
   // immagini e video assoluti del vecchio sito che ora sono anche qui -> relativi
   html = html.replace(/(src|poster)="https:\/\/www\.beactive\.it(\/[^"]+)"/g, (m, a, p) => (exists(p) ? `${a}="${p}"` : m));
   // immagini che non sono nel pacchetto -> server attuale
@@ -74,7 +76,10 @@ const urls = [];
 for (const f of files) {
   const isBlog = relative(OUT, f).startsWith('blog' + sep);
   let html = readFileSync(f, 'utf8');
+  // il canonical resta quello della pagina originale (fixLinks renderebbe relativi i link a pagine di questo sito)
+  const canonical = (html.match(/<link rel="canonical" href="[^"]*">/) || [])[0];
   html = fixLinks(html, isBlog);
+  if (canonical) html = html.replace(/<link rel="canonical" href="[^"]*">/, canonical);
   if (PREVIEW) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
