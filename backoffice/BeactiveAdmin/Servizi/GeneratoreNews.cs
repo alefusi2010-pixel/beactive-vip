@@ -193,7 +193,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             pagine[$"{catId}/{n["slug"]}"] = Riempi(tplArt, new()
             {
                 ["titoloSeo"] = EscTesta(Vero(n["titoloSeo"]) ? n["titoloSeo"] : titolo),
-                ["metaDescrizione"] = Meta(n["descrizione"]),
+                // senza descrizione: sottotitolo, altrimenti l'inizio del testo (Google mostra circa 155 caratteri)
+                ["metaDescrizione"] = Meta(Vero(n["descrizione"]) ? n["descrizione"]
+                    : Vero(n["sottotitolo"]) ? Estratto(n["sottotitolo"], 155)
+                    : Estratto(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(n["corpo"] ?? "", "<[^>]+>", " "), @"\s+", " ")), 155)),
                 ["canonical"] = Base + n.Url,
                 ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo.Length > 70 ? titolo[..70] : titolo, null)),
                 ["hero"] = hero,

@@ -10,6 +10,20 @@ RewriteEngine On
 RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} !^www\. [NC]
 RewriteRule ^ https://www.beactive.it%{REQUEST_URI} [R=301,L]
+# Vecchi indirizzi del sito precedente (inventario del 8/12/2026)
+RewriteRule ^legacy(/|\.asp)?$ /privacy/ [R=301,L,NC]
+RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=301,L,NC]
+RewriteRule ^offerte-fibra-business/?$ /offerte-fibra/offerte-fibra-business/ [R=301,L,NC]
+RewriteRule ^offerte-internet/?$ /offerte-internet-casa/ [R=301,L,NC]
+RewriteRule ^supporto-offerte-fibra-adsl/(supporto-amministrativo|supporto-tecnico)/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
+RewriteRule ^(supportoClienti_[a-zA-Z_]+|supporto-offerte-fibra-adsl-voip)\.asp$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
+RewriteRule ^configurazione-router/(fritzbox-accedere-al-fritzbox-via-internet|fritzbox-configurare-un-repeater|fritzbox-consigli-e-trucchi-per-vpn|proteggere-i-router-dai-fulmini-durante-un-temporale)/?$ /news/ [R=301,L,NC]
+RewriteRule ^(news-fibra-adsl/?|news-new\.asp)$ /news/ [R=301,L,NC]
+RewriteRule ^(default\.asp|index\.asp|static/termini/?(default\.asp)?)$ / [R=301,L,NC]
+RewriteRule ^e-comm/.*\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
+RewriteRule ^newmanager\.asp$ /lavora-con-noi/ [R=301,L,NC]
+RewriteRule ^partner\.asp$ /accesso-bp/ [R=301,L,NC]
+RewriteRule ^accesso-areariservata-servizi-fibra\.asp$ https://accedi.beactive.it/app [R=301,L,NC]
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
 </IfModule>
