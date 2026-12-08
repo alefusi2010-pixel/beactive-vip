@@ -1,0 +1,53 @@
+# Copia le immagini delle news dal vecchio server (https://www.beactive.it/img_news/...) nella cartella img_news
+# dei siti sulla VPS OVH (anteprima e, se c'è, produzione), senza sovrascrivere quelle già presenti.
+# Elenco: strumenti/migrazione/img-news.txt. Va fatto prima del cambio DNS, finché il vecchio server risponde.
+name: Copia immagini news
+
+on:
+  push:
+    paths: ['strumenti/migrazione/img-news.txt']
+  workflow_dispatch:
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica dal vecchio server
+        run: |
+          mkdir -p /tmp/img_news; ok=0; ko=0
+          while read -r nome; do
+            case "$nome" in ''|\#*) continue;; esac
+            dec=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1]))' "$nome")
+            enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$dec")
+            if curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "/tmp/img_news/$dec" "https://www.beactive.it/img_news/$enc"; then ok=$((ok+1)); else ko=$((ko+1)); echo "mancante: $dec"; rm -f "/tmp/img_news/$dec"; fi
+          done < strumenti/migrazione/img-news.txt
+          echo "Scaricate: $ok, mancanti sul vecchio server: $ko"
+          tar -czf /tmp/img_news.tgz -C /tmp/img_news .
+          ls -la /tmp/img_news.tgz
+      - name: Copia sul server
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          scp -i ~/.ssh/deploy_key -P "$PORT" /tmp/img_news.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_news.tgz"
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps '$ErrorActionPreference = "Stop"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; $tmp = "$inc\img_news"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory $tmp | Out-Null
+          tar -xzf "$inc\img_news.tgz" -C $tmp
+          foreach ($sito in "C:\inetpub\BeactiveVIP", "C:\inetpub\BeactiveIT") {
+            if (-not (Test-Path $sito)) { continue }
+            New-Item -ItemType Directory -Force "$sito\img_news" | Out-Null
+            robocopy $tmp "$sito\img_news" /E /XC /XN /XO /NFL /NDL /NJH /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "robocopy errore $LASTEXITCODE" }
+            "$sito\img_news: " + (Get-ChildItem "$sito\img_news" -File).Count + " immagini"
+          }
+          Remove-Item $tmp -Recurse -Force; Remove-Item "$inc\img_news.tgz" -Force'
