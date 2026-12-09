@@ -1,0 +1,119 @@
+/* Consenso cookie Beactive: banner, preferenze e caricamento di Google Tag Manager (GTM-MKSW3XG)
+   e Google Analytics 4 (G-TFFFV7HC9J) SOLO dopo il consenso.
+   - Necessari: sempre attivi (questo cookie di preferenza "be_consenso", 6 mesi).
+   - Statistiche: Google Analytics (analytics_storage).
+   - Marketing: annunci e remarketing tramite Tag Manager (ad_storage, ad_user_data, ad_personalization).
+   Consent Mode v2: tutto "denied" di default; Tag Manager si carica solo se c'è almeno un consenso,
+   con gli stati aggiornati, così i tag del contenitore rispettano la scelta.
+   Per riaprire le preferenze: qualunque elemento con data-preferenze-cookie (nel footer il link viene aggiunto da qui). */
+(function () {
+  if (window.__beConsenso) return; window.__beConsenso = true;
+  var GTM = 'GTM-MKSW3XG', GA = 'G-TFFFV7HC9J', COOKIE = 'be_consenso', VERSIONE = 1, GIORNI = 180;
+
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { window.dataLayer.push(arguments); }
+  window.gtag = window.gtag || gtag;
+  gtag('consent', 'default', {
+    analytics_storage: 'denied', ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
+    functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500
+  });
+
+  function leggi() {
+    var m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)'));
+    if (!m) return null;
+    try { var c = JSON.parse(decodeURIComponent(m[1])); return c && c.v === VERSIONE ? c : null; } catch (e) { return null; }
+  }
+  function salva(c) {
+    c.v = VERSIONE; c.d = new Date().toISOString().slice(0, 10);
+    var scade = new Date(Date.now() + GIORNI * 864e5).toUTCString();
+    document.cookie = COOKIE + '=' + encodeURIComponent(JSON.stringify(c)) + '; expires=' + scade + '; path=/; SameSite=Lax' + (location.protocol === 'https:' ? '; Secure' : '');
+  }
+  // cookie di analisi già lasciati da Google, da togliere se il consenso viene revocato
+  function pulisci() {
+    document.cookie.split('; ').forEach(function (p) {
+      var n = p.split('=')[0];
+      if (/^(_ga|_gid|_gat|_gcl_|_fbp|_uet)/.test(n)) {
+        var dom = location.hostname.replace(/^www\./, '');
+        ['', '; domain=' + location.hostname, '; domain=.' + dom].forEach(function (d) {
+          document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + d;
+        });
+      }
+    });
+  }
+
+  var caricati = false;
+  function applica(c) {
+    gtag('consent', 'update', {
+      analytics_storage: c.s ? 'granted' : 'denied',
+      ad_storage: c.m ? 'granted' : 'denied',
+      ad_user_data: c.m ? 'granted' : 'denied',
+      ad_personalization: c.m ? 'granted' : 'denied'
+    });
+    window.dataLayer.push({ event: 'consenso_aggiornato', consenso_statistiche: !!c.s, consenso_marketing: !!c.m });
+    if ((c.s || c.m) && !caricati) {
+      caricati = true;
+      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+      var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM;
+      document.head.appendChild(g);
+      if (c.s) {
+        var a = document.createElement('script'); a.async = true; a.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
+        document.head.appendChild(a);
+        gtag('js', new Date()); gtag('config', GA);
+      }
+    }
+    if (!c.s && !c.m) pulisci();
+  }
+
+  var CSS = '.cc-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:10000;max-width:980px;margin:0 auto;background:#fff;color:#1f2d27;border-radius:18px;box-shadow:0 18px 50px rgba(11,61,46,.28);padding:20px 22px;font:400 15.5px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:14px 22px;align-items:center;border:1px solid #dbe5e0}' +
+    '.cc-bar b.cc-t{display:block;font:700 19px/1.2 "Barlow Condensed",Barlow,sans-serif;color:#145a43;margin-bottom:4px}' +
+    '.cc-bar p{margin:0}.cc-bar a{color:#0f7a43;font-weight:600}' +
+    '.cc-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}' +
+    '.cc-b{border:2px solid #145a43;background:#fff;color:#145a43;border-radius:999px;padding:9px 16px;font:600 15px Barlow,sans-serif;cursor:pointer}' +
+    '.cc-b.cc-ok{background:#ff5e13;border-color:#ff5e13;color:#fff}.cc-b:hover{filter:brightness(.95)}' +
+    '.cc-pan{grid-column:1/-1;display:grid;gap:10px;border-top:1px solid #dbe5e0;padding-top:12px}.cc-pan[hidden]{display:none}' +
+    '.cc-r{display:flex;gap:12px;align-items:flex-start;background:#eef4f1;border-radius:12px;padding:10px 12px}' +
+    '.cc-r input{width:20px;height:20px;margin-top:2px;accent-color:#145a43;flex:none}.cc-r b{display:block;color:#145a43}.cc-r small{color:#46564f}' +
+    '@media(max-width:700px){.cc-bar{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;padding:16px}.cc-btns{justify-content:stretch}.cc-b{flex:1 1 auto}}';
+
+  var bar = null;
+  function mostra(dettagli) {
+    if (bar) bar.remove();
+    if (!document.getElementById('cc-css')) { var st = document.createElement('style'); st.id = 'cc-css'; st.textContent = CSS; document.head.appendChild(st); }
+    var c = leggi() || { s: false, m: false };
+    bar = document.createElement('section');
+    bar.className = 'cc-bar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Preferenze sui cookie');
+    bar.innerHTML = '<div><b class="cc-t">Usiamo i cookie, con il tuo permesso</b><p>Usiamo cookie tecnici, necessari al sito, e, solo se accetti, cookie di statistica (Google Analytics) e di marketing per misurare le visite e mostrarti offerte più adatte. Puoi cambiare idea quando vuoi dal link "Preferenze cookie" in fondo alla pagina. <a href="/cookies/">Informativa cookie</a></p></div>' +
+      '<div class="cc-btns"><button type="button" class="cc-b" data-cc="no">Rifiuta</button><button type="button" class="cc-b" data-cc="pers">Personalizza</button><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button></div>' +
+      '<div class="cc-pan"' + (dettagli ? '' : ' hidden') + '>' +
+      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Servono al funzionamento del sito e a ricordare questa scelta. Sempre attivi.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche</b><small>Google Analytics: visite e pagine viste, in forma aggregata.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e remarketing (Google Ads e simili) tramite Google Tag Manager.</small></span></label>' +
+      '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="salva">Salva le preferenze</button></div></div>';
+    document.body.appendChild(bar);
+    bar.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-cc]'); if (!a) return;
+      var k = a.getAttribute('data-cc'), scelta;
+      if (k === 'pers') { bar.querySelector('.cc-pan').hidden = false; return; }
+      if (k === 'si') scelta = { s: true, m: true };
+      else if (k === 'no') scelta = { s: false, m: false };
+      else scelta = { s: bar.querySelector('[data-cc-s]').checked, m: bar.querySelector('[data-cc-m]').checked };
+      salva(scelta); applica(scelta); bar.remove(); bar = null;
+    });
+  }
+
+  function avvia() {
+    // link "Preferenze cookie" nel footer, accanto alla Policy cookies
+    var legal = document.querySelector('.site-footer .legal');
+    if (legal && !legal.querySelector('[data-preferenze-cookie]')) {
+      var l = document.createElement('a'); l.href = '#'; l.setAttribute('data-preferenze-cookie', ''); l.textContent = 'Preferenze cookie';
+      legal.appendChild(document.createTextNode(' · ')); legal.appendChild(l);
+    }
+    document.addEventListener('click', function (e) {
+      var t = e.target.closest && e.target.closest('[data-preferenze-cookie]');
+      if (t) { e.preventDefault(); mostra(true); }
+    });
+    var c = leggi();
+    if (c) applica(c); else mostra(false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
+})();

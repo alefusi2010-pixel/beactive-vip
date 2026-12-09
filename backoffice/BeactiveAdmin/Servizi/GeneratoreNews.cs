@@ -193,7 +193,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             pagine[$"{catId}/{n["slug"]}"] = Riempi(tplArt, new()
             {
                 ["titoloSeo"] = EscTesta(Vero(n["titoloSeo"]) ? n["titoloSeo"] : titolo),
-                ["metaDescrizione"] = Meta(n["descrizione"]),
+                // senza descrizione: sottotitolo, altrimenti l'inizio del testo (Google mostra circa 155 caratteri)
+                ["metaDescrizione"] = Meta(Vero(n["descrizione"]) ? n["descrizione"]
+                    : Vero(n["sottotitolo"]) ? Estratto(n["sottotitolo"], 155)
+                    : Estratto(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(n["corpo"] ?? "", "<[^>]+>", " "), @"\s+", " ")), 155)),
                 ["canonical"] = Base + n.Url,
                 ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo.Length > 70 ? titolo[..70] : titolo, null)),
                 ["hero"] = hero,
@@ -295,6 +298,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         }
 
         var tagAssistente = TagAssistente(radice);
+        var tagConsenso = TagScript(radice, "consenso.js");
         var gaming = LeggiParziale("opzione-gaming.html");
         var versioneCss = Impronta(Path.Combine(radice, "assets", "site.css"));
         var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
@@ -306,6 +310,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             if (versioneCss != null) html = VersioneCss().Replace(html, $"/assets/site.css?v={versioneCss}");
             if (versioneJs != null) html = VersioneJs().Replace(html, $"/assets/site.js?v={versioneJs}");
             html = AggiungiGaming(html, gaming);
+            // immagini delle news del vecchio server, copiate in img_news del sito (workflow "Copia immagini news")
+            html = Regex.Replace(html, @"https?://(www\.)?beactive\.it/img_news/", "/img_news/", RegexOptions.IgnoreCase);
+            // consenso cookie: Tag Manager e Analytics solo dopo il consenso (come strumenti/inserti.mjs)
+            if (tagConsenso != null && !html.Contains("/assets/consenso.js")) html = Regex.Replace(html, "</head>", tagConsenso + "</head>", RegexOptions.IgnoreCase);
             if (tagAssistente != null && !html.Contains("/assets/assistente.js")) html = Regex.Replace(html, "</body>", tagAssistente + "</body>", RegexOptions.IgnoreCase);
             if (u.Anteprima)
             {
@@ -341,6 +349,14 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     {
         if (!File.Exists(file)) return null;
         return Convert.ToHexStringLower(MD5.HashData(File.ReadAllBytes(file)))[..lunghezza];
+    }
+
+    static string? TagScript(string radice, string nome)
+    {
+        var f = Path.Combine(radice, "assets", nome);
+        if (!File.Exists(f)) return null;
+        var v = Convert.ToHexStringLower(SHA1.HashData(File.ReadAllBytes(f)))[..10];
+        return $"<script src=\"/assets/{nome}?v={v}\" defer></script>\n";
     }
 
     static string? TagAssistente(string radice)

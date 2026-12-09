@@ -6,3 +6,4 @@ offerte-adsl-business https://www.beactive.it/offerte-adsl/offerte-adsl-business
 lavora-con-noi https://www.beactive.it/lavora-con-noi/
 accesso-bp https://www.beactive.it/accesso-bp/
 family https://www.beactive.it/family.html
+sitemap-vecchio-sito https://www.beactive.it/sitemap.xml

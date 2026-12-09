@@ -15,6 +15,8 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
     {
         // Lo stesso programma gira anche come applicazione IIS /api (solo indirizzi): lì niente news
         if (string.Equals(Environment.GetEnvironmentVariable("ASPNETCORE_APPL_PATH")?.TrimEnd('/'), "/api", StringComparison.OrdinalIgnoreCase)) return;
+        // ...e come istanza pubblica del sito di produzione (solo assistente e indirizzi): le news le genera l'istanza dell'anteprima
+        if (opzioni.Value.SoloPubblico) return;
         if (!db.Configurato) { log.LogWarning("Database non configurato: news non disponibili."); return; }
         for (var tentativo = 1; tentativo <= 5 && !ct.IsCancellationRequested; tentativo++)
         {

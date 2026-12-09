@@ -20,6 +20,19 @@ export function aggiungiAssistente(html, tag) {
   return html.replace(/<\/body>/i, tag + '</body>');
 }
 
+// Consenso cookie e statistiche (Tag Manager e Analytics solo dopo il consenso): in <head> di ogni pagina
+export function tagConsenso(cartellaWww) {
+  const f = join(cartellaWww, 'assets', 'consenso.js');
+  if (!existsSync(f)) return '';
+  const v = createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10);
+  return `<script src="/assets/consenso.js?v=${v}" defer></script>\n`;
+}
+
+export function aggiungiConsenso(html, tag) {
+  if (!tag || html.includes('/assets/consenso.js') || !/<\/head>/i.test(html)) return html;
+  return html.replace(/<\/head>/i, tag + '</head>');
+}
+
 // site.js e site.css: il ?v= nelle pagine segue l'impronta del file, così dopo una modifica il browser non usa la copia vecchia
 const impronte = new Map();
 export function aggiornaVersioni(html, cartellaWww) {

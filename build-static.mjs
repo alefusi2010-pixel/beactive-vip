@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'sito');
@@ -58,6 +58,10 @@ function fixLinks(html, isBlog) {
     if (p.startsWith('/blog/')) return `href="${BLOG}${p.slice(5)}${h}"`;
     return `href="${WWW}${p}${h}"`;
   });
+  // immagini delle news sul vecchio dominio (anche senza www) -> /img_news/ del sito (copiate sul server)
+  html = html.replace(/(src|href)="https?:\/\/(www\.)?beactive\.it\/img_news\//g, '$1="/img_news/');
+  // immagini e video assoluti del vecchio sito che ora sono anche qui -> relativi
+  html = html.replace(/(src|poster)="https:\/\/www\.beactive\.it(\/[^"]+)"/g, (m, a, p) => (exists(p) ? `${a}="${p}"` : m));
   // immagini che non sono nel pacchetto -> server attuale
   html = html.replace(/src="(\/[^"]+)"/g, (m, p) => (exists(p) ? m : `src="${WWW}${p}"`));
   return html;
@@ -65,6 +69,7 @@ function fixLinks(html, isBlog) {
 
 // Inserti comuni (assistente virtuale, opzione Gaming): strumenti/inserti.mjs
 const assistente = tagAssistente(OUT);
+const consenso = tagConsenso(OUT);
 const copertura = tagCopertura(OUT);
 
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
@@ -72,12 +77,15 @@ const urls = [];
 for (const f of files) {
   const isBlog = relative(OUT, f).startsWith('blog' + sep);
   let html = readFileSync(f, 'utf8');
+  // il canonical resta quello della pagina originale (fixLinks renderebbe relativi i link a pagine di questo sito)
+  const canonical = (html.match(/<link rel="canonical" href="[^"]*">/) || [])[0];
   html = fixLinks(html, isBlog);
+  if (canonical) html = html.replace(/<link rel="canonical" href="[^"]*">/, canonical);
   if (PREVIEW) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   }
-  html = aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura);
+  html = aggiungiConsenso(aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura), consenso);
   html = aggiornaVersioni(html, OUT);
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));

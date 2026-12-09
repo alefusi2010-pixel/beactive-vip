@@ -1,0 +1,30 @@
+# Scansiona il vecchio sito www.beactive.it (link interni, User-Agent dichiarato, 6 richieste in parallelo)
+# e salva URL, stato HTTP, redirect e titolo in strumenti/migrazione/url-vecchio-sito.tsv: serve a preparare i redirect 301 della migrazione.
+name: Inventario vecchio sito
+
+on:
+  push:
+    paths: ['strumenti/migrazione/avvia-inventario.txt']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  inventario:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scansione (al massimo 45 minuti)
+        run: |
+          pip install --quiet aiohttp
+          python3 strumenti/migrazione/inventario.py 45
+          wc -l strumenti/migrazione/url-vecchio-sito.tsv
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add strumenti/migrazione/url-vecchio-sito.tsv
+          git diff --cached --quiet || git commit -m "Inventario URL del vecchio sito www.beactive.it"
+          git pull --rebase -q && git push
