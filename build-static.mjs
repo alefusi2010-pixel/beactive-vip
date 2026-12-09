@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'sito');
@@ -69,6 +69,7 @@ function fixLinks(html, isBlog) {
 
 // Inserti comuni (assistente virtuale, opzione Gaming): strumenti/inserti.mjs
 const assistente = tagAssistente(OUT);
+const consenso = tagConsenso(OUT);
 const copertura = tagCopertura(OUT);
 
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
@@ -84,7 +85,7 @@ for (const f of files) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
     html = html.replace('<meta charset="utf-8">', '<meta charset="utf-8">\n<meta name="robots" content="noindex, nofollow">');
   }
-  html = aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura);
+  html = aggiungiConsenso(aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura), consenso);
   html = aggiornaVersioni(html, OUT);
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
