@@ -11,6 +11,14 @@ RewriteCond %{HTTPS} !=on [OR]
 RewriteCond %{HTTP_HOST} !^www\. [NC]
 RewriteRule ^ https://www.beactive.it%{REQUEST_URI} [R=301,L]
 # Vecchi indirizzi del sito precedente (inventario del 8/12/2026)
+# news del vecchio sito non riportate nel nuovo: 301 alla categoria (o a /news/)
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{DOCUMENT_ROOT}/news/$1/index.html -f
+RewriteRule ^news/([^/]+)/[^/]+/?$ /news/$1/ [R=301,L,NC]
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^news/[^/]+/(?:[^/]+/?)?$ /news/ [R=301,L,NC]
 RewriteRule ^verifica-copertura/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
 RewriteRule ^legacy(/|\.asp)?$ /privacy/ [R=301,L,NC]
 RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=301,L,NC]

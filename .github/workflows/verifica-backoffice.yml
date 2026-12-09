@@ -1,0 +1,18 @@
+# Compila il back office nelle pull request, prima che il merge su main lo pubblichi sul server.
+name: Verifica back office
+
+on:
+  pull_request:
+    paths: ['backoffice/**', '.github/workflows/verifica-backoffice.yml']
+  workflow_dispatch:
+
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Compila
+        run: dotnet build backoffice/BeactiveAdmin/BeactiveAdmin.csproj -c Release -warnaserror:CS8600,CS8602,CS8603,CS8604

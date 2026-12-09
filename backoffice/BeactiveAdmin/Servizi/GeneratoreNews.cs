@@ -303,6 +303,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         var versioneCss = Impronta(Path.Combine(radice, "assets", "site.css"));
         var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
         var generate = pagine.Keys.Select(k => k.Length == 0 ? "/news/" : $"/news/{k}/").ToHashSet();
+        var perSitemap = new List<string>();
 
         foreach (var (rel, testo) in pagine)
         {
@@ -321,6 +322,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 html = html.Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex, nofollow\">");
                 html = LinkAnteprima(html, p => generate.Contains(p) || EsisteNelSito(radice, p));
             }
+            if (!u.Anteprima && !NoIndex().IsMatch(html)) perSitemap.Add(rel.Length == 0 ? "/news/" : $"/news/{rel}/");
             var f = Path.Combine(outNews, rel.Replace('/', Path.DirectorySeparatorChar), "index.html");
             Directory.CreateDirectory(Path.GetDirectoryName(f)!);
             var nuovo = Encoding.UTF8.GetBytes(html);
@@ -337,6 +339,35 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             foreach (var s in Directory.GetDirectories(dir))
                 if (!attese.Contains($"{id}/{Path.GetFileName(s)}")) Directory.Delete(s, true);
         }
+
+        // sitemap delle news per il sito di produzione (robots.txt la indica accanto a sitemap.xml):
+        // solo le pagine indicizzabili, aggiornata a ogni pubblicazione dal back office
+        if (!u.Anteprima)
+        {
+            var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
+            foreach (var pag in perSitemap.Order(StringComparer.Ordinal))
+                xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(SitoPubblico + CodificaUrl(pag))).Append("</loc></url>\n");
+            xml.Append("</urlset>\n");
+            var fs = Path.Combine(u.Cartella, "sitemap-news.xml");
+            var nuova = Encoding.UTF8.GetBytes(xml.ToString());
+            if (!File.Exists(fs) || !File.ReadAllBytes(fs).AsSpan().SequenceEqual(nuova)) File.WriteAllBytes(fs, nuova);
+        }
+    }
+
+    const string SitoPubblico = "https://www.beactive.it";
+
+    /// <summary>Come encodeURI di JavaScript (quello della sitemap statica): codifica solo spazi, accenti e simili.</summary>
+    static string CodificaUrl(string percorso)
+    {
+        var sb = new StringBuilder();
+        Span<byte> b = stackalloc byte[4];
+        foreach (var r in percorso.EnumerateRunes())
+        {
+            if (r.IsAscii && (char.IsAsciiLetterOrDigit((char)r.Value) || "-_.!~*'();/?:@&=+$,#".Contains((char)r.Value))) { sb.Append((char)r.Value); continue; }
+            var n = r.EncodeToUtf8(b);
+            for (var i = 0; i < n; i++) sb.Append('%').Append(b[i].ToString("X2"));
+        }
+        return sb.ToString();
     }
 
     string? LeggiParziale(string nome)
@@ -402,6 +433,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     [GeneratedRegex(@"/assets/site\.css\?v=[0-9a-f]+")] private static partial Regex VersioneCss();
     [GeneratedRegex(@"/assets/site\.js\?v=[0-9a-f]+")] private static partial Regex VersioneJs();
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*\">\n?")] private static partial Regex RobotsMeta();
+    [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*noindex", RegexOptions.IgnoreCase)] private static partial Regex NoIndex();
     [GeneratedRegex("href=\"https://blog\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkBlog();
     [GeneratedRegex("href=\"https://www\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkAssoluti();
     [GeneratedRegex("href=\"(/[^\"#]*)(#[^\"]*)?\"")] private static partial Regex LinkRelativi();
