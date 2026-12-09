@@ -16,9 +16,12 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Configurazione: appsettings.json del programma + admin.json nella cartella di configurazione del server
 // (lì sta il token GitHub, fuori dal repository e dalla cartella del programma)
+// La cartella si legge DOPO le variabili BEACTIVEADMIN_ dell'application pool (ogni pool ha la sua:
+// config-api, config-produzione...), altrimenti vincerebbe quella di appsettings.json, che è dell'anteprima.
+builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
 var cartella = builder.Configuration["Admin:CartellaConfig"] ?? @"C:\BeactiveVIP-admin\config";
 builder.Configuration.AddJsonFile(Path.Combine(cartella, "admin.json"), optional: true, reloadOnChange: true);
-builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
+builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_"); // le variabili del pool restano prioritarie su admin.json
 builder.Services.Configure<Opzioni>(builder.Configuration.GetSection("Admin"));
 builder.Services.Configure<OpzioniAssistente>(builder.Configuration.GetSection("Assistente"));
 builder.Services.Configure<OpzioniIndirizzi>(builder.Configuration.GetSection("Indirizzi"));
