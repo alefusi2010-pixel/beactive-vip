@@ -225,11 +225,14 @@ icacls $ConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI
 
 # 4. Applicazione IIS /admin dentro il sito BeactiveVIP
 if (-not (Test-Path "IIS:\Sites\$SiteName")) { throw "Il sito IIS $SiteName non esiste: lancia prima setup-iis.ps1." }
+# con il sito di produzione attivo il back office sta su www.beactive.it/admin (setup-produzione.ps1)
+# e /admin dell'anteprima usa il pool pubblico BeactiveIT-admin
+$PoolAnteprima = if (Test-Path 'IIS:\AppPools\BeactiveIT-admin') { 'BeactiveIT-admin' } else { $PoolName }
 if (-not (Get-WebApplication -Site $SiteName -Name 'admin')) {
-  New-WebApplication -Site $SiteName -Name 'admin' -PhysicalPath $AppDir -ApplicationPool $PoolName | Out-Null
+  New-WebApplication -Site $SiteName -Name 'admin' -PhysicalPath $AppDir -ApplicationPool $PoolAnteprima | Out-Null
 } else {
   Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name physicalPath -Value $AppDir
-  Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name applicationPool -Value $PoolName
+  Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name applicationPool -Value $PoolAnteprima
 }
 
 # 4b. Applicazione IIS /api (autocomplete indirizzi della verifica copertura), nel suo application pool

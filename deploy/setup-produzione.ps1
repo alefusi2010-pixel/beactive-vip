@@ -100,6 +100,19 @@ foreach ($p in @(@{ Pool = $AdminPool; Cfg = $AdminCfg; App = 'admin' }, @{ Pool
   Set-ItemProperty "IIS:\Sites\$SiteName\$($p.App)" -Name preloadEnabled -Value $true
 }
 
+# 4b. Back office completo su www.beactive.it/admin: l'applicazione /admin di BeactiveIT usa il pool del back office
+#     (BeactiveVIP-admin: utenti, database, token GitHub), mentre /admin dell'anteprima passa al pool pubblico
+#     BeactiveIT-admin (solo assistente e indirizzi). Un pool può ospitare una sola applicazione (hosting in-process).
+if (Test-Path 'IIS:\Sites\BeactiveVIP\admin') { Set-ItemProperty 'IIS:\Sites\BeactiveVIP\admin' -Name applicationPool -Value $AdminPool }
+Set-ItemProperty "IIS:\Sites\$SiteName\admin" -Name applicationPool -Value 'BeactiveVIP-admin'
+$cfgVip = "$Root\config\admin.json"
+if (Test-Path $cfgVip) {
+  $j = Get-Content $cfgVip -Raw -Encoding UTF8 | ConvertFrom-Json
+  if (-not $j.Admin) { $j | Add-Member -Force Admin ([pscustomobject]@{}) }
+  $j.Admin | Add-Member -Force UrlSito 'https://www.beactive.it'
+  $j | ConvertTo-Json -Depth 10 | Set-Content -Encoding UTF8 $cfgVip
+}
+
 # 5. Script di pubblicazione della produzione (lanciato dal workflow "Pubblica produzione"; sola lettura per beactivevip)
 @'
 $ErrorActionPreference = 'Stop'
