@@ -617,3 +617,24 @@ main#main:has(> .pro-band)>.pro-band{order:3}
 @media (max-width:640px){.nx-guide{padding:20px 16px 22px}.nx-ggrid,.nx-rgrid{grid-template-columns:1fr}}
 .pc-game{display:flex;flex-direction:column;align-items:center;gap:8px;margin:16px 0 10px}.pc-game-ic{display:grid;place-items:center;width:92px;height:92px;border-radius:24px;background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%)}.pc-game-ic svg{width:56px;height:56px;fill:none;stroke:#7ee2a8;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.pc-game-tag{background:var(--orange);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:3px 12px}
 .co-lead{font-size:20px;line-height:1.55;color:var(--navy);margin:8px 0 22px}.co-num{list-style:none;margin:0 0 30px!important;padding:0!important;display:grid;grid-template-columns:repeat(4,1fr);gap:14px}.co-num li{background:linear-gradient(135deg,var(--navy) 0%,var(--navy-2) 100%);color:#fff;border-radius:var(--radius);padding:18px 16px;display:flex;flex-direction:column}.co-num b{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:40px;line-height:1;color:#fff}.co-num span{font-weight:700;margin-top:6px;color:var(--cyan)}.co-num small{color:#d9ece2;font-size:13px;margin-top:4px;line-height:1.35}.co-plus{list-style:none;padding:0!important;margin:10px 0 0!important;display:grid;gap:10px}.co-plus li{background:var(--mist);border-radius:14px;padding:14px 16px;border-left:4px solid var(--teal)}@media (max-width:760px){.co-num{grid-template-columns:repeat(2,1fr)}.co-num b{font-size:32px}.co-lead{font-size:18px}}
+
+/* Home su mobile: una scheda offerta intera, pulsante "Scegli" compreso, visibile senza scorrere */
+@media (max-width:760px){
+  main#main:has(> .pro-band)>.offers{padding-top:14px;padding-bottom:36px}
+  main#main:has(> .pro-band)>.offers h2{font-size:26px;line-height:1.1;margin:0}
+  main#main:has(> .pro-band)>.offers .offer-grid{margin-top:0;padding-top:16px;padding-bottom:6px}
+  main#main:has(> .pro-band)>.offers .offer{padding:16px 14px 14px;gap:7px}
+  main#main:has(> .pro-band)>.offers .offer .tag{top:-12px;font-size:12px;padding:4px 10px}
+  main#main:has(> .pro-band)>.offers .offer .name{font-size:21px;line-height:1.1}
+  main#main:has(> .pro-band)>.offers .speed{margin:0;gap:6px}
+  main#main:has(> .pro-band)>.offers .sp-dir{padding:5px 8px}
+  main#main:has(> .pro-band)>.offers .sp-dir small{font-size:11px}
+  main#main:has(> .pro-band)>.offers .sp-sym{padding:2px 8px;font-size:11px}
+  main#main:has(> .pro-band)>.offers .offer .price b{font-size:34px}
+  main#main:has(> .pro-band)>.offers .offer .price span{font-size:14px}
+  main#main:has(> .pro-band)>.offers .offer .then{font-size:14px;margin-top:-6px}
+  main#main:has(> .pro-band)>.offers .offer ul{gap:3px}
+  main#main:has(> .pro-band)>.offers .offer li{font-size:14px;line-height:1.3}
+  main#main:has(> .pro-band)>.offers .offer .note{padding:6px 10px;font-size:13px;line-height:1.35}
+  main#main:has(> .pro-band)>.offers .offer .btn{padding-top:11px;padding-bottom:11px}
+}
