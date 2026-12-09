@@ -57,6 +57,16 @@
     '.bea-note a{color:#5b6b64}',
     '@media (max-width:640px){.bea-btn{right:14px;bottom:14px;height:54px}.bea-btn .bea-lbl{font-size:21px}.bea-btn,.bea-btn.bea-mini{padding:0 22px}',
     '.bea-pan{left:12px;right:12px;bottom:12px;width:auto;max-width:none;height:min(480px,calc(100dvh - 110px));border-radius:18px;box-shadow:0 12px 40px rgba(11,61,46,.35)}}',
+    /* Mobile: piu' spazio ai messaggi (suggerimenti su una riga scorrevole, intestazione e nota piu' compatte),
+       niente zoom di iOS sui campi (font 16px) e pagina sotto ferma mentre la chat e' aperta */
+    '@media (max-width:640px){.bea-top{padding:8px 12px}.bea-top .bea-ico{width:34px;height:34px;font-size:22px}.bea-top b{font-size:16px}.bea-top small{font-size:12px}',
+    '.bea-sug{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding-bottom:8px}.bea-sug::-webkit-scrollbar{display:none}.bea-sug button{flex:none;white-space:nowrap}',
+    '.bea-msgs{overscroll-behavior:contain}.bea-note{font-size:11px;line-height:1.3;padding:0 12px 8px}.bea-form{padding:8px}',
+    '.bea-ind input{font-size:16px}',
+    'html.bea-blocco,html.bea-blocco body{overflow:hidden}}',
+    /* tastiera aperta: il pannello occupa solo l'area visibile sopra la tastiera (posizione e altezza da visualViewport) */
+    '.bea-pan.bea-tast{left:0;right:0;bottom:auto;width:auto;border-radius:0;box-shadow:none}',
+    '.bea-pan.bea-tast .bea-note{display:none}',
     '.bea-ind{margin-top:10px;display:grid;gap:8px;background:#f4faf6;border:1px solid #d4e3d9;border-radius:12px;padding:10px}',
     '.bea-ind .bea-f{position:relative}',
     '.bea-ind label{display:block;font-size:12px;font-weight:700;color:#0f7a43;margin:0 0 2px}',
@@ -304,13 +314,36 @@
         sug.appendChild(b);
       });
     }
+    /* Mobile: la tastiera non riduce 100vh/100dvh e copre i pannelli fissati in basso.
+       Quando e' aperta (visualViewport piu' basso della finestra) il pannello si adatta all'area visibile sopra la tastiera. */
+    var mobile = window.matchMedia('(max-width:640px)');
+    var touch = window.matchMedia('(pointer:coarse)').matches;
+    function adatta() {
+      var vv = window.visualViewport;
+      var tast = !pan.hidden && mobile.matches && vv && window.innerHeight - vv.height > 120;
+      var prima = pan.classList.contains('bea-tast');
+      pan.classList.toggle('bea-tast', !!tast);
+      if (tast) {
+        pan.style.top = vv.offsetTop + 'px'; pan.style.height = vv.height + 'px';
+        if (!prima) { var a = document.activeElement; if (a === input) msgs.scrollTop = msgs.scrollHeight; else if (a && pan.contains(a)) try { a.scrollIntoView({ block: 'nearest' }); } catch (e) { } }
+      } else { pan.style.top = ''; pan.style.height = ''; }
+      document.documentElement.classList.toggle('bea-blocco', !pan.hidden && mobile.matches);
+    }
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', adatta);
+      window.visualViewport.addEventListener('scroll', adatta);
+    }
+    window.addEventListener('resize', adatta);
+    // su telefono non apre subito la tastiera: si vedono prima messaggi e suggerimenti
+    function metti() { if (!touch) input.focus(); }
+
     function apri() {
-      pan.hidden = false; btn.setAttribute('aria-expanded', 'true'); disegna(); input.focus();
+      pan.hidden = false; btn.setAttribute('aria-expanded', 'true'); disegna(); adatta(); metti();
       try { localStorage.setItem('be-assistente-visto', '1'); } catch (e) { }
       try { (window.dataLayer = window.dataLayer || []).push({ event: 'assistente_aperto' }); } catch (e) { }
     }
     document.addEventListener('click', function (e) { var t = e.target.closest && e.target.closest('[data-apri-bea]'); if (t) { e.preventDefault(); apri(); } });
-    function chiudi() { pan.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.classList.add('bea-mini'); btn.focus(); }
+    function chiudi() { pan.hidden = true; adatta(); btn.setAttribute('aria-expanded', 'false'); btn.classList.add('bea-mini'); btn.focus(); }
 
     function chiedi(testo) {
       testo = (testo || '').trim();
@@ -336,7 +369,7 @@
       }).catch(function () {
         chat.pop(); salva(chat);
         attesa.innerHTML = formatta('In questo momento non riesco a rispondere. Riprova tra poco, oppure guarda le [offerte](/offerte-internet-casa/) o [Supporto e contatti](/supporto-offerte-fibra-adsl/).');
-      }).then(function () { occupato = false; invia.disabled = false; msgs.scrollTop = msgs.scrollHeight; input.focus(); });
+      }).then(function () { occupato = false; invia.disabled = false; msgs.scrollTop = msgs.scrollHeight; metti(); });
     }
 
     btn.addEventListener('click', apri);
