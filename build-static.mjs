@@ -14,7 +14,6 @@ const OUT = join(ROOT, 'dist');
 const PREVIEW = process.env.PREVIEW === '1';
 const WWW = 'https://www.beactive.it';
 const BLOG = 'https://blog.beactive.it';
-const today = new Date().toISOString().slice(0, 10);
 
 function walk(dir) {
   const out = [];
@@ -108,8 +107,12 @@ writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html>
 if (PREVIEW) {
   writeFileSync(join(OUT, 'robots.txt'), '# Anteprima: pagine escluse dai motori di ricerca con X-Robots-Tag e meta robots noindex, nofollow\nUser-agent: *\nAllow: /\n');
 } else {
-  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\n`);
-  writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.sort().map((u) => `  <url><loc>${WWW}${encodeURI(u)}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+  // le news hanno la loro sitemap (sitemap-news.xml), scritta dal back office quando le genera sul server
+  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\nSitemap: ${WWW}/sitemap-news.xml\n`);
+  // nella sitemap solo le pagine indicizzabili: niente news (sul server), niente cartelle escluse da robots.txt;
+  // niente lastmod: la data della build non è la data di modifica della pagina
+  const inSitemap = urls.filter((u) => !SUL_SERVER.test(u) && !/^\/(accesso-areariservata|accesso-bp)\//.test(u)).sort();
+  writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${inSitemap.map((u) => `  <url><loc>${WWW}${encodeURI(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
 }
 cpSync(join(ROOT, 'public', PREVIEW ? 'htaccess.preview' : 'htaccess.production'), join(OUT, '.htaccess'));
 cpSync(join(ROOT, 'public', PREVIEW ? 'web.preview.config' : 'web.production.config'), join(OUT, 'web.config'));
