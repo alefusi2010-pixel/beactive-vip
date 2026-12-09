@@ -44,6 +44,8 @@ New-Item -ItemType Directory -Force -Path $SiteDir, "$SiteDir\news", "$SiteDir\i
 icacls $SiteDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${DeployUser}:(OI)(CI)M" `
   'IIS_IUSRS:(OI)(CI)RX' 'IUSR:(OI)(CI)RX' | Out-Null
 foreach ($d in "$SiteDir\news", "$SiteDir\img_news") { icacls $d /grant "${VipPoolUser}:(OI)(CI)M" | Out-Null }
+# immagini delle news già copiate nell'anteprima (dal vecchio server e dal back office)
+if (Test-Path 'C:\inetpub\BeactiveVIP\img_news') { robocopy 'C:\inetpub\BeactiveVIP\img_news' "$SiteDir\img_news" /E /XC /XN /XO /NFL /NDL /NJH /NP | Out-Null }
 if (-not (Test-Path "$SiteDir\index.html")) {
   Set-Content -Encoding UTF8 "$SiteDir\index.html" '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Beactive</title><p>Sito in preparazione.</p>'
 }
