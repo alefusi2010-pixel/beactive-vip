@@ -33,7 +33,7 @@ export function aggiungiConsenso(html, tag) {
   return html.replace(/<\/head>/i, tag + '</head>');
 }
 
-// Provenienza (CodRiv, codoff, c=1 passati allo shop): in <head> di ogni pagina, prima dei clic verso lo shop
+// Provenienza (CodRiv da ?c ?o ?t ?a ?g, codoff, oppref passati allo shop): in <head> di ogni pagina, prima dei clic verso lo shop
 export function tagProvenienza(cartellaWww) {
   const f = join(cartellaWww, 'assets', 'provenienza.js');
   if (!existsSync(f)) return '';
