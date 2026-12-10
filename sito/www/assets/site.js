@@ -143,21 +143,17 @@
   document.addEventListener('contextmenu', suEvento, true);
 })();
 
-/* Arrivo da Open Fiber (www.beactive.it/?o=1; CodRiv OPENFIBER in provenienza.js): la pagina parte già sui box delle 4 offerte
-   (sezione #offerte della home). Si ripete dopo il caricamento di immagini e font, finché l'utente non scorre. */
+/* Arrivo da Open Fiber (www.beactive.it/?o=1; CodRiv OPENFIBER in provenienza.js): i box delle 4 offerte (sezione
+   #offerte) vengono spostati in cima alla pagina, subito sotto l'header, prima di tutto il resto. Come il vecchio sito,
+   basta che ci sia il parametro o (maiuscolo o minuscolo). Vale su ogni pagina con #offerte (home, offerte-internet-casa). */
 (function () {
   'use strict';
-  if (!/[?&][oO](=|&|$)/.test(location.search) || location.hash) return; // come il vecchio sito: basta che ci sia o
-  var mosso = false;
-  function vai() {
-    var s = document.getElementById('offerte');
-    if (!s || mosso) return;
-    var h = document.querySelector('.site-header');
-    window.scrollTo(0, s.getBoundingClientRect().top + window.pageYOffset - (h ? h.offsetHeight : 0));
+  if (!/[?&][oO](=|&|$)/.test(location.search)) return;
+  function sposta() {
+    var s = document.getElementById('offerte'), m = document.getElementById('main');
+    if (!s || !m || m.firstElementChild === s) return;
+    m.insertBefore(s, m.firstElementChild);
+    s.classList.add('offers-top');
   }
-  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-  ['wheel', 'touchstart', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { mosso = true; }, { passive: true, once: true }); });
-  if (document.readyState !== 'loading') vai(); else document.addEventListener('DOMContentLoaded', vai);
-  window.addEventListener('load', vai);
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(vai);
+  if (document.readyState !== 'loading') sposta(); else document.addEventListener('DOMContentLoaded', sposta);
 })();
