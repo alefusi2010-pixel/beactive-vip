@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BeactiveAdmin.Pages;
 
-public class IndexModel(ArchivioNews archivio, Database db, Microsoft.Extensions.Options.IOptions<Opzioni> opzioni) : PageModel
+public class IndexModel(ArchivioNews archivio, Database db, Microsoft.Extensions.Options.IOptions<Opzioni> opzioni, ImportazioneNews importazione, Registro registro) : PageModel
 {
     static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
@@ -72,6 +72,21 @@ public class IndexModel(ArchivioNews archivio, Database db, Microsoft.Extensions
         A("q", Q); A("cat", Cat); A("stato", stato == "\u0001" ? Stato : stato); A("ord", ord == "\u0001" ? Ord : ord);
         if ((p ?? 1) > 1) par.Add("p=" + p);
         return "?" + string.Join("&", par);
+    }
+
+    /// <summary>Importa dal repository le news che nel database mancano (es. quelle del vecchio sito) e allinea il noindex.</summary>
+    public IActionResult OnPostImporta()
+    {
+        if (!User.IsInRole(Ruoli.Amministratore)) return Forbid();
+        // può durare qualche minuto (centinaia di file dal repository): gira in background, l'esito va nel registro
+        var utente = User.Identity!.Name!;
+        _ = Task.Run(async () =>
+        {
+            try { await importazione.Importa(utente, CancellationToken.None); }
+            catch (Exception ex) { registro.Scrivi(utente, "import news dal repository non riuscito: " + ex.Message); }
+        });
+        TempData["Messaggio"] = "Importazione avviata: richiede qualche minuto. L'esito compare nel Registro; ricarica l'elenco per vedere le news nuove.";
+        return RedirectToPage();
     }
 
     public string NomeCategoria(string id) => Categorie.FirstOrDefault(c => c.Id == id)?.Nome ?? id;

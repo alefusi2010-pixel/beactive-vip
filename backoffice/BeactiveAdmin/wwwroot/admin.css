@@ -176,3 +176,4 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .pagine span.attiva{background:var(--verde);color:#fff}
 .voto-seo{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:999px;font-size:13px;font-weight:600;background:#eee}
 .voto-seo.buono{background:#dcf5e6;color:#0b5a32}.voto-seo.medio{background:#fff0d6;color:#8a5300}.voto-seo.scarso{background:#fde8e8;color:#9b1d1d}
+.stato.noindex{background:#f0f0f0;color:#555;margin-left:4px}

@@ -151,6 +151,8 @@
           <input name="ParolaChiave" id="ParolaChiave" value="@Model.ParolaChiave" maxlength="80" placeholder="es. fibra 2,5 giga">
           <small>La ricerca su Google per cui vuoi che la news si trovi.</small>
         </label>
+        <label class="spunta"><input type="checkbox" name="NonIndicizzare" value="true" checked="@Model.NonIndicizzare"> Non indicizzare su Google (noindex): la news resta visibile sul sito e negli elenchi, ma non nei risultati di ricerca né nella sitemap</label>
+        <input type="hidden" name="NonIndicizzare" value="false">
         <div class="seo-punteggio"><span id="seo-voto">—</span><span id="seo-giudizio"></span></div>
         <ul id="seo-controlli" class="seo-controlli"></ul>
         <p class="etichetta">Anteprima su Google</p>

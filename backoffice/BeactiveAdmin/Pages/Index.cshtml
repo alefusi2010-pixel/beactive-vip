@@ -3,7 +3,15 @@
 @{ ViewData["Titolo"] = "News"; }
 <div class="intesta">
   <h1>News del sito</h1>
-  <a class="btn" href="~/Modifica">+ Nuova news</a>
+  <div class="azioni-riga">
+    @if (User.IsInRole(BeactiveAdmin.Servizi.Ruoli.Amministratore))
+    {
+      <form method="post" asp-page-handler="Importa" class="inline" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Importazione in corso…'">
+        <button class="btn btn-sec" title="Aggiunge le news presenti nel repository ma non ancora nel back office (es. quelle del vecchio sito) e allinea il noindex">Importa news dal repository</button>
+      </form>
+    }
+    <a class="btn" href="~/Modifica">+ Nuova news</a>
+  </div>
 </div>
 @if (Model.Errore != null)
 {
@@ -51,6 +59,7 @@ else
             <span class="stato programmata">Programmata</span><small>@IndexModel.DataOra(n.PubblicaIl!.Value.ToString("o"))</small>
           }
           else { <span class="stato @n.Stato">@(n.Stato == "bozza" ? "Bozza" : "Pubblicata")</span> }
+          @if (n.NonIndicizzata) { <span class="stato noindex" title="Visibile sul sito, esclusa da Google">noindex</span> }
         </td>
         <td class="nowrap">@(n.Parole < 300 ? Html.Raw($"<span class=\"voto-seo scarso\" title=\"Testo corto per Google\">{n.Parole}</span>") : n.Parole)</td>
         <td class="nowrap">@(string.IsNullOrEmpty(n.ModificataDa) ? "—" : n.ModificataDa)<small>@IndexModel.DataOra(n.Modificata)</small></td>
