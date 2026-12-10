@@ -3,9 +3,8 @@
 # Non sovrascrive quelle già presenti. Elenco: strumenti/migrazione/img-news-wayback.txt.
 name: Copia immagini news (Wayback)
 
+# Parte solo a mano (Actions > Copia immagini news (Wayback) > Run workflow): non deve partire con i push delle PR.
 on:
-  push:
-    paths: ['strumenti/migrazione/img-news-wayback.txt']
   workflow_dispatch:
 
 jobs:
