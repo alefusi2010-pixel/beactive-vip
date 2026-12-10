@@ -5,7 +5,7 @@
   function $$(s, r) { return [].slice.call((r || document).querySelectorAll(s)); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function token() { var t = $('input[name="__RequestVerificationToken"]'); return t ? t.value : ''; }
-  function testoPiano(html) { var d = document.createElement('div'); d.innerHTML = html || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function testoPiano(html) { var d = document.createElement('div'); d.innerHTML = (html || '').replace(/<\/(p|h[1-6]|li|td|th|div|blockquote|figcaption)>|<br\s*\/?>/gi, '$& '); return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
   function senzaAccenti(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
 
   // ======================================================================== editor del testo
@@ -340,7 +340,7 @@
   function anteprime(testo) {
     var titolo = val('Titolo'), title = val('TitoloSeo') || titolo, desc = val('Descrizione') || testo.slice(0, 155);
     var slug = val('NuovoSlug') || ($('#NuovoSlug') ? $('#NuovoSlug').placeholder : '') || (form && form.dataset.chiave || '').split('/')[1] || '';
-    var cat = $('#Categoria') ? $('#Categoria').selectedOptions[0].text : form.dataset.categoria;
+    var selCat = $('#Categoria'), cat = selCat && selCat.selectedOptions[0] ? selCat.selectedOptions[0].text : (form.dataset.categoria || '');
     if ($('#serp-titolo')) {
       $('#serp-titolo').textContent = title.length > 60 ? title.slice(0, 58) + '…' : title;
       $('#serp-desc').textContent = desc.length > 160 ? desc.slice(0, 157) + '…' : desc;
