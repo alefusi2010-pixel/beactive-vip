@@ -107,8 +107,8 @@ writeFileSync(join(OUT, '404.html'), `<!DOCTYPE html>
 if (PREVIEW) {
   writeFileSync(join(OUT, 'robots.txt'), '# Anteprima: pagine escluse dai motori di ricerca con X-Robots-Tag e meta robots noindex, nofollow\nUser-agent: *\nAllow: /\n');
 } else {
-  // le news hanno la loro sitemap (sitemap-news.xml), scritta dal back office quando le genera sul server
-  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\nSitemap: ${WWW}/sitemap-news.xml\n`);
+  // le news hanno la loro sitemap (/news/sitemap.xml), scritta dal back office quando le genera sul server
+  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\n\nSitemap: ${WWW}/sitemap.xml\nSitemap: ${WWW}/news/sitemap.xml\n`);
   // nella sitemap solo le pagine indicizzabili: niente news (sul server), niente cartelle escluse da robots.txt;
   // niente lastmod: la data della build non è la data di modifica della pagina
   const inSitemap = urls.filter((u) => !SUL_SERVER.test(u) && !/^\/(accesso-areariservata|accesso-bp)\//.test(u)).sort();

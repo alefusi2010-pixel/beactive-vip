@@ -340,7 +340,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 if (!attese.Contains($"{id}/{Path.GetFileName(s)}")) Directory.Delete(s, true);
         }
 
-        // sitemap delle news per il sito di produzione (robots.txt la indica accanto a sitemap.xml):
+        // sitemap delle news per il sito di produzione, /news/sitemap.xml (robots.txt la indica accanto a sitemap.xml):
         // solo le pagine indicizzabili, aggiornata a ogni pubblicazione dal back office
         if (!u.Anteprima)
         {
@@ -348,7 +348,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             foreach (var pag in perSitemap.Order(StringComparer.Ordinal))
                 xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(SitoPubblico + CodificaUrl(pag))).Append("</loc></url>\n");
             xml.Append("</urlset>\n");
-            var fs = Path.Combine(u.Cartella, "sitemap-news.xml");
+            var fs = Path.Combine(outNews, "sitemap.xml"); // in /news/: il back office scrive solo lì e la pubblicazione non la cancella
             var nuova = Encoding.UTF8.GetBytes(xml.ToString());
             if (!File.Exists(fs) || !File.ReadAllBytes(fs).AsSpan().SequenceEqual(nuova)) File.WriteAllBytes(fs, nuova);
         }
