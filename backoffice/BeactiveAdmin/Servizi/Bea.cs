@@ -1,4 +1,5 @@
 using System.Globalization;
+using Microsoft.Data.SqlClient;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -41,49 +42,143 @@ public sealed class DatiAddestramento
     public string? Autore { get; set; }
 }
 
-public sealed class AddestramentoBea(IOptions<Opzioni> opzioni)
+public sealed record VersioneBea(int Id, DateTime Quando, string? Autore, string? Nota);
+
+public sealed class AddestramentoBea(IOptions<Opzioni> opzioni, BeaDb db, ILogger<AddestramentoBea> log)
 {
     static readonly JsonSerializerOptions Json = new() { WriteIndented = true, PropertyNamingPolicy = JsonNamingPolicy.CamelCase, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
     readonly object _lock = new();
     DatiAddestramento? _dati;
-    DateTime _letto;
+    DateTime _scade;
 
     string Cartella => Path.Combine(opzioni.Value.CartellaConfig, "bea");
     string File_ => Path.Combine(Cartella, "addestramento.json");
 
     public static string ConoscenzaPredefinita() => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assistente", "conoscenza.md"));
 
-    /// <summary>Impostazioni attuali (dal file, o quelle predefinite se non è mai stato salvato).</summary>
+    /// <summary>Dove sta l'addestramento: nel database (tabelle Bea*) o, se non c'è, nel file della cartella di configurazione.</summary>
+    public bool NelDatabase => db.Disponibile;
+
+    /// <summary>Impostazioni attuali (dal database, o dal file se il database manca; predefinite se non sono mai state salvate).
+    /// Restano in memoria un minuto; il salvataggio le aggiorna subito.</summary>
     public DatiAddestramento Leggi()
     {
         lock (_lock)
         {
-            var mod = File.Exists(File_) ? File.GetLastWriteTimeUtc(File_) : DateTime.MinValue;
-            if (_dati is null || mod != _letto)
+            if (_dati is null || DateTime.UtcNow > _scade)
             {
                 DatiAddestramento? d = null;
-                try { if (File.Exists(File_)) d = JsonSerializer.Deserialize<DatiAddestramento>(File.ReadAllText(File_), Json); }
-                catch (JsonException) { d = null; }
+                try { d = db.Disponibile ? DaDatabase() : DaFile(); }
+                catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException or IOException)
+                {
+                    log.LogWarning(e, "Addestramento di Bea non leggibile: resta quello in memoria");
+                    if (_dati != null) { _scade = DateTime.UtcNow.AddMinutes(1); return Copia(_dati); }
+                }
                 _dati = Completa(d ?? Predefinito());
-                _letto = mod;
+                _scade = DateTime.UtcNow.AddMinutes(1);
             }
             return Copia(_dati);
         }
     }
 
-    public void Salva(DatiAddestramento d, string autore)
+    public void Salva(DatiAddestramento d, string autore, string? nota = null)
     {
         d.Aggiornato = DateTime.UtcNow.ToString("o");
         d.Autore = autore;
         if (string.IsNullOrWhiteSpace(d.Conoscenza) || Normalizza(d.Conoscenza) == Normalizza(ConoscenzaPredefinita())) d.Conoscenza = null;
         lock (_lock)
         {
-            Directory.CreateDirectory(Cartella);
-            var tmp = File_ + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(d, Json), new UTF8Encoding(false));
-            File.Move(tmp, File_, true);
+            if (db.Disponibile) NelDb(d, autore, nota);
+            else
+            {
+                Directory.CreateDirectory(Cartella);
+                var tmp = File_ + ".tmp";
+                File.WriteAllText(tmp, JsonSerializer.Serialize(d, Json), new UTF8Encoding(false));
+                File.Move(tmp, File_, true);
+            }
             _dati = null;
         }
+    }
+
+    /// <summary>Versioni salvate (solo con il database), dalla più recente.</summary>
+    public List<VersioneBea> Versioni(int quante = 30)
+    {
+        if (!db.Disponibile) return new();
+        return db.Leggi($"SELECT TOP ({quante}) Id, Quando, Autore, Nota FROM dbo.BeaStorico ORDER BY Id DESC", [],
+            r => new VersioneBea(r.GetInt32(0), DateTime.SpecifyKind(r.GetDateTime(1), DateTimeKind.Utc), r.IsDBNull(2) ? null : r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3)));
+    }
+
+    /// <summary>Rimette in uso una versione salvata (diventa a sua volta una nuova versione).</summary>
+    public bool Ripristina(int versione, string autore)
+    {
+        if (!db.Disponibile) return false;
+        var json = db.Leggi("SELECT Dati FROM dbo.BeaStorico WHERE Id = @id", [("@id", versione)], r => r.GetString(0)).FirstOrDefault();
+        if (json is null || JsonSerializer.Deserialize<DatiAddestramento>(json, Json) is not { } d) return false;
+        Salva(d, autore, $"ripristinata la versione {versione}");
+        return true;
+    }
+
+    DatiAddestramento? DaFile()
+    {
+        try { return File.Exists(File_) ? JsonSerializer.Deserialize<DatiAddestramento>(File.ReadAllText(File_), Json) : null; }
+        catch (JsonException) { return null; }
+    }
+
+    DatiAddestramento? DaDatabase()
+    {
+        var cat = db.Leggi("SELECT Id, Nome, Parole, Istruzioni FROM dbo.BeaCategorie ORDER BY Ordine, Id", [],
+            r => new CategoriaBea { Id = r.GetString(0), Nome = r.GetString(1), Parole = P(r.GetString(2)), Istruzioni = r.GetString(3) });
+        if (cat.Count == 0)
+        {
+            // prima volta con il database: si parte dal file (se era già stato salvato) o dai testi predefiniti
+            var iniziale = DaFile() ?? Predefinito();
+            NelDb(Completa(iniziale), "sistema", DaFile() is null ? "testi predefiniti" : "importato dal file");
+            return iniziale;
+        }
+        var es = db.Leggi("SELECT Categoria, Domanda, Risposta FROM dbo.BeaEsempi ORDER BY Categoria, Ordine, Id", [],
+            r => (Cat: r.GetString(0), E: new EsempioBea { Domanda = r.GetString(1), Risposta = r.GetString(2) }));
+        foreach (var c in cat) c.Esempi = es.Where(x => x.Cat == c.Id).Select(x => x.E).ToList();
+        var imp = db.Leggi("SELECT Nome, Testo, Modificata, ModificataDa FROM dbo.BeaImpostazioni", [],
+            r => (Nome: r.GetString(0), Testo: r.IsDBNull(1) ? null : r.GetString(1), Quando: DateTime.SpecifyKind(r.GetDateTime(2), DateTimeKind.Utc), Da: r.IsDBNull(3) ? null : r.GetString(3)));
+        var ultima = db.Leggi("SELECT TOP (1) Quando, Autore FROM dbo.BeaStorico ORDER BY Id DESC", [],
+            r => (Quando: DateTime.SpecifyKind(r.GetDateTime(0), DateTimeKind.Utc), Da: r.IsDBNull(1) ? null : r.GetString(1))).FirstOrDefault();
+        return new DatiAddestramento
+        {
+            Stile = imp.FirstOrDefault(i => i.Nome == "stile").Testo ?? StilePredefinito(),
+            Conoscenza = imp.FirstOrDefault(i => i.Nome == "conoscenza").Testo,
+            Categorie = cat,
+            Aggiornato = ultima.Quando == default ? null : ultima.Quando.ToString("o"),
+            Autore = ultima.Da,
+        };
+    }
+
+    void NelDb(DatiAddestramento d, string autore, string? nota)
+    {
+        db.Transazione((cn, tx) =>
+        {
+            var ordine = 0;
+            foreach (var c in d.Categorie)
+            {
+                BeaDb.Esegui(cn, tx, """
+                    MERGE dbo.BeaCategorie AS t USING (SELECT @id AS Id) AS s ON t.Id = s.Id
+                    WHEN MATCHED THEN UPDATE SET Ordine = @ordine, Nome = @nome, Parole = @parole, Istruzioni = @istr, Modificata = SYSUTCDATETIME(), ModificataDa = @da
+                    WHEN NOT MATCHED THEN INSERT (Id, Ordine, Nome, Parole, Istruzioni, ModificataDa) VALUES (@id, @ordine, @nome, @parole, @istr, @da);
+                    """, ("@id", c.Id), ("@ordine", ordine++), ("@nome", c.Nome), ("@parole", string.Join(", ", c.Parole)), ("@istr", c.Istruzioni), ("@da", autore));
+                BeaDb.Esegui(cn, tx, "DELETE FROM dbo.BeaEsempi WHERE Categoria = @id", ("@id", c.Id));
+                var n = 0;
+                foreach (var e in c.Esempi)
+                    BeaDb.Esegui(cn, tx, "INSERT INTO dbo.BeaEsempi (Categoria, Ordine, Domanda, Risposta, CreatoDa) VALUES (@c, @o, @d, @r, @da)",
+                        ("@c", c.Id), ("@o", n++), ("@d", e.Domanda.Length > 1000 ? e.Domanda[..1000] : e.Domanda), ("@r", e.Risposta), ("@da", autore));
+            }
+            foreach (var (nome, testo) in new[] { ("stile", (string?)d.Stile), ("conoscenza", d.Conoscenza) })
+                BeaDb.Esegui(cn, tx, """
+                    MERGE dbo.BeaImpostazioni AS t USING (SELECT @n AS Nome) AS s ON t.Nome = s.Nome
+                    WHEN MATCHED THEN UPDATE SET Testo = @t, Modificata = SYSUTCDATETIME(), ModificataDa = @da
+                    WHEN NOT MATCHED THEN INSERT (Nome, Testo, ModificataDa) VALUES (@n, @t, @da);
+                    """, ("@n", nome), ("@t", testo), ("@da", autore));
+            BeaDb.Esegui(cn, tx, "INSERT INTO dbo.BeaStorico (Autore, Nota, Dati) VALUES (@a, @n, @d)",
+                ("@a", autore), ("@n", nota), ("@d", JsonSerializer.Serialize(d, Json)));
+        });
     }
 
     /// <summary>Riporta una categoria (o lo stile, id "stile") al testo predefinito.</summary>
@@ -295,62 +390,154 @@ public sealed record ConversazioneBea(string Id, DateTime Inizio, List<TurnoBea>
 
 public sealed record GiornoBea(DateOnly Giorno, int Conversazioni, int Domande, int Verifiche, int Shop);
 
-public sealed class ConversazioniBea(IOptions<Opzioni> opzioni)
+public sealed class ConversazioniBea(IOptions<Opzioni> opzioni, BeaDb db, ILogger<ConversazioniBea> log)
 {
     static readonly JsonSerializerOptions Json = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
     static readonly object Lock = new();
     public static readonly TimeZoneInfo Fuso = TrovaFuso();
 
     string Cartella => Path.Combine(opzioni.Value.CartellaConfig, "bea", "conversazioni");
+    string InAttesa => Path.Combine(opzioni.Value.CartellaConfig, "bea", "in-attesa.jsonl");
 
     public static DateTime Locale(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Fuso);
 
+    /// <summary>Salva una domanda con la sua risposta: nel database (tabelle BeaConversazioni e BeaMessaggi) o, se il database
+    /// non c'è o non risponde, nei file; le righe rimaste in attesa passano nel database alla prima scrittura riuscita.</summary>
     public void Registra(TurnoBea t)
+    {
+        if (db.Disponibile)
+        {
+            try
+            {
+                NelDb(t);
+                Recupera();
+                return;
+            }
+            catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
+            {
+                log.LogWarning(e, "Conversazione di Bea non salvata nel database: resta in attesa nel file");
+                Accoda(InAttesa, t);
+                return;
+            }
+        }
+        Accoda(Path.Combine(Cartella, $"{DateOnly.FromDateTime(Locale(Utc(t.T))):yyyy-MM-dd}.jsonl"), t);
+    }
+
+    void NelDb(TurnoBea t)
+    {
+        var quando = Utc(t.T);
+        var giorno = DateOnly.FromDateTime(Locale(quando)).ToDateTime(TimeOnly.MinValue);
+        db.Transazione((cn, tx) =>
+        {
+            BeaDb.Esegui(cn, tx, """
+                MERGE dbo.BeaConversazioni AS c USING (SELECT @id AS Id) AS s ON c.Id = s.Id
+                WHEN MATCHED THEN UPDATE SET Ultimo = CASE WHEN @q > c.Ultimo THEN @q ELSE c.Ultimo END, Domande = c.Domande + 1,
+                     Verifiche = c.Verifiche + @cop, Shop = c.Shop + @shop
+                WHEN NOT MATCHED THEN INSERT (Id, Giorno, Inizio, Ultimo, Domande, Verifiche, Shop) VALUES (@id, @g, @q, @q, 1, @cop, @shop);
+                """, ("@id", t.Id), ("@g", giorno), ("@q", quando), ("@cop", t.Copertura ? 1 : 0), ("@shop", t.Shop ? 1 : 0));
+            BeaDb.Esegui(cn, tx, """
+                INSERT INTO dbo.BeaMessaggi (Conversazione, Quando, Giorno, Domanda, Risposta, Tipo, Copertura, Shop, Errore)
+                VALUES (@id, @q, @g, @d, @r, @tipo, @cop, @shop, @err)
+                """, ("@id", t.Id), ("@q", quando), ("@g", giorno), ("@d", t.Domanda), ("@r", t.Risposta), ("@tipo", t.Tipo),
+                ("@cop", t.Copertura), ("@shop", t.Shop), ("@err", t.Errore));
+        });
+    }
+
+    /// <summary>Porta nel database le righe salvate nei file quando il database non c'era o non rispondeva.</summary>
+    void Recupera()
+    {
+        var file = new List<string>();
+        if (File.Exists(InAttesa)) file.Add(InAttesa);
+        if (Directory.Exists(Cartella)) file.AddRange(Directory.GetFiles(Cartella, "*.jsonl"));
+        foreach (var f in file)
+        {
+            List<TurnoBea> turni;
+            lock (Lock)
+            {
+                turni = LeggiFile(f);
+                var importato = f + ".importato";
+                File.Move(f, importato, true);
+            }
+            try { foreach (var t in turni) NelDb(t); File.Delete(f + ".importato"); }
+            catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
+            {
+                log.LogWarning(e, "Righe di Bea in attesa non importate");
+                lock (Lock) { if (!File.Exists(f)) File.Move(f + ".importato", f); }
+                return;
+            }
+        }
+    }
+
+    static void Accoda(string file, TurnoBea t)
     {
         try
         {
-            var giorno = DateOnly.FromDateTime(Locale(DateTime.UtcNow));
-            var riga = JsonSerializer.Serialize(t, Json) + "\n";
             lock (Lock)
             {
-                Directory.CreateDirectory(Cartella);
-                File.AppendAllText(Path.Combine(Cartella, $"{giorno:yyyy-MM-dd}.jsonl"), riga, new UTF8Encoding(false));
+                Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+                File.AppendAllText(file, JsonSerializer.Serialize(t, Json) + "\n", new UTF8Encoding(false));
             }
         }
         catch { /* il registro non deve fermare le risposte */ }
     }
 
-    /// <summary>Giorni con conversazioni, dal più recente, con i totali (compresi i registri mensili della versione precedente).</summary>
-    public List<GiornoBea> Giorni(int quanti = 120)
+    static List<TurnoBea> LeggiFile(string f)
     {
-        var giorni = new SortedSet<DateOnly>(Comparer<DateOnly>.Create((a, b) => b.CompareTo(a)));
-        if (Directory.Exists(Cartella))
-            foreach (var f in Directory.GetFiles(Cartella, "*.jsonl"))
-                if (DateOnly.TryParseExact(Path.GetFileNameWithoutExtension(f), "yyyy-MM-dd", out var g)) giorni.Add(g);
-        foreach (var g in GiorniVecchi()) giorni.Add(g);
-        return giorni.Take(quanti).Select(g =>
+        var l = new List<TurnoBea>();
+        if (!File.Exists(f)) return l;
+        foreach (var r in File.ReadAllLines(f))
         {
-            var c = Giorno(g);
-            return new GiornoBea(g, c.Count, c.Sum(x => x.Turni.Count), c.Sum(x => x.Turni.Count(t => t.Copertura)), c.Sum(x => x.Turni.Count(t => t.Shop)));
-        }).ToList();
+            if (r.Length == 0) continue;
+            try { if (JsonSerializer.Deserialize<TurnoBea>(r, Json) is { } t) l.Add(t); } catch (JsonException) { }
+        }
+        return l;
     }
 
-    /// <summary>Conversazioni di un giorno (italiano), dalla più recente.</summary>
+    /// <summary>Giorni con conversazioni, dal più recente, con i totali (database, file in attesa e registri della versione precedente).</summary>
+    public List<GiornoBea> Giorni(int quanti = 120)
+    {
+        var tot = new Dictionary<DateOnly, GiornoBea>();
+        void Somma(DateOnly g, int conv, int dom, int ver, int shop) =>
+            tot[g] = tot.TryGetValue(g, out var x) ? new(g, x.Conversazioni + conv, x.Domande + dom, x.Verifiche + ver, x.Shop + shop) : new(g, conv, dom, ver, shop);
+        if (db.Disponibile)
+        {
+            try
+            {
+                foreach (var r in db.Leggi($"""
+                    SELECT TOP ({quanti}) Giorno, COUNT(*), SUM(Domande), SUM(Verifiche), SUM(Shop)
+                    FROM dbo.BeaConversazioni GROUP BY Giorno ORDER BY Giorno DESC
+                    """, [], r => (G: DateOnly.FromDateTime(r.GetDateTime(0)), C: r.GetInt32(1), D: r.GetInt32(2), V: r.GetInt32(3), S: r.GetInt32(4))))
+                    Somma(r.G, r.C, r.D, r.V, r.S);
+            }
+            catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { log.LogWarning(e, "Giorni di Bea non letti dal database"); }
+        }
+        foreach (var g in TurniFile().GroupBy(t => DateOnly.FromDateTime(Locale(Utc(t.T)))))
+            Somma(g.Key, g.Select(t => t.Id).Distinct().Count(), g.Count(), g.Count(t => t.Copertura), g.Count(t => t.Shop));
+        return tot.Values.OrderByDescending(g => g.Giorno).Take(quanti).ToList();
+    }
+
+    /// <summary>Conversazioni iniziate in un giorno (italiano), dalla più recente.</summary>
     public List<ConversazioneBea> Giorno(DateOnly giorno)
     {
         var turni = new List<TurnoBea>();
-        var f = Path.Combine(Cartella, $"{giorno:yyyy-MM-dd}.jsonl");
-        if (File.Exists(f))
+        if (db.Disponibile)
         {
-            string[] righe;
-            lock (Lock) righe = File.ReadAllLines(f);
-            foreach (var r in righe)
+            try
             {
-                if (r.Length == 0) continue;
-                try { if (JsonSerializer.Deserialize<TurnoBea>(r, Json) is { } t) turni.Add(t); } catch (JsonException) { }
+                turni.AddRange(db.Leggi("""
+                    SELECT m.Conversazione, m.Quando, m.Domanda, m.Risposta, m.Tipo, m.Copertura, m.Shop, m.Errore
+                    FROM dbo.BeaMessaggi m JOIN dbo.BeaConversazioni c ON c.Id = m.Conversazione
+                    WHERE c.Giorno = @g
+                    """, [("@g", giorno.ToDateTime(TimeOnly.MinValue))], r => new TurnoBea
+                {
+                    Id = r.GetString(0), T = DateTime.SpecifyKind(r.GetDateTime(1), DateTimeKind.Utc).ToString("o"),
+                    Domanda = r.GetString(2), Risposta = r.GetString(3), Tipo = r.GetString(4),
+                    Copertura = r.GetBoolean(5), Shop = r.GetBoolean(6), Errore = r.GetBoolean(7),
+                }));
             }
+            catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { log.LogWarning(e, "Conversazioni di Bea non lette dal database"); }
         }
-        turni.AddRange(TurniVecchi(giorno));
+        turni.AddRange(TurniFile().Where(t => DateOnly.FromDateTime(Locale(Utc(t.T))) == giorno));
         return turni
             .GroupBy(t => t.Id)
             .Select(g => { var l = g.OrderBy(t => t.T, StringComparer.Ordinal).ToList(); return new ConversazioneBea(g.Key, Utc(l[0].T), l); })
@@ -358,26 +545,27 @@ public sealed class ConversazioniBea(IOptions<Opzioni> opzioni)
             .ToList();
     }
 
+    /// <summary>Righe non (ancora) nel database: file del giorno, file in attesa e registri mensili della versione precedente.</summary>
+    IEnumerable<TurnoBea> TurniFile()
+    {
+        var l = new List<TurnoBea>();
+        lock (Lock)
+        {
+            if (Directory.Exists(Cartella)) foreach (var f in Directory.GetFiles(Cartella, "*.jsonl")) l.AddRange(LeggiFile(f));
+            l.AddRange(LeggiFile(InAttesa));
+        }
+        var n = 0;
+        foreach (var f in FileVecchi())
+            foreach (var r in LeggiRighe(f))
+                if (Vecchia(r) is { } t) { t.Id = $"prima-{n++}"; l.Add(t); }
+        return l;
+    }
+
     static DateTime Utc(string iso) => DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d) ? d : DateTime.MinValue;
 
     // registri della versione precedente: <cartella config>\assistente-AAAA-MM.log, righe "AAAA-MM-GG HH:mmZ \t domanda \t risposta"
     IEnumerable<string> FileVecchi() => Directory.Exists(opzioni.Value.CartellaConfig)
         ? Directory.GetFiles(opzioni.Value.CartellaConfig, "assistente-*.log") : [];
-
-    IEnumerable<DateOnly> GiorniVecchi()
-    {
-        foreach (var f in FileVecchi())
-            foreach (var r in LeggiRighe(f))
-                if (Vecchia(r) is { } t) yield return DateOnly.FromDateTime(Locale(Utc(t.T)));
-    }
-
-    IEnumerable<TurnoBea> TurniVecchi(DateOnly giorno)
-    {
-        var n = 0;
-        foreach (var f in FileVecchi())
-            foreach (var r in LeggiRighe(f))
-                if (Vecchia(r) is { } t && DateOnly.FromDateTime(Locale(Utc(t.T))) == giorno) { t.Id = $"prima-{giorno:yyyyMMdd}-{n++}"; yield return t; }
-    }
 
     static string[] LeggiRighe(string f) { try { lock (Lock) return File.ReadAllLines(f); } catch (IOException) { return []; } }
 
@@ -393,5 +581,70 @@ public sealed class ConversazioniBea(IOptions<Opzioni> opzioni)
         foreach (var id in new[] { "Europe/Rome", "W. Europe Standard Time" })
             try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch (TimeZoneNotFoundException) { } catch (InvalidTimeZoneException) { }
         return TimeZoneInfo.Utc;
+    }
+}
+
+/// <summary>Accesso alle tabelle Bea* del database BeactiveVIP (script database/beactive-vip.sql). Se il database non è
+/// configurato o le tabelle non ci sono ancora, Disponibile è falso e Bea usa i file della cartella di configurazione.</summary>
+public sealed class BeaDb(Database database, ILogger<BeaDb> log)
+{
+    bool? _ok;
+    DateTime _controllo;
+
+    public bool Disponibile
+    {
+        get
+        {
+            if (_ok == true) return true;
+            if (_ok == false && DateTime.UtcNow < _controllo) return false;
+            _controllo = DateTime.UtcNow.AddMinutes(5);
+            if (!database.Configurato) return (_ok = false).Value;
+            try
+            {
+                using var cn = new SqlConnection(database.Stringa);
+                cn.Open();
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = "SELECT CASE WHEN OBJECT_ID(N'dbo.BeaMessaggi', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.BeaCategorie', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.BeaStorico', N'U') IS NOT NULL THEN 1 ELSE 0 END";
+                _ok = (int)cmd.ExecuteScalar()! == 1;
+                if (_ok == false) log.LogWarning("Tabelle di Bea assenti nel database: si usano i file (lanciare database/beactive-vip.sql)");
+            }
+            catch (SqlException e) { log.LogWarning(e, "Database non raggiungibile per Bea"); _ok = false; }
+            return _ok.Value;
+        }
+    }
+
+    public List<T> Leggi<T>(string sql, (string Nome, object? Valore)[] par, Func<SqlDataReader, T> riga)
+    {
+        using var cn = new SqlConnection(database.Stringa);
+        cn.Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        foreach (var (n, v) in par) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+        using var r = cmd.ExecuteReader();
+        var l = new List<T>();
+        while (r.Read()) l.Add(riga(r));
+        return l;
+    }
+
+    public void Transazione(Action<SqlConnection, SqlTransaction> lavoro)
+    {
+        using var cn = new SqlConnection(database.Stringa);
+        cn.Open();
+        using var tx = cn.BeginTransaction();
+        lavoro(cn, tx);
+        tx.Commit();
+    }
+
+    public static void Esegui(SqlConnection cn, SqlTransaction tx, string sql, params (string Nome, object? Valore)[] par)
+    {
+        using var cmd = cn.CreateCommand();
+        cmd.Transaction = tx;
+        cmd.CommandText = sql;
+        foreach (var (n, v) in par)
+        {
+            var p = cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+            if (v is string) p.SqlDbType = System.Data.SqlDbType.NVarChar;
+        }
+        cmd.ExecuteNonQuery();
     }
 }

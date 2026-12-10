@@ -80,6 +80,45 @@
   <div class="bea-barra"><button class="btn">Salva l'addestramento</button></div>
 </form>
 
+<section class="bea-blocco" id="versioni">
+  <h2>Versioni salvate</h2>
+  @if (!Model.NelDatabase)
+  {
+    <p class="meta">L'addestramento è salvato in un file perché le tabelle di Bea non sono ancora nel database: le versioni compaiono quando ci sono.</p>
+  }
+  else if (Model.Versioni.Count == 0)
+  {
+    <p class="meta">Nessuna versione salvata.</p>
+  }
+  else
+  {
+    <p class="meta">Ogni salvataggio crea una versione. Rimettere in uso una versione ne crea una nuova, quindi si può sempre tornare indietro.</p>
+    <table class="elenco">
+      <thead><tr><th>N.</th><th>Quando</th><th>Chi</th><th>Nota</th><th></th></tr></thead>
+      <tbody>
+      @foreach (var v in Model.Versioni)
+      {
+        <tr>
+          <td>@v.Id</td>
+          <td class="nowrap">@BeactiveAdmin.Pages.IndexModel.DataOra(v.Quando.ToString("o"))</td>
+          <td>@v.Autore</td>
+          <td>@v.Nota</td>
+          <td>
+            @if (v != Model.Versioni[0])
+            {
+              <form method="post" asp-page-handler="Versione" class="inline" onsubmit="return confirm('Rimettere in uso la versione @v.Id?')">
+                <input type="hidden" name="versione" value="@v.Id"><button class="btn btn-sec btn-piccolo">Rimetti in uso</button>
+              </form>
+            }
+            else { <span class="conta">in uso</span> }
+          </td>
+        </tr>
+      }
+      </tbody>
+    </table>
+  }
+</section>
+
 <form method="post" asp-page-handler="Ripristina" asp-route-id="stile" id="ripristina-stile" class="inline" onsubmit="return confirm('Ripristinare lo stile predefinito?')"></form>
 <form method="post" asp-page-handler="Ripristina" asp-route-id="conoscenza" id="ripristina-conoscenza" class="inline" onsubmit="return confirm('Tornare alla conoscenza pubblicata con il programma? Le modifiche fatte qui si perdono.')"></form>
 @foreach (var c in Model.Categorie)

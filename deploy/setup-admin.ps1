@@ -168,7 +168,7 @@ ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
     $sql = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray())
   }
   Esegui-Sql 'BeactiveVIP' $sql
-  Write-Output 'Tabelle News, NewsImpostazioni e NewsImmagini pronte.'
+  Write-Output 'Tabelle News, NewsImpostazioni, NewsImmagini e Bea* pronte.'
 
   # Cartelle in cui il back office scrive le pagine news e le immagini (sito e pacchetto di produzione)
   foreach ($d in "$SiteDir\news", "$SiteDir\img_news", "$DeployDir\pacchetto\news-produzione") {

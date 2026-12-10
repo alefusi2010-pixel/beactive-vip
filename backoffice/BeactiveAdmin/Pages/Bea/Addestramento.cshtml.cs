@@ -31,6 +31,8 @@ public class AddestramentoModel(AddestramentoBea addestramento, Assistente assis
     public string? TipoProva { get; private set; }
     public bool ConoscenzaModificata { get; private set; }
     public int LunghezzaPrompt { get; private set; }
+    public List<VersioneBea> Versioni { get; private set; } = new();
+    public bool NelDatabase { get; private set; }
     string Io => User.Identity!.Name!;
 
     public void OnGet() => Carica();
@@ -40,6 +42,8 @@ public class AddestramentoModel(AddestramentoBea addestramento, Assistente assis
         Dati = addestramento.Leggi();
         ConoscenzaModificata = !string.IsNullOrEmpty(Dati.Conoscenza);
         LunghezzaPrompt = addestramento.TestoPrompt().Length + addestramento.Conoscenza().Length;
+        NelDatabase = addestramento.NelDatabase;
+        Versioni = addestramento.Versioni();
         if (!riempi) return;
         Stile = Dati.Stile;
         Conoscenza = addestramento.Conoscenza();
@@ -66,7 +70,7 @@ public class AddestramentoModel(AddestramentoBea addestramento, Assistente assis
             c.Esempi = m.Esempi.Where(e => !string.IsNullOrWhiteSpace(e.Domanda) && !string.IsNullOrWhiteSpace(e.Risposta))
                 .Select(e => new EsempioBea { Domanda = e.Domanda!.Trim(), Risposta = e.Risposta!.Trim() }).ToList();
         }
-        addestramento.Salva(d, Io);
+        addestramento.Salva(d, Io, "modifica dal back office");
         registro.Scrivi(Io, "Bea: addestramento aggiornato");
         TempData["Messaggio"] = "Addestramento salvato: Bea usa le nuove istruzioni dalla prossima risposta.";
         return RedirectToPage();
@@ -80,10 +84,21 @@ public class AddestramentoModel(AddestramentoBea addestramento, Assistente assis
         else if (AddestramentoBea.CategoriaPredefinita(id) is { } p && d.Categorie.FirstOrDefault(c => c.Id == id) is { } c)
         { c.Nome = p.Nome; c.Parole = p.Parole; c.Istruzioni = p.Istruzioni; }
         else return RedirectToPage();
-        addestramento.Salva(d, Io);
+        addestramento.Salva(d, Io, $"testo predefinito: {id}");
         registro.Scrivi(Io, $"Bea: ripristinato il testo predefinito ({id})");
         TempData["Messaggio"] = "Testo predefinito ripristinato (gli esempi restano).";
         return RedirectToPage(null, null, id is "stile" or "conoscenza" ? id : "cat-" + id);
+    }
+
+    public IActionResult OnPostVersione(int versione)
+    {
+        if (addestramento.Ripristina(versione, Io))
+        {
+            registro.Scrivi(Io, $"Bea: rimessa in uso la versione {versione} dell'addestramento");
+            TempData["Messaggio"] = $"Versione {versione} rimessa in uso.";
+        }
+        else TempData["Errore"] = "Versione non trovata.";
+        return RedirectToPage(null, null, "versioni");
     }
 
     public async Task<IActionResult> OnPostProvaAsync(CancellationToken ct)
