@@ -1,11 +1,11 @@
-# Copia le immagini delle news dal vecchio server (https://www.beactive.it/img_news/...) nella cartella img_news
-# dei siti sulla VPS OVH (anteprima e, se c'è, produzione), senza sovrascrivere quelle già presenti.
-# Elenco: strumenti/migrazione/img-news.txt. Va fatto prima del cambio DNS, finché il vecchio server risponde.
-name: Copia immagini news
+# Copia nella cartella img_news dei siti sulla VPS OVH (anteprima e produzione) le immagini delle news del vecchio sito
+# che mancano, prendendole dalla Wayback Machine (il vecchio server non è più su www.beactive.it).
+# Non sovrascrive quelle già presenti. Elenco: strumenti/migrazione/img-news-wayback.txt.
+name: Copia immagini news (Wayback)
 
 on:
   push:
-    paths: ['strumenti/migrazione/img-news.txt']
+    paths: ['strumenti/migrazione/img-news-wayback.txt']
   workflow_dispatch:
 
 jobs:
@@ -13,16 +13,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Scarica dal vecchio server
+      - name: Scarica dalla Wayback Machine
         run: |
           mkdir -p /tmp/img_news; ok=0; ko=0
           while read -r nome; do
             case "$nome" in ''|\#*) continue;; esac
             dec=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.unquote(sys.argv[1]))' "$nome")
             enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$dec")
-            if curl -fsSL -A 'TariffeBeactive/1.0 (+https://www.beactive.it)' -o "/tmp/img_news/$dec" "https://www.beactive.it/img_news/$enc"; then ok=$((ok+1)); else ko=$((ko+1)); echo "mancante: $dec"; rm -f "/tmp/img_news/$dec"; fi
-          done < strumenti/migrazione/img-news.txt
-          echo "Scaricate: $ok, mancanti sul vecchio server: $ko"
+            preso=0
+            for orig in "https://www.beactive.it/img_news/$enc" "https://beactive.it/img_news/$enc"; do
+              if curl -fsSL --retry 3 --retry-delay 5 --max-time 60 -A 'BeactiveSito/1.0 (+https://www.beactive.it)' -o "/tmp/img_news/$dec" "https://web.archive.org/web/20261208000000id_/$orig" \
+                 && file -b --mime-type "/tmp/img_news/$dec" | grep -q '^image/'; then preso=1; break; fi
+            done
+            if [ $preso = 1 ]; then ok=$((ok+1)); else ko=$((ko+1)); echo "mancante: $dec"; rm -f "/tmp/img_news/$dec"; fi
+            sleep 1
+          done < strumenti/migrazione/img-news-wayback.txt
+          echo "Scaricate: $ok, non trovate nella Wayback Machine: $ko"
           tar -czf /tmp/img_news.tgz -C /tmp/img_news .
           ls -la /tmp/img_news.tgz
       - name: Copia sul server

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/news-vecchio-sito]
-    paths: ['strumenti/news/da-importare-vecchio-sito.txt', '.github/workflows/importa-news-vecchio-sito.yml']
+    paths: ['strumenti/news/da-importare-wayback.txt', '.github/workflows/importa-news-vecchio-sito.yml']
 
 permissions:
   contents: write
@@ -22,7 +22,7 @@ jobs:
       - run: pip install -q beautifulsoup4
       - name: Importa
         env:
-          LISTA: strumenti/news/da-importare-vecchio-sito.txt
+          LISTA: strumenti/news/da-importare-wayback.txt
           WAYBACK: '1'
           CLIC: strumenti/migrazione/gsc-news-clic-2025-11-10_2026-11-09.tsv
         run: python3 strumenti/news/importa.py | tee importazione.log || true
