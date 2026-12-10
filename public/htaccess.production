@@ -31,6 +31,7 @@ RewriteRule ^(news-fibra-adsl/?|news-new\.asp)$ /news/ [R=301,L,NC]
 RewriteRule ^(default\.asp|index\.asp|static/termini/?(default\.asp)?)$ / [R=301,L,NC]
 # Contratti Vox del vecchio sito: il contratto ora e' nello shop (ContrattoVox accetta codord e password)
 RewriteRule ^e-comm/contratti/vox-login\.asp$ https://shop.beactive.it/ContrattoVox [R=302,L,NC,QSA]
+RewriteRule ^sdd\.asp$ https://shop.beactive.it/Sdd [R=302,L,NC,QSA]
 RewriteRule ^e-comm/.*\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
 RewriteRule ^newmanager\.asp$ /lavora-con-noi/ [R=301,L,NC]
 RewriteRule ^partner\.asp$ /accesso-bp/ [R=301,L,NC]
