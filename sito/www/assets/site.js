@@ -142,3 +142,22 @@
   document.addEventListener('auxclick', suEvento, true);
   document.addEventListener('contextmenu', suEvento, true);
 })();
+
+/* Arrivo da Open Fiber (www.beactive.it/?o=1, come sul vecchio sito): la pagina parte già sui box delle 4 offerte
+   (sezione #offerte della home). Si ripete dopo il caricamento di immagini e font, finché l'utente non scorre. */
+(function () {
+  'use strict';
+  if (!/[?&]o=1(&|$)/.test(location.search) || location.hash) return;
+  var mosso = false;
+  function vai() {
+    var s = document.getElementById('offerte');
+    if (!s || mosso) return;
+    var h = document.querySelector('.site-header');
+    window.scrollTo(0, s.getBoundingClientRect().top + window.pageYOffset - (h ? h.offsetHeight : 0));
+  }
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  ['wheel', 'touchstart', 'keydown'].forEach(function (t) { window.addEventListener(t, function () { mosso = true; }, { passive: true, once: true }); });
+  if (document.readyState !== 'loading') vai(); else document.addEventListener('DOMContentLoaded', vai);
+  window.addEventListener('load', vai);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(vai);
+})();
