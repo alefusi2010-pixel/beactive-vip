@@ -121,7 +121,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
 
     // ---------------------------------------------------------------- immagini mancanti
     // Alcune news del vecchio sito hanno immagini che sul server non ci sono più: al loro posto si usa
-    // l'immagine di un'altra news della stessa categoria (scelta fissa per news, così non cambia a ogni generazione).
+    // la miniatura della stessa news o, se manca anche quella, l'immagine di un'altra news della stessa categoria
+    // (scelta fissa per news, così non cambia a ogni generazione).
 
     HashSet<string> ImmaginiPresenti()
     {
@@ -156,6 +157,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             if (imgOk && minOk) continue;
             var d = v.D.DeepClone().AsObject();   // copia: i dati in memoria restano quelli salvati
             if (imgOk) d["miniatura"] = v["immagine"];
+            // prima scelta: la miniatura della stessa news (stessa foto, più piccola)
+            else if (Vero(v["miniatura"]) && Ok(v["miniatura"])) d["immagine"] = v["miniatura"];
             else
             {
                 var pool = perCategoria.TryGetValue(v["categoria"] ?? "", out var l) && l.Count > 0 ? l : tutte;
