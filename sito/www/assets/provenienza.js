@@ -6,8 +6,8 @@
      CodRiv=XXX → passato così com'è (vince sui codici sopra); codoff=XXX → passato allo shop;
      oppref=... → codice del clic OpenAI Ads, aggiunto all'indirizzo dello shop per il pixel.
    Il sito li ricorda per 24 ore (localStorage 'be-ingresso'; un nuovo ingresso con parametri sostituisce il precedente)
-   e li aggiunge a ogni link e modulo verso shop.beactive.it/Shop_Plus.aspx. Senza parametri lo shop usa GOOGLEORG
-   (pagine normali) o il CodRiv nascosto del modulo (pagine dei comuni, GOOGLECOM). */
+   e li aggiunge a ogni link e modulo verso shop.beactive.it/Shop_Plus.aspx. Senza parametri: dalla home GOOGLEMEGA
+   (come il vecchio index), dalle altre pagine niente (lo shop usa GOOGLEORG, o il CodRiv nascosto dei comuni, GOOGLECOM). */
 (function () {
   'use strict';
   var CHIAVE = 'be-ingresso', DURATA = 864e5;
@@ -38,6 +38,8 @@
       var d = JSON.parse(localStorage.getItem(CHIAVE) || 'null');
       if (d && Date.now() - (d.t || 0) < DURATA) return d;
     } catch (x) { }
+    // senza parametri la home manda GOOGLEMEGA, come i moduli del vecchio index (decisione di silvia, 10/12/2026)
+    if (/^\/(index\.html?)?$/i.test(location.pathname)) return { CodRiv: 'GOOGLEMEGA' };
     return null;
   }
 
