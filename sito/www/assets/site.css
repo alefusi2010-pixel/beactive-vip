@@ -872,3 +872,6 @@ main#main:has(> .pro-band.pg-band){display:block}
   main#main:has(> .pro-band)>.offers .offer .note{padding:6px 10px;font-size:13px;line-height:1.35}
   main#main:has(> .pro-band)>.offers .offer .btn{padding-top:11px;padding-bottom:11px}
 }
+
+/* Bea non c'è sul telefono (vedi assistente.js): via anche i collegamenti che la aprono */
+@media (max-width:768px){[data-apri-bea]{display:none !important}}
