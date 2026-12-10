@@ -143,11 +143,11 @@
   document.addEventListener('contextmenu', suEvento, true);
 })();
 
-/* Arrivo da Open Fiber (www.beactive.it/?o=1, come sul vecchio sito): la pagina parte già sui box delle 4 offerte
+/* Arrivo da Open Fiber (www.beactive.it/?o=1; CodRiv OPENFIBER in provenienza.js): la pagina parte già sui box delle 4 offerte
    (sezione #offerte della home). Si ripete dopo il caricamento di immagini e font, finché l'utente non scorre. */
 (function () {
   'use strict';
-  if (!/[?&]o=1(&|$)/.test(location.search) || location.hash) return;
+  if (!/[?&][oO](=|&|$)/.test(location.search) || location.hash) return; // come il vecchio sito: basta che ci sia o
   var mosso = false;
   function vai() {
     var s = document.getElementById('offerte');

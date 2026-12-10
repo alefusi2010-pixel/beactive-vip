@@ -33,6 +33,19 @@ export function aggiungiConsenso(html, tag) {
   return html.replace(/<\/head>/i, tag + '</head>');
 }
 
+// Provenienza (CodRiv da ?c ?o ?t ?a ?g, codoff, oppref passati allo shop): in <head> di ogni pagina, prima dei clic verso lo shop
+export function tagProvenienza(cartellaWww) {
+  const f = join(cartellaWww, 'assets', 'provenienza.js');
+  if (!existsSync(f)) return '';
+  const v = createHash('sha1').update(readFileSync(f)).digest('hex').slice(0, 10);
+  return `<script src="/assets/provenienza.js?v=${v}" defer></script>\n`;
+}
+
+export function aggiungiProvenienza(html, tag) {
+  if (!tag || html.includes('/assets/provenienza.js') || !/<\/head>/i.test(html)) return html;
+  return html.replace(/<\/head>/i, tag + '</head>');
+}
+
 // site.js e site.css: il ?v= nelle pagine segue l'impronta del file, così dopo una modifica il browser non usa la copia vecchia
 const impronte = new Map();
 export function aggiornaVersioni(html, cartellaWww) {
