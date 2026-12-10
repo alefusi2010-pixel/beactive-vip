@@ -5,12 +5,19 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 
 namespace BeactiveAdmin.Pages;
 
-public class IndexModel(ArchivioNews archivio, Database db) : PageModel
+public class IndexModel(ArchivioNews archivio, Database db, Microsoft.Extensions.Options.IOptions<Opzioni> opzioni) : PageModel
 {
     static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
     [BindProperty(SupportsGet = true)] public string? Cat { get; set; }
     [BindProperty(SupportsGet = true)] public string? Stato { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Ord { get; set; }
+    [BindProperty(SupportsGet = true)] public int P { get; set; } = 1;
+    public const int PerPagina = 50;
+    public int Pagine { get; private set; } = 1;
+    public int Filtrate { get; private set; }
+    public Dictionary<string, int> PerStato { get; private set; } = new();
+    public string? UrlSito { get; private set; }
     public List<News> Elenco { get; private set; } = new();
     public IReadOnlyList<Categoria> Categorie { get; private set; } = [];
     public int Totale { get; private set; }
@@ -18,6 +25,7 @@ public class IndexModel(ArchivioNews archivio, Database db) : PageModel
 
     public async Task OnGetAsync(CancellationToken ct)
     {
+        UrlSito = opzioni.Value.UrlSito.TrimEnd('/');
         if (!db.Configurato) { Errore = "Manca la connessione al database nella configurazione del server: il back office non può leggere le news."; return; }
         try
         {
@@ -27,10 +35,43 @@ public class IndexModel(ArchivioNews archivio, Database db) : PageModel
             IEnumerable<News> q = news;
             if (!string.IsNullOrWhiteSpace(Q)) q = q.Where(n => n.Titolo.Contains(Q, StringComparison.OrdinalIgnoreCase) || n.Slug.Contains(Q, StringComparison.OrdinalIgnoreCase));
             if (!string.IsNullOrEmpty(Cat)) q = q.Where(n => n.Categoria == Cat);
-            if (!string.IsNullOrEmpty(Stato)) q = q.Where(n => n.Stato == Stato);
-            Elenco = q.OrderByDescending(n => n.Stato == "bozza").ThenByDescending(n => n.Data).ThenByDescending(n => n.Modificata).ToList();
+            var perStato = q.ToList();
+            PerStato = new()
+            {
+                [""] = perStato.Count,
+                ["pubblicata"] = perStato.Count(n => n.Stato == "pubblicata"),
+                ["bozza"] = perStato.Count(n => n.Stato == "bozza" && !n.Programmata),
+                ["programmata"] = perStato.Count(n => n.Programmata),
+            };
+            if (Stato == "programmata") q = q.Where(n => n.Programmata);
+            else if (Stato == "bozza") q = q.Where(n => n.Stato == "bozza" && !n.Programmata);
+            else if (!string.IsNullOrEmpty(Stato)) q = q.Where(n => n.Stato == Stato);
+            q = Ord switch
+            {
+                "titolo" => q.OrderBy(n => n.Titolo, StringComparer.Create(It, true)),
+                "data" => q.OrderByDescending(n => n.Data).ThenByDescending(n => n.Modificata),
+                "data-asc" => q.OrderBy(n => n.Data),
+                "modifica" => q.OrderByDescending(n => n.Modificata),
+                "parole" => q.OrderBy(n => n.Parole),
+                _ => q.OrderByDescending(n => n.Stato == "bozza").ThenByDescending(n => n.Data).ThenByDescending(n => n.Modificata),
+            };
+            var tutte = q.ToList();
+            Filtrate = tutte.Count;
+            Pagine = Math.Max(1, (Filtrate + PerPagina - 1) / PerPagina);
+            P = Math.Clamp(P, 1, Pagine);
+            Elenco = tutte.Skip((P - 1) * PerPagina).Take(PerPagina).ToList();
         }
         catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException) { Errore = "Database non raggiungibile: " + e.Message; }
+    }
+
+    /// <summary>Indirizzo della pagina dell'elenco con un parametro cambiato (filtri, ordine, pagina).</summary>
+    public string Link(string? stato = "\u0001", string? ord = "\u0001", int? p = null)
+    {
+        var par = new List<string>();
+        void A(string k, string? v) { if (!string.IsNullOrEmpty(v)) par.Add(k + "=" + Uri.EscapeDataString(v)); }
+        A("q", Q); A("cat", Cat); A("stato", stato == "\u0001" ? Stato : stato); A("ord", ord == "\u0001" ? Ord : ord);
+        if ((p ?? 1) > 1) par.Add("p=" + p);
+        return "?" + string.Join("&", par);
     }
 
     public string NomeCategoria(string id) => Categorie.FirstOrDefault(c => c.Id == id)?.Nome ?? id;

@@ -11,22 +11,33 @@
 }
 else
 {
+  <nav class="schede-stato" aria-label="Stato">
+    @foreach (var (id, nome) in new[] { ("", "Tutte"), ("pubblicata", "Pubblicate"), ("bozza", "Bozze"), ("programmata", "Programmate") })
+    {
+      <a class="@((Model.Stato ?? "") == id ? "attiva" : "")" href="@Model.Link(stato: id, p: 1)">@nome (@Model.PerStato.GetValueOrDefault(id))</a>
+    }
+  </nav>
   <form method="get" class="filtri">
+    <input type="hidden" name="stato" value="@Model.Stato">
+    <input type="hidden" name="ord" value="@Model.Ord">
     <input type="search" name="q" value="@Model.Q" placeholder="Cerca nel titolo…" aria-label="Cerca nel titolo">
-    <select name="cat" aria-label="Categoria">
+    <select name="cat" aria-label="Categoria" onchange="this.form.submit()">
       <option value="">Tutte le categorie</option>
       @foreach (var c in Model.Categorie) { <option value="@c.Id" selected="@(Model.Cat == c.Id)">@c.Nome</option> }
     </select>
-    <select name="stato" aria-label="Stato">
-      <option value="">Pubblicate e bozze</option>
-      <option value="pubblicata" selected="@(Model.Stato == "pubblicata")">Pubblicate</option>
-      <option value="bozza" selected="@(Model.Stato == "bozza")">Bozze</option>
-    </select>
     <button class="btn btn-sec">Filtra</button>
-    <span class="conta">@Model.Elenco.Count di @Model.Totale news</span>
+    <span class="conta">@Model.Filtrate di @Model.Totale news</span>
   </form>
   <table class="elenco">
-    <thead><tr><th>Titolo</th><th>Categoria</th><th>Data</th><th>Stato</th><th>Ultima modifica</th></tr></thead>
+    <thead><tr>
+      <th><a href="@Model.Link(ord: "titolo", p: 1)">Titolo</a></th>
+      <th>Categoria</th>
+      <th><a href="@Model.Link(ord: Model.Ord == "data" ? "data-asc" : "data", p: 1)">Data @(Model.Ord == "data" ? "↓" : Model.Ord == "data-asc" ? "↑" : "")</a></th>
+      <th>Stato</th>
+      <th><a href="@Model.Link(ord: "parole", p: 1)" title="Le più corte per prime">Parole</a></th>
+      <th><a href="@Model.Link(ord: "modifica", p: 1)">Ultima modifica</a></th>
+      <th></th>
+    </tr></thead>
     <tbody>
     @foreach (var n in Model.Elenco)
     {
@@ -34,10 +45,30 @@ else
         <td><a href="~/Modifica?cat=@n.Categoria&slug=@Uri.EscapeDataString(n.Slug)"><b>@n.Titolo</b></a><small>@n.Url</small></td>
         <td>@Model.NomeCategoria(n.Categoria)</td>
         <td class="nowrap">@IndexModel.DataLeggibile(n.Data)</td>
-        <td><span class="stato @n.Stato">@(n.Stato == "bozza" ? "Bozza" : "Pubblicata")</span></td>
+        <td>
+          @if (n.Programmata)
+          {
+            <span class="stato programmata">Programmata</span><small>@IndexModel.DataOra(n.PubblicaIl!.Value.ToString("o"))</small>
+          }
+          else { <span class="stato @n.Stato">@(n.Stato == "bozza" ? "Bozza" : "Pubblicata")</span> }
+        </td>
+        <td class="nowrap">@(n.Parole < 300 ? Html.Raw($"<span class=\"voto-seo scarso\" title=\"Testo corto per Google\">{n.Parole}</span>") : n.Parole)</td>
         <td class="nowrap">@(string.IsNullOrEmpty(n.ModificataDa) ? "—" : n.ModificataDa)<small>@IndexModel.DataOra(n.Modificata)</small></td>
+        <td class="azioni-riga nowrap">
+          @if (n.Stato == "pubblicata") { <a class="btn btn-sec btn-piccolo" href="@Model.UrlSito@n.Url" target="_blank" rel="noopener" title="Apri sul sito">↗</a> }
+          <a class="btn btn-sec btn-piccolo" href="~/Modifica?duplica=@Uri.EscapeDataString(n.Chiave)" title="Crea una nuova news partendo da questa">Duplica</a>
+        </td>
       </tr>
     }
     </tbody>
   </table>
+  @if (Model.Pagine > 1)
+  {
+    <nav class="pagine" aria-label="Pagine">
+      @for (var i = 1; i <= Model.Pagine; i++)
+      {
+        if (i == Model.P) { <span class="attiva">@i</span> } else { <a href="@Model.Link(p: i)">@i</a> }
+      }
+    </nav>
+  }
 }
