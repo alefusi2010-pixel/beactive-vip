@@ -1,0 +1,26 @@
+/* Pagine comuni: due schede velocita' (Base e Full / IperFiber e IperFiber Mobile), stesso modello della pagina Flexy.
+   Le barre sono in scala sulla velocita' massima (2,5 Giga): riempimento + contatore al primo ingresso nello schermo. */
+.numeri .speed-duo{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:20px;padding:0 0 34px}
+.numeri .speed-card{--signal:linear-gradient(90deg,#FF6A1A 0%,#FFB020 100%);--mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  position:relative;overflow:hidden;margin:0;padding:18px 18px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}
+.numeri .speed-card::before{content:'';position:absolute;inset:-40%;background:radial-gradient(circle at 30% 20%,rgba(255,106,26,.16),transparent 60%);pointer-events:none}
+.numeri .speed-card.top{border-color:rgba(255,106,26,.45)}
+.numeri .speed-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;position:relative}
+.numeri .speed-card span{font-size:inherit;color:inherit}
+.numeri .speed-label{font-family:var(--mono);font-size:.72rem !important;color:#F5F1EA !important;text-transform:uppercase;letter-spacing:.1em;font-weight:600}
+.numeri .speed-live{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.64rem !important;color:#FF6A1A !important;text-transform:uppercase;letter-spacing:.08em;white-space:nowrap}
+.numeri .speed-live::before{content:'';width:6px;height:6px;border-radius:50%;background:#FF6A1A;box-shadow:0 0 8px #FF6A1A;animation:sc-pulse 2s ease-in-out infinite}
+@keyframes sc-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.numeri .speed-metric{position:relative;margin-bottom:12px}
+.numeri .speed-metric:last-of-type{margin-bottom:0}
+.numeri .speed-metric-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+.numeri .speed-metric-tag{font-family:var(--mono);font-size:.66rem !important;color:#9fb7bd !important;text-transform:uppercase;letter-spacing:.08em}
+.numeri .speed-value{font-family:var(--mono);font-weight:600;font-size:1.35rem !important;line-height:1;background:var(--signal);-webkit-background-clip:text;background-clip:text;color:transparent !important}
+.numeri .speed-unit{font-size:.8rem !important;color:#9fb7bd !important;-webkit-text-fill-color:#9fb7bd}
+.numeri .speed-bar{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;position:relative}
+.numeri .speed-bar-fill{height:100%;width:0%;background:var(--signal);border-radius:99px;transition:width 1.4s cubic-bezier(.16,.8,.3,1)}
+.numeri .speed-bar-fill.is-visible{width:var(--w,100%)}
+.numeri .speed-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.08);font-family:var(--mono);font-size:.66rem !important;color:#9fb7bd !important;position:relative;text-transform:uppercase;letter-spacing:.06em}
+.numeri .speed-foot span:first-child{color:#F5F1EA !important;font-weight:600}
+@media (max-width:820px){.numeri .speed-duo{grid-template-columns:1fr;padding-bottom:24px}}
+@media (prefers-reduced-motion:reduce){.numeri .speed-live::before{animation:none}.numeri .speed-bar-fill{transition:none}}
