@@ -8,7 +8,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, aggiornaVersioni } from '../inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiornaVersioni } from '../inserti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = process.argv[2];
@@ -30,6 +30,8 @@ const walk = (d) => readdirSync(d).flatMap((n) => {
 const tag = tagAssistente(join(OUT, 'www'));
 const tagCov = tagCopertura(join(OUT, 'www'));
 const tagCons = tagConsenso(join(OUT, 'www'));
+// provenienza solo su www: il blog è su un altro dominio e non vede i dati salvati da www
+const tagProv = tagProvenienza(join(OUT, 'www'));
 const righe = [['sito', 'url', 'file', 'titolo']];
 let pagine = 0;
 for (const host of ['www', 'blog']) {
@@ -37,7 +39,7 @@ for (const host of ['www', 'blog']) {
   for (const f of walk(base).filter((x) => x.endsWith('.html')).sort()) {
     let html = readFileSync(f, 'utf8');
     html = aggiungiConsenso(aggiungiOpzioneGaming(html), tagCons);
-    if (host === 'www') html = aggiungiCopertura(aggiungiAssistente(html, tag), tagCov);
+    if (host === 'www') html = aggiungiProvenienza(aggiungiCopertura(aggiungiAssistente(html, tag), tagCov), tagProv);
     html = aggiornaVersioni(html, join(OUT, host));
     writeFileSync(f, html);
     pagine++;
