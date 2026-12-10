@@ -1,0 +1,28 @@
+name: Sonda vecchio server
+on:
+  push:
+    branches: [claude/sonda-vecchio-server]
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Indirizzi
+        run: |
+          for h in www.beactive.it beactive.it shop.beactive.it accedi.beactive.it blog.beactive.it mail.beactive.it ftp.beactive.it fiberevolution.beactive.it old.beactive.it vecchio.beactive.it admin.beactive.it area.beactive.it webmail.beactive.it; do
+            echo "$h: $(dig +short $h | tr '\n' ' ')"
+          done
+      - name: Prova con Host www.beactive.it sugli indirizzi trovati
+        run: |
+          U=/news/web/Fibra-ottica-e-cloud-computing/
+          OVH=$(dig +short www.beactive.it | tail -1)
+          for h in shop.beactive.it accedi.beactive.it blog.beactive.it mail.beactive.it ftp.beactive.it fiberevolution.beactive.it webmail.beactive.it; do
+            for ip in $(dig +short $h | grep -E '^[0-9.]+$'); do
+              [ "$ip" = "$OVH" ] && continue
+              c=$(curl -s -o /tmp/p.html -w '%{http_code}' --max-time 15 -H 'Host: www.beactive.it' "http://$ip$U")
+              echo "$h $ip -> $c $(grep -o '<title>[^<]*' /tmp/p.html | head -1)"
+            done
+          done
+      - name: Wayback Machine
+        run: |
+          curl -s --max-time 30 "https://archive.org/wayback/available?url=www.beactive.it/news/web/Fibra-ottica-e-cloud-computing/" ; echo
+          curl -s --max-time 30 "http://web.archive.org/cdx/search/cdx?url=www.beactive.it/news/*&output=txt&fl=original&collapse=urlkey&filter=statuscode:200&limit=2000" | wc -l
