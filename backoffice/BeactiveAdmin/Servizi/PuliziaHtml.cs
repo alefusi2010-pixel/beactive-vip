@@ -14,7 +14,7 @@ public static partial class PuliziaHtml
         ["p"] = ["class"], ["br"] = [], ["hr"] = [],
         ["h2"] = [], ["h3"] = [], ["h4"] = [],
         ["strong"] = [], ["b"] = [], ["em"] = [], ["i"] = [], ["u"] = [], ["s"] = [], ["sup"] = [], ["sub"] = [],
-        ["a"] = ["href", "title", "target", "rel"],
+        ["a"] = ["href", "title", "target", "rel", "class"],
         ["ul"] = [], ["ol"] = [], ["li"] = [],
         ["blockquote"] = [], ["code"] = [], ["pre"] = [],
         ["img"] = ["src", "alt", "width", "height", "loading", "title"],
@@ -54,6 +54,8 @@ public static partial class PuliziaHtml
                 if ((an == "href" || an == "src" || an == "poster") && !UrlSicuro(v, an != "href")) continue;
                 if (an is "width" or "height" or "colspan" or "rowspan" && !int.TryParse(v, out _)) continue;
                 if (an == "target" && v != "_blank") continue;
+                // pulsanti nel testo: solo le classi dei pulsanti del sito
+                if (an == "class" && nome == "a" && v is not ("btn" or "btn btn-ghost")) continue;
                 attr[an] = v;
             }
             if (nome == "a" && attr.TryGetValue("target", out _)) attr["rel"] = "noopener";

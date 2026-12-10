@@ -46,6 +46,24 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         finally { _sem.Release(); }
     }
 
+    /// <summary>Scrive subito un'immagine caricata dal back office in img_news di tutte le cartelle del sito
+    /// (così si vede nell'editor e nell'anteprima prima ancora di salvare la news).</summary>
+    public void ScriviImmagine(string nome, byte[] contenuto)
+    {
+        if (nome.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0) return;
+        foreach (var u in opzioni.Value.Uscite())
+        {
+            try
+            {
+                var dir = Path.Combine(u.Cartella, "img_news");
+                Directory.CreateDirectory(dir);
+                var f = Path.Combine(dir, nome);
+                if (!File.Exists(f)) File.WriteAllBytes(f, contenuto);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { log.LogWarning(e, "Immagine non scritta in {Cartella}", u.Cartella); }
+        }
+    }
+
     /// <summary>Genera e scrive le pagine a partire dai dati già letti (usato anche dalle verifiche).</summary>
     public string GeneraDa(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, List<(string Nome, byte[] Contenuto)> immagini, JsonArray? guide = null)
     {

@@ -4,22 +4,33 @@
   ViewData["Titolo"] = Model.Nuova ? "Nuova news" : "Modifica news";
   var esiste = Model.Esistente;
   var bloccata = esiste != null && !(esiste.Stato == "bozza" && !esiste.Importata);
+  var pubblicata = esiste is { Stato: "pubblicata" };
+  var nomeCat = Model.Categorie.FirstOrDefault(c => c.Id == Model.Categoria)?.Nome ?? Model.Categoria;
 }
 <div class="intesta">
-  <h1>@(Model.Nuova ? "Nuova news" : "Modifica news")</h1>
-  @if (esiste is { Stato: "pubblicata" })
-  {
-    <a class="btn btn-sec" href="@Model.UrlSito@esiste.Url" target="_blank" rel="noopener">Vedi sul sito ↗</a>
-  }
+  <h1>@(Model.Nuova ? (string.IsNullOrEmpty(Model.Duplica) ? "Nuova news" : "Nuova news (copia)") : "Modifica news")</h1>
+  <div class="azioni-riga">
+    @if (pubblicata) { <a class="btn btn-sec" href="@Model.UrlSito@esiste!.Url" target="_blank" rel="noopener">Vedi sul sito ↗</a> }
+    @if (esiste != null) { <a class="btn btn-sec" asp-page="/Modifica" asp-route-duplica="@esiste.Chiave">Duplica</a> }
+    <button type="button" class="btn btn-sec" id="concentrazione" aria-pressed="false" title="Nasconde la colonna laterale per scrivere con più spazio">Modalità scrittura</button>
+  </div>
 </div>
+@if (Model.VersioneAperta is { } va)
+{
+  <p class="avviso" role="status">Stai guardando la <b>versione @va</b>. Non è ancora in uso: se va bene, salvala con i pulsanti di pubblicazione. <a asp-page="/Modifica" asp-route-cat="@Model.Cat" asp-route-slug="@Model.Slug">Torna alla versione attuale</a></p>
+}
 @if (Model.Errori.Count > 0)
 {
   <div class="avviso errore" role="alert"><ul>@foreach (var e in Model.Errori) { <li>@e</li> }</ul></div>
 }
+<p class="avviso" id="bozza-locale" hidden>C'è una copia non salvata di questa news nel browser (<span></span>). <button type="button" class="btn btn-sec btn-piccolo" data-ripristina>Recupera</button> <button type="button" class="btn btn-sec btn-piccolo" data-scarta>Scarta</button></p>
 
-<form method="post" enctype="multipart/form-data" id="form-news" class="scheda-news">
+<form method="post" enctype="multipart/form-data" id="form-news" class="scheda-news"
+      data-chiave="@(esiste?.Chiave ?? "nuova")" data-modificata="@Model.ModificataCaricata" data-categoria="@nomeCat"
+      data-altri-titoli="@System.Text.Json.JsonSerializer.Serialize(Model.AltriTitoli)">
   <input type="hidden" name="Cat" value="@Model.Cat">
   <input type="hidden" name="Slug" value="@Model.Slug">
+  <input type="hidden" name="ModificataCaricata" value="@Model.ModificataCaricata">
 
   <div class="griglia">
     <div class="colonna">
@@ -27,28 +38,50 @@
         <input name="Titolo" id="Titolo" value="@Model.Titolo" required maxlength="200">
       </label>
       <label>Sottotitolo (H2)
-        <input name="Sottotitolo" value="@Model.Sottotitolo" maxlength="250">
+        <input name="Sottotitolo" id="Sottotitolo" value="@Model.Sottotitolo" maxlength="250">
       </label>
 
       <div class="campo">
         <span class="etichetta">Testo</span>
         <div class="editor-barra" role="toolbar" aria-label="Formattazione del testo">
-          <button type="button" data-cmd="formatBlock" data-val="p" title="Paragrafo">¶</button>
-          <button type="button" data-cmd="formatBlock" data-val="h2" title="Titolo di sezione">H2</button>
-          <button type="button" data-cmd="formatBlock" data-val="h3" title="Sottotitolo di sezione">H3</button>
-          <button type="button" data-cmd="bold" title="Grassetto"><b>G</b></button>
-          <button type="button" data-cmd="italic" title="Corsivo"><i>C</i></button>
-          <button type="button" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button>
-          <button type="button" data-cmd="insertOrderedList" title="Elenco numerato">1. Elenco</button>
-          <button type="button" data-cmd="formatBlock" data-val="blockquote" title="Citazione">❝</button>
-          <button type="button" data-cmd="link" title="Inserisci link">Link</button>
-          <button type="button" data-cmd="unlink" title="Togli link">Togli link</button>
-          <button type="button" data-cmd="removeFormat" title="Togli formattazione">Pulisci</button>
-          <button type="button" data-cmd="html" title="Modifica il codice HTML" class="destra">&lt;/&gt; HTML</button>
+          <span class="gruppo">
+            <button type="button" data-cmd="undo" title="Annulla (Ctrl+Z)">↶</button>
+            <button type="button" data-cmd="redo" title="Ripeti (Ctrl+Y)">↷</button>
+          </span>
+          <span class="gruppo">
+            <button type="button" data-cmd="formatBlock" data-val="p" title="Paragrafo">¶</button>
+            <button type="button" data-cmd="formatBlock" data-val="h2" title="Titolo di sezione">H2</button>
+            <button type="button" data-cmd="formatBlock" data-val="h3" title="Sottotitolo di sezione">H3</button>
+            <button type="button" data-cmd="formatBlock" data-val="h4" title="Titoletto">H4</button>
+          </span>
+          <span class="gruppo">
+            <button type="button" data-cmd="bold" title="Grassetto (Ctrl+B)"><b>G</b></button>
+            <button type="button" data-cmd="italic" title="Corsivo (Ctrl+I)"><i>C</i></button>
+            <button type="button" data-cmd="underline" title="Sottolineato (Ctrl+U)"><u>S</u></button>
+            <button type="button" data-cmd="strikeThrough" title="Barrato"><s>B</s></button>
+          </span>
+          <span class="gruppo">
+            <button type="button" data-cmd="insertUnorderedList" title="Elenco puntato">• Elenco</button>
+            <button type="button" data-cmd="insertOrderedList" title="Elenco numerato">1. Elenco</button>
+            <button type="button" data-cmd="formatBlock" data-val="blockquote" title="Citazione">❝</button>
+            <button type="button" data-cmd="insertHorizontalRule" title="Linea di separazione">―</button>
+          </span>
+          <span class="gruppo">
+            <button type="button" data-cmd="link" title="Inserisci link (Ctrl+K)">Link</button>
+            <button type="button" data-cmd="unlink" title="Togli link">Togli link</button>
+            <button type="button" data-cmd="immagine" title="Inserisci un'immagine nel testo">Immagine</button>
+            <button type="button" data-cmd="tabella" title="Inserisci una tabella">Tabella</button>
+            <button type="button" data-cmd="pulsante" title="Inserisci un pulsante (es. Verifica la copertura)">Pulsante</button>
+          </span>
+          <span class="gruppo">
+            <button type="button" data-cmd="removeFormat" title="Togli formattazione">Pulisci</button>
+            <button type="button" data-cmd="html" title="Modifica il codice HTML" class="destra">&lt;/&gt; HTML</button>
+          </span>
         </div>
         <div id="editor" class="editor" contenteditable="true" aria-label="Testo della news">@Html.Raw(Model.Corpo)</div>
         <textarea name="Corpo" id="Corpo" class="editor-html" hidden>@Model.Corpo</textarea>
-        <small>I link interni vanno scritti come /pagina/ (senza www.beactive.it). Il testo viene ripulito al salvataggio: restano titoli, grassetti, elenchi, link e immagini.</small>
+        <div class="editor-stato"><span id="statistiche"></span><span id="salvataggio-locale"></span></div>
+        <small>I link interni vanno scritti come /pagina/ (senza www.beactive.it): il pulsante Link li cerca per te. Il testo incollato da Word o Google Documenti viene ripulito. Al salvataggio restano titoli, grassetti, elenchi, link, tabelle, pulsanti e immagini.</small>
       </div>
     </div>
 
@@ -58,17 +91,17 @@
         <label>Categoria
           @if (bloccata)
           {
-            <input value="@(Model.Categorie.FirstOrDefault(c => c.Id == Model.Categoria)?.Nome ?? Model.Categoria)" disabled>
+            <input value="@nomeCat" disabled>
             <input type="hidden" name="Categoria" value="@Model.Categoria">
           }
           else
           {
-            <select name="Categoria" required>
+            <select name="Categoria" id="Categoria" required>
               @foreach (var c in Model.Categorie) { <option value="@c.Id" selected="@(Model.Categoria == c.Id)">@c.Nome</option> }
             </select>
           }
         </label>
-        <label>Data
+        <label>Data della news
           <input type="date" name="Data" value="@Model.Data" required>
         </label>
         <label>Indirizzo (slug)
@@ -83,31 +116,69 @@
             <small>Si crea in automatico dal titolo; puoi correggerlo prima del primo salvataggio.</small>
           }
         </label>
+        @if (Model.Conflitto)
+        {
+          <label class="spunta avviso errore"><input type="checkbox" name="Forza" value="true"> Salva comunque, sovrascrivendo le modifiche del collega</label>
+        }
         <div class="azioni">
-          <button class="btn" name="Azione" value="pubblica">@(esiste is { Stato: "pubblicata" } ? "Salva e aggiorna il sito" : "Pubblica")</button>
-          <button class="btn btn-sec" name="Azione" value="bozza" formnovalidate>@(esiste is { Stato: "pubblicata" } ? "Togli dal sito (bozza)" : "Salva come bozza")</button>
+          <button class="btn" name="Azione" value="pubblica">@(pubblicata ? "Salva e aggiorna il sito" : "Pubblica ora")</button>
+          <button class="btn btn-sec" name="Azione" value="bozza" formnovalidate>@(pubblicata ? "Togli dal sito (bozza)" : "Salva come bozza")</button>
           <button class="btn btn-sec" name="Azione" value="anteprima" formtarget="_blank" formnovalidate>Anteprima</button>
         </div>
+        @if (!pubblicata)
+        {
+          <details class="programma" open="@(!string.IsNullOrEmpty(Model.PubblicaIl))">
+            <summary>Programma la pubblicazione</summary>
+            <label>Va online da sola il (ora italiana)
+              <input type="datetime-local" name="PubblicaIl" value="@Model.PubblicaIl">
+            </label>
+            <button class="btn btn-sec" name="Azione" value="programma">Programma</button>
+            @if (esiste?.PubblicaIl is { } pi)
+            {
+              <small>Programmata per @BeactiveAdmin.Pages.IndexModel.DataOra(pi.ToString("o")). «Salva come bozza» annulla la programmazione.</small>
+            }
+          </details>
+        }
         @if (esiste != null)
         {
-          <p class="meta">Stato: <b>@(esiste.Stato == "bozza" ? "bozza" : "pubblicata")</b>@if (!string.IsNullOrEmpty(esiste.ModificataDa)) {<span> · ultima modifica di @esiste.ModificataDa, @IndexModel.DataOra(esiste.Modificata)</span>}</p>
+          <p class="meta">Stato: <b>@(esiste.Programmata ? "programmata" : esiste.Stato == "bozza" ? "bozza" : "pubblicata")</b>@if (!string.IsNullOrEmpty(esiste.ModificataDa)) {<span> · ultima modifica di @esiste.ModificataDa, @IndexModel.DataOra(esiste.Modificata)</span>}</p>
         }
       </fieldset>
 
       <fieldset>
-        <legend>Immagine</legend>
-        @if (!string.IsNullOrWhiteSpace(Model.ImmagineUrl))
-        {
-          <img class="anteprima-img" src="@(Model.ImmagineUrl.StartsWith("/") ? Model.UrlSito + Model.ImmagineUrl : Model.ImmagineUrl)" alt="">
-        }
-        <label>Carica una nuova immagine (JPG, PNG o WebP, max 3 MB)
-          <input type="file" name="FileImmagine" accept="image/jpeg,image/png,image/webp">
+        <legend>Controlli SEO</legend>
+        <label>Parola chiave principale
+          <input name="ParolaChiave" id="ParolaChiave" value="@Model.ParolaChiave" maxlength="80" placeholder="es. fibra 2,5 giga">
+          <small>La ricerca su Google per cui vuoi che la news si trovi.</small>
         </label>
-        <label>oppure indirizzo dell'immagine
-          <input name="ImmagineUrl" value="@Model.ImmagineUrl" placeholder="https://… oppure /img_news/…">
+        <div class="seo-punteggio"><span id="seo-voto">—</span><span id="seo-giudizio"></span></div>
+        <ul id="seo-controlli" class="seo-controlli"></ul>
+        <p class="etichetta">Anteprima su Google</p>
+        <div class="serp">
+          <div class="serp-url">www.beactive.it › news › <span id="serp-percorso"></span></div>
+          <div class="serp-titolo" id="serp-titolo"></div>
+          <div class="serp-desc" id="serp-desc"></div>
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Struttura del testo</legend>
+        <ol id="indice-testo" class="indice-testo"></ol>
+        <small>I titoli di sezione (H2, H3) del testo: clic per andarci.</small>
+      </fieldset>
+
+      <fieldset>
+        <legend>Immagine principale</legend>
+        <img class="anteprima-img" id="anteprima-copertina" src="@(string.IsNullOrWhiteSpace(Model.ImmagineUrl) ? "" : Model.ImmagineUrl.StartsWith("/") ? Model.UrlSito + Model.ImmagineUrl : Model.ImmagineUrl)" alt="" hidden="@string.IsNullOrWhiteSpace(Model.ImmagineUrl)">
+        <button type="button" class="btn btn-sec btn-piccolo" data-libreria="copertina">Scegli dalla libreria</button>
+        <label>oppure carica una nuova immagine (JPG, PNG o WebP, max 3 MB)
+          <input type="file" name="FileImmagine" id="FileImmagine" accept="image/jpeg,image/png,image/webp">
+        </label>
+        <label>Indirizzo dell'immagine
+          <input name="ImmagineUrl" id="ImmagineUrl" value="@Model.ImmagineUrl" placeholder="https://… oppure /img_news/…">
         </label>
         <label>Testo alternativo (descrive l'immagine)
-          <input name="ImmagineAlt" value="@Model.ImmagineAlt" maxlength="200">
+          <input name="ImmagineAlt" id="ImmagineAlt" value="@Model.ImmagineAlt" maxlength="200">
         </label>
       </fieldset>
 
@@ -118,21 +189,103 @@
         </label>
         <label>Descrizione per Google <span class="conta" data-per="Descrizione" data-ideale="160"></span>
           <textarea name="Descrizione" id="Descrizione" rows="4" maxlength="300">@Model.Descrizione</textarea>
+          <button type="button" class="link-azione" id="descrizione-auto">Proponi dal testo</button>
         </label>
         <label>Titolo negli elenchi delle news
           <input name="TitoloElenco" value="@Model.TitoloElenco" maxlength="200" placeholder="se vuoto, uguale al titolo">
         </label>
+        <p class="etichetta">Anteprima della condivisione</p>
+        <div class="social">
+          <div class="social-img" id="social-img"></div>
+          <div class="social-testo"><small>beactive.it</small><b id="social-titolo"></b><span id="social-desc"></span></div>
+        </div>
       </fieldset>
 
       @if (esiste != null)
       {
+        <fieldset>
+          <legend>Versioni</legend>
+          @if (Model.Versioni.Count == 0)
+          {
+            <small>Ogni salvataggio crea una versione da poter riaprire. Le versioni compaiono dal prossimo salvataggio.</small>
+          }
+          else
+          {
+            <ul class="versioni">
+              @foreach (var v in Model.Versioni)
+              {
+                <li class="@(Model.VersioneAperta == v.Id ? "attiva" : "")">
+                  <a asp-page="/Modifica" asp-page-handler="Versione" asp-route-id="@v.Id" asp-route-cat="@esiste.Categoria" asp-route-slug="@esiste.Slug">@BeactiveAdmin.Pages.IndexModel.DataOra(v.Quando.ToString("o"))</a>
+                  <small>@v.Autore@(string.IsNullOrEmpty(v.Nota) ? "" : " · " + v.Nota)</small>
+                </li>
+              }
+            </ul>
+          }
+        </fieldset>
+
         <fieldset class="pericolo">
           <legend>Elimina</legend>
-          <label class="spunta"><input type="checkbox" name="ConfermaEliminazione" value="true"> Confermo: la news sparisce dal sito e il suo indirizzo darà errore</label>
+          <label class="spunta"><input type="checkbox" name="ConfermaEliminazione" value="true"> Confermo: la news sparisce dal sito e il suo indirizzo viene reindirizzato alla categoria</label>
           <button class="btn btn-rosso" name="Azione" value="elimina" formnovalidate>Elimina la news</button>
-          <small>L'eliminazione è definitiva: la news sparisce subito dal sito.</small>
+          <small>Una copia resta nelle versioni.</small>
         </fieldset>
       }
     </aside>
   </div>
 </form>
+
+@* --- finestre dell'editor --- *@
+<dialog id="dlg-link" class="finestra">
+  <form method="dialog">
+    <h2>Link</h2>
+    <label>Cerca una pagina o una news del sito
+      <input id="link-cerca" type="search" placeholder="es. iperfiber, flexy, viterbo…" autocomplete="off">
+    </label>
+    <ul id="link-risultati" class="risultati"></ul>
+    <label>Indirizzo
+      <input id="link-url" placeholder="/pagina/ oppure https://…">
+    </label>
+    <label class="spunta"><input type="checkbox" id="link-nuova"> Apri in una nuova scheda (per i siti esterni)</label>
+    <div class="azioni-riga"><button class="btn" value="ok">Inserisci</button><button class="btn btn-sec" value="annulla" formnovalidate>Annulla</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-immagine" class="finestra larga">
+  <form method="dialog">
+    <h2 id="dlg-immagine-titolo">Immagine</h2>
+    <div class="azioni-riga">
+      <label class="btn btn-sec btn-piccolo carica">Carica dal computer<input type="file" id="img-file" accept="image/jpeg,image/png,image/webp" hidden></label>
+      <input id="img-cerca" type="search" placeholder="Cerca per nome…" aria-label="Cerca nella libreria">
+      <span class="conta" id="img-conta"></span>
+    </div>
+    <p class="avviso" id="img-stato" hidden></p>
+    <div id="img-griglia" class="libreria"></div>
+    <div id="img-dettagli" class="img-dettagli" hidden>
+      <label>Testo alternativo (descrive l'immagine)<input id="img-alt"></label>
+      <label>Didascalia (facoltativa)<input id="img-didascalia"></label>
+    </div>
+    <div class="azioni-riga"><button class="btn" value="ok" id="img-ok" disabled>Usa questa immagine</button><button class="btn btn-sec" value="annulla" formnovalidate>Annulla</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-tabella" class="finestra">
+  <form method="dialog">
+    <h2>Tabella</h2>
+    <div class="due"><label>Righe<input type="number" id="tab-righe" min="1" max="30" value="3"></label><label>Colonne<input type="number" id="tab-colonne" min="1" max="8" value="3"></label></div>
+    <label class="spunta"><input type="checkbox" id="tab-intestazione" checked> Prima riga di intestazione</label>
+    <div class="azioni-riga"><button class="btn" value="ok">Inserisci</button><button class="btn btn-sec" value="annulla" formnovalidate>Annulla</button></div>
+  </form>
+</dialog>
+
+<dialog id="dlg-pulsante" class="finestra">
+  <form method="dialog">
+    <h2>Pulsante</h2>
+    <label>Testo del pulsante<input id="btn-testo" value="Verifica la copertura"></label>
+    <label>Collegamento<input id="btn-url" value="/verifica-copertura/verifica-copertura-fibra/"></label>
+    <label>Stile
+      <select id="btn-stile"><option value="btn">Arancione (principale)</option><option value="btn btn-ghost">Bordato (secondario)</option></select>
+    </label>
+    <p class="meta">Suggeriti: <button type="button" class="link-azione" data-btn="Verifica la copertura|/verifica-copertura/verifica-copertura-fibra/">Verifica copertura</button> · <button type="button" class="link-azione" data-btn="Scopri le offerte|/offerte-internet-casa/">Offerte</button> · <button type="button" class="link-azione" data-btn="Scopri IperFiber|/offerta-internet-casa-plus/">IperFiber</button> · <button type="button" class="link-azione" data-btn="Come funziona Flexy|/servizio-flexy/">Flexy</button></p>
+    <div class="azioni-riga"><button class="btn" value="ok">Inserisci</button><button class="btn btn-sec" value="annulla" formnovalidate>Annulla</button></div>
+  </form>
+</dialog>

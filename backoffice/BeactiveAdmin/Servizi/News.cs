@@ -32,6 +32,13 @@ public sealed class News
     public string ModificataDa => S("modificataDa");
     public string Modificata => S("modificata");
     public bool Importata => Dati["importata"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+    /// <summary>Parola chiave principale (per i controlli SEO del back office).</summary>
+    public string ParolaChiave => S("parolaChiave");
+    /// <summary>Pubblicazione programmata (UTC, ISO 8601): la bozza va online da sola a quell'ora.</summary>
+    public DateTime? PubblicaIl => DateTime.TryParse(S("pubblicaIl"), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d) ? d : null;
+    public bool Programmata => Stato == "bozza" && PubblicaIl != null;
+    /// <summary>Numero di parole del testo (senza tag).</summary>
+    public int Parole => Regex.Matches(Regex.Replace(Corpo, "<[^>]+>", " "), @"[\p{L}\p{N}]+").Count;
     public string Chiave => $"{Categoria}/{Slug}";
     public string Url => $"/news/{Categoria}/{Slug}/";
 }
@@ -161,6 +168,70 @@ public sealed class ArchivioNews(Database db, ILogger<ArchivioNews> log)
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) l.Add((r.GetString(0), (byte[])r.GetValue(1)));
         return l;
+    }
+
+    /// <summary>Elenco delle immagini caricate (senza contenuto), dalla più recente.</summary>
+    public async Task<List<(string Nome, DateTime Creata, string? Da)>> ElencoImmagini(CancellationToken ct = default)
+    {
+        var l = new List<(string, DateTime, string?)>();
+        await using var cn = await db.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT Nome, Creata, CreataDa FROM dbo.NewsImmagini ORDER BY Creata DESC";
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct)) l.Add((r.GetString(0), DateTime.SpecifyKind(r.GetDateTime(1), DateTimeKind.Utc), r.IsDBNull(2) ? null : r.GetString(2)));
+        return l;
+    }
+
+    // --- versioni delle news (tabella dbo.NewsVersioni, se c'è): una copia a ogni salvataggio, per tornare indietro
+    bool? _versioni;
+    async Task<bool> VersioniDisponibili(SqlConnection cn, CancellationToken ct)
+    {
+        if (_versioni is { } v) return v;
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT CASE WHEN OBJECT_ID(N'dbo.NewsVersioni', N'U') IS NULL THEN 0 ELSE 1 END";
+        var ok = Convert.ToInt32(await cmd.ExecuteScalarAsync(ct)) == 1;
+        if (ok) _versioni = true; // se manca si ricontrolla alla prossima occasione (lo script può essere lanciato dopo)
+        return ok;
+    }
+
+    public async Task SalvaVersione(JsonObject dati, string utente, string nota, CancellationToken ct = default)
+    {
+        try
+        {
+            var n = new News { Dati = dati };
+            await using var cn = await db.Apri(ct);
+            if (!await VersioniDisponibili(cn, ct)) return;
+            await Esegui(cn, null, "INSERT INTO dbo.NewsVersioni (Categoria, Slug, Autore, Nota, Dati) VALUES (@c, @s, @u, @n, @j)", ct,
+                ("@c", n.Categoria), ("@s", n.Slug), ("@u", utente), ("@n", Tronca(nota, 200)), ("@j", dati.ToJsonString(JsonScrittura)));
+        }
+        catch (SqlException e) { log.LogWarning(e, "Versione della news non salvata"); }
+    }
+
+    public sealed record Versione(int Id, DateTime Quando, string? Autore, string? Nota);
+
+    public async Task<List<Versione>> Versioni(string categoria, string slug, CancellationToken ct = default)
+    {
+        var l = new List<Versione>();
+        await using var cn = await db.Apri(ct);
+        if (!await VersioniDisponibili(cn, ct)) return l;
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT TOP (30) Id, Quando, Autore, Nota FROM dbo.NewsVersioni WHERE Categoria = @c AND Slug = @s ORDER BY Id DESC";
+        cmd.Parameters.AddWithValue("@c", categoria);
+        cmd.Parameters.AddWithValue("@s", slug);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        while (await r.ReadAsync(ct))
+            l.Add(new(r.GetInt32(0), DateTime.SpecifyKind(r.GetDateTime(1), DateTimeKind.Utc), r.IsDBNull(2) ? null : r.GetString(2), r.IsDBNull(3) ? null : r.GetString(3)));
+        return l;
+    }
+
+    public async Task<JsonObject?> DatiVersione(int id, CancellationToken ct = default)
+    {
+        await using var cn = await db.Apri(ct);
+        if (!await VersioniDisponibili(cn, ct)) return null;
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "SELECT Dati FROM dbo.NewsVersioni WHERE Id = @id";
+        cmd.Parameters.AddWithValue("@id", id);
+        return await cmd.ExecuteScalarAsync(ct) is string j ? JsonNode.Parse(j)?.AsObject() : null;
     }
 
     static string Tronca(string s, int max) => s.Length <= max ? s : s[..max];

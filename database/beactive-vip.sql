@@ -41,6 +41,22 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_News_Stato_Data' AND 
   CREATE INDEX IX_News_Stato_Data ON dbo.News (Stato, Data DESC);
 GO
 
+-- Versioni delle news: una copia completa a ogni salvataggio dal back office (per riaprirla e tornare indietro)
+IF OBJECT_ID(N'dbo.NewsVersioni', N'U') IS NULL
+CREATE TABLE dbo.NewsVersioni (
+  Id        int IDENTITY(1,1) NOT NULL CONSTRAINT PK_NewsVersioni PRIMARY KEY,
+  Categoria nvarchar(50)  NOT NULL,
+  Slug      nvarchar(120) NOT NULL,
+  Quando    datetime2(0)  NOT NULL CONSTRAINT DF_NewsVersioni_Quando DEFAULT SYSUTCDATETIME(),
+  Autore    nvarchar(100) NULL,
+  Nota      nvarchar(200) NULL,
+  Dati      nvarchar(max) NOT NULL CONSTRAINT CK_NewsVersioni_Dati CHECK (ISJSON(Dati) = 1)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_NewsVersioni_News' AND object_id = OBJECT_ID(N'dbo.NewsVersioni'))
+  CREATE INDEX IX_NewsVersioni_News ON dbo.NewsVersioni (Categoria, Slug, Id DESC);
+GO
+
 -- =====================================================================================================
 -- Bea, l'assistente virtuale del sito: conversazioni con i visitatori e addestramento (back office → Bea)
 -- Niente IP né cookie: la conversazione ha un identificativo casuale creato nel browser; email, telefoni,
