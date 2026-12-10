@@ -4,6 +4,8 @@
   'use strict';
   if (window.__beAssistente) return;
   window.__beAssistente = true;
+  /* Sul telefono per ora Bea non c'è: il pulsante e la chat coprivano la pagina (soluzione alternativa da studiare) */
+  if (window.matchMedia && window.matchMedia('(max-width: 768px)').matches) return;
 
   var API = window.BEACTIVE_ASSISTENTE_API || '/admin/api/assistente';
   var CHIAVE = 'be-assistente-chat';
