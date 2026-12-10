@@ -119,6 +119,69 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         return (-Num(b.D, "ordine")).CompareTo(-Num(a.D, "ordine"));
     }
 
+    // ---------------------------------------------------------------- immagini mancanti
+    // Alcune news del vecchio sito hanno immagini che sul server non ci sono più: al loro posto si usa
+    // l'immagine di un'altra news della stessa categoria (scelta fissa per news, così non cambia a ogni generazione).
+
+    HashSet<string> ImmaginiPresenti()
+    {
+        var dir = new[] { opzioni.Value.SitoProduzione, opzioni.Value.RadiceSito }
+            .Select(r => Path.Combine(r ?? "", "img_news")).FirstOrDefault(Directory.Exists);
+        return dir == null ? new(StringComparer.OrdinalIgnoreCase)
+            : Directory.EnumerateFiles(dir).Select(Path.GetFileName).OfType<string>().ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Nome del file se l'immagine è nella cartella img_news del sito (anche con l'indirizzo completo), altrimenti null.</summary>
+    static string? NomeImgNews(string? url)
+    {
+        if (!Vero(url)) return null;
+        var m = ImgNews().Match(url!);
+        return m.Success ? Uri.UnescapeDataString(m.Groups[1].Value.Split('?', '#')[0]) : null;
+    }
+
+    void SostituisciImmaginiMancanti(List<Voce> news)
+    {
+        var presenti = ImmaginiPresenti();
+        if (presenti.Count == 0) return;   // cartella non raggiungibile: meglio non toccare nulla
+        bool Ok(string? url) => Vero(url) && (NomeImgNews(url) is not { } f || presenti.Contains(f));
+        var perCategoria = news.Where(v => Ok(v["immagine"]) && NomeImgNews(v["immagine"]) != null)
+            .GroupBy(v => v["categoria"] ?? "").ToDictionary(g => g.Key, g => g.ToList());
+        var tutte = perCategoria.Values.SelectMany(l => l).ToList();
+        var sostituite = 0;
+        for (var i = 0; i < news.Count; i++)
+        {
+            var v = news[i];
+            var imgOk = Ok(v["immagine"]);
+            var minOk = !Vero(v["miniatura"]) || Ok(v["miniatura"]);
+            if (imgOk && minOk) continue;
+            var d = v.D.DeepClone().AsObject();   // copia: i dati in memoria restano quelli salvati
+            if (imgOk) d["miniatura"] = v["immagine"];
+            else
+            {
+                var pool = perCategoria.TryGetValue(v["categoria"] ?? "", out var l) && l.Count > 0 ? l : tutte;
+                if (pool.Count == 0) { d.Remove("immagine"); d.Remove("miniatura"); }
+                else
+                {
+                    var scelta = pool[(int)(Impronta(v.Url) % (uint)pool.Count)];
+                    if (scelta.Url == v.Url && pool.Count > 1) scelta = pool[(pool.IndexOf(scelta) + 1) % pool.Count];
+                    d["immagine"] = scelta["immagine"];
+                    d["miniatura"] = Ok(scelta["miniatura"]) && Vero(scelta["miniatura"]) ? scelta["miniatura"] : scelta["immagine"];
+                }
+            }
+            news[i] = new Voce { D = d, Url = v.Url, Archivio = v.Archivio };
+            sostituite++;
+        }
+        if (sostituite > 0) log.LogInformation("News con immagine sostituita da un'altra della stessa categoria: {N}", sostituite);
+    }
+
+    /// <summary>Impronta stabile (FNV-1a) di un testo: la stessa a ogni avvio, a differenza di GetHashCode.</summary>
+    static uint Impronta(string t)
+    {
+        var h = 2166136261u;
+        foreach (var b in System.Text.Encoding.UTF8.GetBytes(t)) { h ^= b; h *= 16777619u; }
+        return h;
+    }
+
     static List<Voce> Ordina(IEnumerable<Voce> v) => v.OrderBy(x => x, Comparer<Voce>.Create(Confronta)).ToList();
 
     string Modello(string nome) => File.ReadAllText(Path.Combine(env.ContentRootPath, "ModelliNews", nome));
@@ -141,6 +204,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             { log.LogWarning("News senza data valida, non pubblicata: {Chiave}", n.Chiave); continue; }
             news.Add(new Voce { D = d, Url = $"/news/{n.Categoria}/{n.Slug}/" });
         }
+        SostituisciImmaginiMancanti(news);
 
         var arch = archivioJson["elenchi"]?.AsArray().OfType<JsonObject>().ToList() ?? new();
         var elenchi = new Dictionary<string, List<Voce>>();
@@ -454,6 +518,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     [GeneratedRegex(@"/assets/site\.js\?v=[0-9a-f]+")] private static partial Regex VersioneJs();
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*\">\n?")] private static partial Regex RobotsMeta();
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*noindex", RegexOptions.IgnoreCase)] private static partial Regex NoIndex();
+    [GeneratedRegex(@"^(?:https?:)?(?://(?:www\.)?beactive\.(?:it|vip))?/img_news/([^/]+)$", RegexOptions.IgnoreCase)] private static partial Regex ImgNews();
     [GeneratedRegex("href=\"https://blog\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkBlog();
     [GeneratedRegex("href=\"https://www\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkAssoluti();
     [GeneratedRegex("href=\"(/[^\"#]*)(#[^\"]*)?\"")] private static partial Regex LinkRelativi();
