@@ -1,0 +1,78 @@
+@page
+@model BeactiveAdmin.Pages.Bea.IndexModel
+@{ ViewData["Titolo"] = "Bea · Conversazioni"; }
+<div class="intesta">
+  <h1>Bea · Conversazioni</h1>
+  <nav class="schede"><a class="attiva" asp-page="/Bea/Index">Conversazioni</a><a asp-page="/Bea/Addestramento">Addestramento</a></nav>
+</div>
+<p class="sub">Le conversazioni dei visitatori con Bea su www.beactive.it, giorno per giorno (ora italiana). Non si salvano IP né cookie; email, telefoni, codici fiscali e IBAN sono oscurati.</p>
+
+@if (Model.Giorni.Count == 0)
+{
+  <p class="avviso">Ancora nessuna conversazione registrata.</p>
+}
+else
+{
+<div class="bea-griglia">
+  <aside class="bea-giorni">
+    <h2>Giorni</h2>
+    <ul>
+    @foreach (var g in Model.Giorni)
+    {
+      <li class="@(g.Giorno == Model.Scelto ? "attivo" : "")">
+        <a asp-page="/Bea/Index" asp-route-giorno="@g.Giorno.ToString("yyyy-MM-dd")">
+          <b>@g.Giorno.ToString("ddd d MMM", BeactiveAdmin.Pages.Bea.IndexModel.It)</b>
+          <small>@g.Conversazioni conv. · @g.Domande domande@(g.Verifiche > 0 ? $" · {g.Verifiche} verifiche" : "")@(g.Shop > 0 ? $" · {g.Shop} allo shop" : "")</small>
+        </a>
+      </li>
+    }
+    </ul>
+  </aside>
+
+  <section>
+    @if (Model.Scelto is { } giorno)
+    {
+      <h2 class="bea-titolo-giorno">@BeactiveAdmin.Pages.Bea.IndexModel.GiornoLungo(giorno)</h2>
+      <form method="get" class="filtri">
+        <input type="hidden" name="giorno" value="@giorno.ToString("yyyy-MM-dd")">
+        <select name="tipo" onchange="this.form.submit()" aria-label="Tipo di richiesta">
+          <option value="">Tutti i tipi di richiesta</option>
+          @foreach (var c in Model.Categorie)
+          {
+            var n = Model.PerTipo.GetValueOrDefault(c.Id);
+            <option value="@c.Id" selected="@(Model.Tipo == c.Id)">@c.Nome (@n)</option>
+          }
+        </select>
+        <input type="search" name="q" value="@Model.Q" placeholder="Cerca nelle domande e risposte">
+        <button class="btn btn-sec btn-piccolo">Filtra</button>
+        <span class="conta">@Model.Elenco.Count conversazioni</span>
+      </form>
+
+      @foreach (var c in Model.Elenco)
+      {
+        <details class="bea-conv">
+          <summary>
+            <span class="nowrap">@BeactiveAdmin.Pages.Bea.IndexModel.Ora(c.Turni[0].T)</span>
+            <span class="bea-prima">@c.Turni[0].Domanda</span>
+            <span class="bea-etichette">
+              @foreach (var t in c.Tipi) { <span class="bea-tipo t-@t">@Model.NomeTipo(t)</span> }
+              <span class="conta">@c.Turni.Count @(c.Turni.Count == 1 ? "domanda" : "domande")</span>
+            </span>
+          </summary>
+          @foreach (var t in c.Turni)
+          {
+            <div class="bea-turno">
+              <div class="bea-msg utente"><small>@BeactiveAdmin.Pages.Bea.IndexModel.Ora(t.T) · visitatore</small>@t.Domanda</div>
+              <div class="bea-msg bea">
+                <small>Bea · <span class="bea-tipo t-@t.Tipo">@Model.NomeTipo(t.Tipo)</span>@(t.Copertura ? " · verifica copertura" : "")@(t.Shop ? " · passaggio allo shop" : "")@(t.Errore ? " · errore" : "")</small>
+                @BeactiveAdmin.Pages.Bea.IndexModel.Leggibile(t.Risposta)
+              </div>
+              <a class="btn btn-sec btn-piccolo" asp-page="/Bea/Addestramento" asp-route-categoria="@t.Tipo" asp-route-domanda="@t.Domanda" asp-fragment="cat-@t.Tipo">Migliora questa risposta</a>
+            </div>
+          }
+        </details>
+      }
+    }
+  </section>
+</div>
+}

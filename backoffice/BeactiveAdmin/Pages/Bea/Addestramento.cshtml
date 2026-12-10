@@ -1,0 +1,88 @@
+@page
+@model BeactiveAdmin.Pages.Bea.AddestramentoModel
+@{ ViewData["Titolo"] = "Bea · Addestramento"; }
+<div class="intesta">
+  <h1>Bea · Addestramento</h1>
+  <nav class="schede"><a asp-page="/Bea/Index">Conversazioni</a><a class="attiva" asp-page="/Bea/Addestramento">Addestramento</a></nav>
+</div>
+<p class="sub">
+  Qui si decide come risponde Bea: lo stile, le istruzioni per ogni tipo di richiesta, gli esempi di risposte approvate e le informazioni che conosce.
+  Le modifiche valgono dalla risposta successiva al salvataggio.
+  @if (Model.Dati.Aggiornato is { } a) { <span>Ultima modifica: @BeactiveAdmin.Pages.IndexModel.DataOra(a)@(Model.Dati.Autore is { } u ? $" ({u})" : "").</span> }
+</p>
+
+<form method="post" asp-page-handler="Prova" class="bea-prova" id="prova">
+  <h2>Prova Bea</h2>
+  <p class="meta">Fai una domanda come un visitatore: Bea risponde con l'addestramento salvato (salva prima le modifiche). Le prove non finiscono nelle conversazioni.</p>
+  <div class="bea-prova-riga">
+    <input name="Prova" value="@Model.Prova" placeholder="Es. Che differenza c'è tra Full e IperFiber?" aria-label="Domanda di prova" maxlength="1000">
+    <button class="btn">Chiedi a Bea</button>
+  </div>
+  @if (Model.RispostaProva is { } r)
+  {
+    <div class="bea-msg bea"><small>Bea@(Model.TipoProva is { } tp ? $" · tipo di richiesta: {tp}" : "")</small>@r</div>
+  }
+</form>
+
+<form method="post" asp-page-handler="Salva" id="form-bea">
+  <div class="bea-barra">
+    <button class="btn">Salva l'addestramento</button>
+    <span class="conta">Lunghezza di istruzioni e conoscenza: @Model.LunghezzaPrompt.ToString("N0") caratteri</span>
+  </div>
+
+  <section class="bea-blocco" id="stile">
+    <h2>Stile e tono</h2>
+    <p class="meta">Vale per tutte le risposte. Le regole tecniche (verifica copertura, pulsante dello shop, niente dati personali) sono fisse e prevalgono.</p>
+    <label class="sr-only" for="Stile">Stile e tono</label>
+    <textarea id="Stile" name="Stile" rows="8">@Model.Stile</textarea>
+    <button class="link" form="ripristina-stile">Ripristina il testo predefinito</button>
+  </section>
+
+  <h2>Istruzioni per tipo di richiesta</h2>
+  <p class="meta">Bea riceve le istruzioni di tutti i tipi e applica quelle pertinenti. Le parole chiave servono a classificare le domande nelle conversazioni (bastano le prime lettere: «prezz» vale per prezzo e prezzi).</p>
+
+  @for (var i = 0; i < Model.Categorie.Count; i++)
+  {
+    var c = Model.Categorie[i];
+    var aperta = Model.Categoria == c.Id;
+    <details class="bea-blocco" id="cat-@c.Id" open="@aperta">
+      <summary><span class="bea-tipo t-@c.Id">@c.Nome</span> <span class="conta">@c.Esempi.Count @(c.Esempi.Count == 1 ? "esempio" : "esempi")</span></summary>
+      <input type="hidden" name="Categorie[@i].Id" value="@c.Id">
+      <label>Nome<input name="Categorie[@i].Nome" value="@c.Nome"></label>
+      <label>Parole chiave (separate da virgole)<input name="Categorie[@i].Parole" value="@c.Parole"></label>
+      <label>Istruzioni per Bea<textarea name="Categorie[@i].Istruzioni" rows="9">@c.Istruzioni</textarea></label>
+
+      <h3>Esempi di risposte approvate</h3>
+      <p class="meta">Una domanda tipica e la risposta come la vorresti. Per togliere un esempio svuota i due campi e salva.</p>
+      @for (var j = 0; j < c.Esempi.Count; j++)
+      {
+        <div class="bea-esempio">
+          <label>Domanda<input name="Categorie[@i].Esempi[@j].Domanda" value="@c.Esempi[j].Domanda"></label>
+          <label>Risposta<textarea name="Categorie[@i].Esempi[@j].Risposta" rows="3">@c.Esempi[j].Risposta</textarea></label>
+        </div>
+      }
+      <div class="bea-esempio nuovo">
+        <label>Nuovo esempio: domanda<input name="Categorie[@i].Esempi[@c.Esempi.Count].Domanda" value="@(aperta ? Model.Domanda : "")"></label>
+        <label>Risposta ideale<textarea name="Categorie[@i].Esempi[@c.Esempi.Count].Risposta" rows="3" placeholder="Scrivi la risposta che Bea dovrebbe dare"></textarea></label>
+      </div>
+      <button class="link" form="ripristina-@c.Id">Ripristina nome, parole e istruzioni predefinite</button>
+    </details>
+  }
+
+  <section class="bea-blocco" id="conoscenza">
+    <h2>Conoscenza</h2>
+    <p class="meta">Le informazioni su offerte, prezzi, servizi e pagine del sito: Bea usa solo queste. @(Model.ConoscenzaModificata ? "Modificata dal back office." : "È quella pubblicata con il programma.") Formato Markdown.</p>
+    <label class="sr-only" for="Conoscenza">Conoscenza</label>
+    <textarea id="Conoscenza" name="Conoscenza" rows="24" class="mono">@Model.Conoscenza</textarea>
+    @if (Model.ConoscenzaModificata) { <button class="link" form="ripristina-conoscenza">Torna alla conoscenza pubblicata con il programma</button> }
+  </section>
+
+  <div class="bea-barra"><button class="btn">Salva l'addestramento</button></div>
+</form>
+
+<form method="post" asp-page-handler="Ripristina" asp-route-id="stile" id="ripristina-stile" class="inline" onsubmit="return confirm('Ripristinare lo stile predefinito?')"></form>
+<form method="post" asp-page-handler="Ripristina" asp-route-id="conoscenza" id="ripristina-conoscenza" class="inline" onsubmit="return confirm('Tornare alla conoscenza pubblicata con il programma? Le modifiche fatte qui si perdono.')"></form>
+@foreach (var c in Model.Categorie)
+{
+  <form method="post" asp-page-handler="Ripristina" asp-route-id="@c.Id" id="ripristina-@c.Id" class="inline" onsubmit="return confirm('Ripristinare il testo predefinito di questo tipo di richiesta? Gli esempi restano.')"></form>
+}

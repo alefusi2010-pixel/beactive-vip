@@ -85,6 +85,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AllowAnonymousToPage("/Login");
     o.Conventions.AuthorizePage("/Utenti", "Amministratore");
     o.Conventions.AuthorizePage("/Registro", "Amministratore");
+    o.Conventions.AuthorizeFolder("/Bea", "Amministratore");
 });
 builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
@@ -93,6 +94,8 @@ builder.Services.AddSingleton<ArchivioNews>();
 builder.Services.AddSingleton<GeneratoreNews>();
 builder.Services.AddHttpClient<GitHub>();
 builder.Services.AddHostedService<AvvioNews>();
+builder.Services.AddSingleton<AddestramentoBea>();
+builder.Services.AddSingleton<ConversazioniBea>();
 builder.Services.AddHttpClient<Assistente>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
 builder.Services.AddHttpClient<Indirizzi>();
@@ -186,7 +189,10 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
         .TakeLast(12).ToList();
     while (chat.Count > 0 && chat[0].Ruolo == "assistente") chat.RemoveAt(0);
     if (chat.Count == 0 || chat[^1].Ruolo != "utente") return Results.BadRequest();
-    var esito = await assistente.RispondiAsync(chat, ct);
+    // identificativo casuale della conversazione (dal browser, solo per la scheda aperta); senza: dal primo messaggio
+    var conv = r?.Conversazione is { Length: >= 8 and <= 40 } c && c.All(ch => char.IsAsciiLetterOrDigit(ch) || ch == '-') ? c
+        : "s-" + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(chat[0].Testo)))[..12];
+    var esito = await assistente.RispondiAsync(chat, ct, conv);
     return Results.Json(new { testo = esito.Testo, errore = esito.Errore, indirizzo = esito.Indirizzo });
 }).AllowAnonymous().RequireRateLimiting("assistente").DisableAntiforgery();
 
@@ -226,7 +232,7 @@ static async Task<IResult> RispostaIndirizzi<T>(HttpContext ctx, Task<T?>? ricer
     return Results.Json(elenco);
 }
 
-record RichiestaAssistente(List<MessaggioRichiesta>? Messaggi);
+record RichiestaAssistente(List<MessaggioRichiesta>? Messaggi, string? Conversazione = null);
 record MessaggioRichiesta(string Ruolo, string Testo);
 
 static class Console_
