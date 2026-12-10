@@ -74,3 +74,43 @@ legend{font-size:20px;padding:0 6px}
 .modulo-stretto h2{margin-top:0}
 .azioni-riga{display:flex;flex-wrap:wrap;gap:6px}
 .azioni-riga input{padding:6px 10px;border:1px solid var(--linea);border-radius:8px;width:150px}
+/* Bea: conversazioni e addestramento */
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.schede{display:flex;gap:4px;background:var(--nebbia);padding:4px;border-radius:999px}
+.schede a{padding:8px 16px;border-radius:999px;text-decoration:none;color:var(--verde);font-weight:600}
+.schede a.attiva{background:var(--verde);color:#fff}
+.bea-griglia{display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px;align-items:start}
+.bea-giorni{background:#fff;border-radius:14px;padding:12px;box-shadow:0 1px 0 var(--linea);position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.bea-giorni h2{font-size:18px;margin:4px 8px 8px}
+.bea-giorni ul{list-style:none;margin:0;padding:0}
+.bea-giorni a{display:block;padding:8px 10px;border-radius:10px;text-decoration:none;color:var(--testo)}
+.bea-giorni a:hover{background:#f4faf6}
+.bea-giorni li.attivo a{background:var(--verde);color:#fff}
+.bea-giorni small{display:block;font-size:13px;opacity:.8}
+.bea-titolo-giorno{text-transform:capitalize;margin-top:0}
+.bea-conv{background:#fff;border-radius:14px;box-shadow:0 1px 0 var(--linea);margin:0 0 10px}
+.bea-conv>summary{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px;cursor:pointer}
+.bea-prima{flex:1 1 300px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bea-etichette{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.bea-tipo{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:600;background:#eef2f0;color:#2d3d36}
+.bea-tipo.t-offerte{background:#e6f0ff;color:#1d4fa0}.bea-tipo.t-copertura{background:#dcf5e6;color:#0b5a32}
+.bea-tipo.t-attivazione{background:#fff0e6;color:#9a3a06}.bea-tipo.t-flexy{background:#f3e8ff;color:#6b2bb0}
+.bea-tipo.t-assistenza{background:#fde8e8;color:#9b1d1d}.bea-tipo.t-modem{background:#e6f7f7;color:#11615f}
+.bea-tipo.t-business{background:#f0f0f0;color:#333}.bea-tipo.t-altro{background:#f5f5f5;color:#666}
+.bea-turno{padding:4px 16px 14px;border-top:1px solid var(--linea)}
+.bea-msg{white-space:pre-wrap;padding:10px 14px;border-radius:14px;margin:10px 0 6px;max-width:820px}
+.bea-msg small{display:block;font-size:12px;color:var(--grigio);margin-bottom:4px;white-space:normal}
+.bea-msg.utente{background:var(--nebbia);margin-left:auto;margin-right:0}
+.bea-msg.bea{background:#fff7f2;border:1px solid #ffd9c4}
+.bea-prova,.bea-blocco{background:#fff;border-radius:14px;padding:16px 20px;box-shadow:0 1px 0 var(--linea);margin:0 0 16px}
+.bea-blocco>summary{cursor:pointer;display:flex;gap:10px;align-items:center;font-size:18px}
+.bea-blocco[open]>summary{margin-bottom:12px}
+.bea-prova-riga{display:flex;gap:10px}
+.bea-prova-riga input{flex:1;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;font:inherit}
+.bea-blocco textarea{width:100%;padding:10px 12px;border:1px solid var(--linea);border-radius:10px;font:400 15px/1.5 Barlow,sans-serif}
+textarea.mono{font:13px/1.5 ui-monospace,Menlo,Consolas,monospace}
+.bea-esempio{border-left:3px solid var(--linea);padding-left:12px;margin:0 0 10px}
+.bea-esempio.nuovo{border-left-color:var(--arancio)}
+.bea-barra{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:0 0 16px;position:sticky;top:0;z-index:3;background:#f7faf8;padding:8px 0}
+@media (max-width:900px){.bea-griglia{grid-template-columns:1fr}.bea-giorni{position:static;max-height:none}}
+.bea-blocco button.link{color:var(--verde2);text-decoration:underline;font-size:14px;font-weight:500;margin-top:6px}

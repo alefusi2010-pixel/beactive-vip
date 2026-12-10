@@ -162,6 +162,16 @@
   }
 
   function carica() { try { return JSON.parse(sessionStorage.getItem(CHIAVE) || '[]'); } catch (e) { return []; } }
+  /* identificativo casuale della conversazione, solo per questa scheda (nessun cookie): nel back office raggruppa le domande */
+  function idConversazione() {
+    var id = null;
+    try { id = sessionStorage.getItem(CHIAVE + '-id'); } catch (e) { }
+    if (!id) {
+      id = 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+      try { sessionStorage.setItem(CHIAVE + '-id', id); } catch (e) { }
+    }
+    return id;
+  }
   function salva(c) { try { sessionStorage.setItem(CHIAVE, JSON.stringify(c.slice(-20))); } catch (e) { } }
 
 
@@ -354,7 +364,7 @@
       var attesa = aggiungi('assistente', ''); attesa.innerHTML = '<span class="bea-dots" aria-label="Sto scrivendo"><i></i><i></i><i></i></span>';
       fetch(API, {
         method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messaggi: chat.slice(-12) })
+        body: JSON.stringify({ messaggi: chat.slice(-12), conversazione: idConversazione() })
       }).then(function (r) {
         if (r.status === 429) return { testo: 'Hai fatto molte domande in poco tempo: riprova tra qualche minuto, oppure scrivici da [Supporto e contatti](/supporto-offerte-fibra-adsl/).', errore: true };
         if (!r.ok) throw new Error(r.status);

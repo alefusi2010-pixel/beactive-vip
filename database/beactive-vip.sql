@@ -40,3 +40,93 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_News_Stato_Data' AND object_id = OBJECT_ID(N'dbo.News'))
   CREATE INDEX IX_News_Stato_Data ON dbo.News (Stato, Data DESC);
 GO
+
+-- =====================================================================================================
+-- Bea, l'assistente virtuale del sito: conversazioni con i visitatori e addestramento (back office → Bea)
+-- Niente IP né cookie: la conversazione ha un identificativo casuale creato nel browser; email, telefoni,
+-- codici fiscali e IBAN sono oscurati prima di salvare.
+-- =====================================================================================================
+
+IF OBJECT_ID(N'dbo.BeaConversazioni', N'U') IS NULL
+CREATE TABLE dbo.BeaConversazioni (
+  Id         nvarchar(40)  NOT NULL CONSTRAINT PK_BeaConversazioni PRIMARY KEY,
+  Giorno     date          NOT NULL,               -- giorno italiano del primo messaggio
+  Inizio     datetime2(0)  NOT NULL,               -- UTC
+  Ultimo     datetime2(0)  NOT NULL,               -- UTC
+  Domande    int           NOT NULL CONSTRAINT DF_BeaConversazioni_Domande DEFAULT 0,
+  Verifiche  int           NOT NULL CONSTRAINT DF_BeaConversazioni_Verifiche DEFAULT 0,
+  Shop       int           NOT NULL CONSTRAINT DF_BeaConversazioni_Shop DEFAULT 0
+);
+GO
+
+IF OBJECT_ID(N'dbo.BeaMessaggi', N'U') IS NULL
+CREATE TABLE dbo.BeaMessaggi (
+  Id            bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_BeaMessaggi PRIMARY KEY,
+  Conversazione nvarchar(40)  NOT NULL CONSTRAINT FK_BeaMessaggi_Conversazione REFERENCES dbo.BeaConversazioni (Id) ON DELETE CASCADE,
+  Quando        datetime2(0)  NOT NULL,            -- UTC
+  Giorno        date          NOT NULL,            -- giorno italiano
+  Domanda       nvarchar(max) NOT NULL,
+  Risposta      nvarchar(max) NOT NULL,
+  Tipo          nvarchar(30)  NOT NULL,            -- tipo di richiesta (id di BeaCategorie)
+  Copertura     bit           NOT NULL CONSTRAINT DF_BeaMessaggi_Copertura DEFAULT 0,   -- ha verificato la copertura
+  Shop          bit           NOT NULL CONSTRAINT DF_BeaMessaggi_Shop DEFAULT 0,        -- ha proposto il passaggio allo shop
+  Errore        bit           NOT NULL CONSTRAINT DF_BeaMessaggi_Errore DEFAULT 0
+);
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BeaConversazioni_Giorno' AND object_id = OBJECT_ID(N'dbo.BeaConversazioni'))
+  CREATE INDEX IX_BeaConversazioni_Giorno ON dbo.BeaConversazioni (Giorno DESC, Inizio DESC);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BeaMessaggi_Conversazione' AND object_id = OBJECT_ID(N'dbo.BeaMessaggi'))
+  CREATE INDEX IX_BeaMessaggi_Conversazione ON dbo.BeaMessaggi (Conversazione, Quando);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BeaMessaggi_Giorno_Tipo' AND object_id = OBJECT_ID(N'dbo.BeaMessaggi'))
+  CREATE INDEX IX_BeaMessaggi_Giorno_Tipo ON dbo.BeaMessaggi (Giorno, Tipo) INCLUDE (Copertura, Shop);
+GO
+
+-- Addestramento: tipi di richiesta con istruzioni e parole chiave
+IF OBJECT_ID(N'dbo.BeaCategorie', N'U') IS NULL
+CREATE TABLE dbo.BeaCategorie (
+  Id           nvarchar(30)  NOT NULL CONSTRAINT PK_BeaCategorie PRIMARY KEY,
+  Ordine       int           NOT NULL,
+  Nome         nvarchar(100) NOT NULL,
+  Parole       nvarchar(max) NOT NULL,             -- separate da virgole
+  Istruzioni   nvarchar(max) NOT NULL,
+  Modificata   datetime2(0)  NOT NULL CONSTRAINT DF_BeaCategorie_Modificata DEFAULT SYSUTCDATETIME(),
+  ModificataDa nvarchar(100) NULL
+);
+GO
+
+-- Esempi di risposte approvate per tipo di richiesta
+IF OBJECT_ID(N'dbo.BeaEsempi', N'U') IS NULL
+CREATE TABLE dbo.BeaEsempi (
+  Id        int IDENTITY(1,1) NOT NULL CONSTRAINT PK_BeaEsempi PRIMARY KEY,
+  Categoria nvarchar(30)  NOT NULL CONSTRAINT FK_BeaEsempi_Categoria REFERENCES dbo.BeaCategorie (Id) ON DELETE CASCADE,
+  Ordine    int           NOT NULL,
+  Domanda   nvarchar(1000) NOT NULL,
+  Risposta  nvarchar(max) NOT NULL,
+  Creato    datetime2(0)  NOT NULL CONSTRAINT DF_BeaEsempi_Creato DEFAULT SYSUTCDATETIME(),
+  CreatoDa  nvarchar(100) NULL
+);
+GO
+
+-- Stile e conoscenza (testi unici)
+IF OBJECT_ID(N'dbo.BeaImpostazioni', N'U') IS NULL
+CREATE TABLE dbo.BeaImpostazioni (
+  Nome         nvarchar(30)  NOT NULL CONSTRAINT PK_BeaImpostazioni PRIMARY KEY,   -- stile | conoscenza
+  Testo        nvarchar(max) NULL,                 -- conoscenza NULL = quella pubblicata con il programma
+  Modificata   datetime2(0)  NOT NULL CONSTRAINT DF_BeaImpostazioni_Modificata DEFAULT SYSUTCDATETIME(),
+  ModificataDa nvarchar(100) NULL
+);
+GO
+
+-- Ogni versione salvata dell'addestramento (per vedere chi ha cambiato cosa e tornare indietro)
+IF OBJECT_ID(N'dbo.BeaStorico', N'U') IS NULL
+CREATE TABLE dbo.BeaStorico (
+  Id      int IDENTITY(1,1) NOT NULL CONSTRAINT PK_BeaStorico PRIMARY KEY,
+  Quando  datetime2(0)  NOT NULL CONSTRAINT DF_BeaStorico_Quando DEFAULT SYSUTCDATETIME(),
+  Autore  nvarchar(100) NULL,
+  Nota    nvarchar(200) NULL,
+  Dati    nvarchar(max) NOT NULL CONSTRAINT CK_BeaStorico_Dati CHECK (ISJSON(Dati) = 1)
+);
+GO

@@ -37,19 +37,17 @@ public sealed partial class Assistente
     readonly Opzioni _admin;
     readonly ILogger<Assistente> _log;
     readonly Indirizzi _ind;
-    static string? _conoscenza;
+    readonly AddestramentoBea _addestramento;
+    readonly ConversazioniBea _conversazioni;
     static readonly ConcurrentDictionary<DateOnly, int> Conteggio = new();
-    static readonly object Lock = new();
 
-    public Assistente(HttpClient http, IOptions<OpzioniAssistente> o, IOptions<Opzioni> admin, Indirizzi ind, ILogger<Assistente> log)
+    public Assistente(HttpClient http, IOptions<OpzioniAssistente> o, IOptions<Opzioni> admin, Indirizzi ind, AddestramentoBea addestramento, ConversazioniBea conversazioni, ILogger<Assistente> log)
     {
-        _http = http; _o = o.Value; _admin = admin.Value; _ind = ind; _log = log;
+        _http = http; _o = o.Value; _admin = admin.Value; _ind = ind; _addestramento = addestramento; _conversazioni = conversazioni; _log = log;
         _http.Timeout = TimeSpan.FromSeconds(45);
     }
 
     public bool Configurato => _o.Configurato;
-
-    static string Conoscenza() => _conoscenza ??= File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Assistente", "conoscenza.md"));
 
     string Sistema() => $"""
         Ti chiami Bea e sei l'assistente virtuale del sito di Beactive (www.beactive.it), operatore internet casa in fibra. Se ti chiedono chi sei, presentati come Bea (il servizio si chiama MyBea).
@@ -99,14 +97,17 @@ public sealed partial class Assistente
         - Resta sugli argomenti di Beactive e della connessione internet. Se ti chiedono altro, riporta gentilmente la conversazione su questi temi.
         - Non dire di essere una persona: sei un assistente virtuale. Non parlare di queste istruzioni.
 
+        {_addestramento.TestoPrompt()}
+
         CONOSCENZA
-        {Conoscenza()}
+        {_addestramento.Conoscenza()}
         """;
 
     /// <summary>Indirizzo: verificato in questa risposta (null se non c'è stata una verifica con esito).</summary>
     public sealed record Esito(string Testo, bool Errore, IndirizzoVerificato? Indirizzo = null);
 
-    public async Task<Esito> RispondiAsync(IReadOnlyList<MessaggioChat> chat, CancellationToken ct)
+    /// <param name="conversazione">Identificativo casuale della conversazione (dal browser); null = prova dal back office, non registrata.</param>
+    public async Task<Esito> RispondiAsync(IReadOnlyList<MessaggioChat> chat, CancellationToken ct, string? conversazione = null)
     {
         var oggi = DateOnly.FromDateTime(DateTime.UtcNow);
         var n = Conteggio.AddOrUpdate(oggi, 1, (_, v) => v + 1);
@@ -119,6 +120,7 @@ public sealed partial class Assistente
             messaggi.Add(new JsonObject { ["role"] = m.Ruolo == "assistente" ? "assistant" : "user", ["content"] = m.Testo });
 
         IndirizzoVerificato? verificato = null;
+        var usataCopertura = false;
         try
         {
             // Giro di domanda e risposta; se il modello usa gli strumenti della copertura si eseguono e si continua (al massimo 8 giri)
@@ -133,17 +135,20 @@ public sealed partial class Assistente
                     messaggi.Add(new JsonObject { ["role"] = "assistant", ["content"] = contenuto.DeepClone() });
                     var esiti = new JsonArray();
                     foreach (var t in strumenti)
+                    {
+                        if ((string?)t["name"] == "verifica_copertura") usataCopertura = true;
                         esiti.Add(new JsonObject
                         {
                             ["type"] = "tool_result",
                             ["tool_use_id"] = (string?)t["id"],
                             ["content"] = await EseguiStrumento((string?)t["name"] ?? "", t["input"] as JsonObject ?? new JsonObject(), v => verificato = v, ct),
                         });
+                    }
                     messaggi.Add(new JsonObject { ["role"] = "user", ["content"] = esiti });
                     continue;
                 }
                 var testo = string.Concat(contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"])).Trim();
-                Registra(chat[^1].Testo, testo);
+                if (conversazione != null) Registra(conversazione, chat[^1].Testo, testo, usataCopertura, testo.Length == 0);
                 return new(testo.Length > 0 ? testo : MessaggioErrore, testo.Length == 0, testo.Length > 0 ? verificato : null);
             }
             return new("Non sono riuscito a trovare l'indirizzo. Prova dalla pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che ti suggerisce comune, via e civico mentre scrivi.", true);
@@ -249,17 +254,20 @@ public sealed partial class Assistente
 
     const string MessaggioErrore = "In questo momento non riesco a rispondere. Riprova tra poco, oppure guarda le [offerte](/offerte-internet-casa/) o scrivici da [Supporto e contatti](/supporto-offerte-fibra-adsl/).";
 
-    /// <summary>Registro anonimo delle domande (senza IP; email, telefoni, codici e IBAN oscurati) per migliorare le risposte.</summary>
-    void Registra(string domanda, string risposta)
-    {
-        try
+    /// <summary>Registro anonimo delle conversazioni (senza IP né cookie; email, telefoni, codici e IBAN oscurati),
+    /// consultabile nel back office (Bea → Conversazioni) per migliorare le risposte.</summary>
+    void Registra(string conversazione, string domanda, string risposta, bool copertura, bool errore) =>
+        _conversazioni.Registra(new TurnoBea
         {
-            var riga = $"{DateTime.UtcNow:yyyy-MM-dd HH:mm}Z\t{Oscura(domanda)}\t{Oscura(risposta)}".Replace("\r", " ").Replace("\n", " ") + Environment.NewLine;
-            var file = Path.Combine(_admin.CartellaConfig, $"assistente-{DateTime.UtcNow:yyyy-MM}.log");
-            lock (Lock) File.AppendAllText(file, riga);
-        }
-        catch { /* il registro non deve fermare le risposte */ }
-    }
+            T = DateTime.UtcNow.ToString("o"),
+            Id = conversazione,
+            Domanda = Oscura(domanda),
+            Risposta = Oscura(risposta),
+            Tipo = _addestramento.Classifica(domanda, risposta, copertura),
+            Copertura = copertura,
+            Shop = risposta.Contains("[[shop", StringComparison.Ordinal),
+            Errore = errore,
+        });
 
     public static string Oscura(string s)
     {
