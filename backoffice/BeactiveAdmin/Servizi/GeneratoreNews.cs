@@ -162,7 +162,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 if (pool.Count == 0) { d.Remove("immagine"); d.Remove("miniatura"); }
                 else
                 {
-                    var scelta = pool[(int)(Impronta(v.Url) % (uint)pool.Count)];
+                    var scelta = pool[(int)(ImprontaTesto(v.Url) % (uint)pool.Count)];
                     if (scelta.Url == v.Url && pool.Count > 1) scelta = pool[(pool.IndexOf(scelta) + 1) % pool.Count];
                     d["immagine"] = scelta["immagine"];
                     d["miniatura"] = Ok(scelta["miniatura"]) && Vero(scelta["miniatura"]) ? scelta["miniatura"] : scelta["immagine"];
@@ -175,7 +175,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     }
 
     /// <summary>Impronta stabile (FNV-1a) di un testo: la stessa a ogni avvio, a differenza di GetHashCode.</summary>
-    static uint Impronta(string t)
+    static uint ImprontaTesto(string t)
     {
         var h = 2166136261u;
         foreach (var b in System.Text.Encoding.UTF8.GetBytes(t)) { h ^= b; h *= 16777619u; }
