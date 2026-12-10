@@ -32,9 +32,21 @@ schede = {a['url']: a for a in archivio['elenchi']}
 
 
 WAYBACK = os.environ.get('WAYBACK') == '1'
+# LOCALE=cartella: pagine del vecchio sito copiate dal server (…/news/<categoria>/<slug>/default.asp), trovate dal canonical
+LOCALE = {}
+if os.environ.get('LOCALE'):
+    for f in (ROOT / os.environ['LOCALE']).rglob('default.asp'):
+        m = re.search(rb'rel="canonical" href="https?://(?:www\.)?beactive\.it(/news/[^"]+)"', f.read_bytes())
+        chiave = urllib.parse.unquote((m.group(1).decode('latin-1') if m else '/news/' + '/'.join(f.parts[-3:-1]))).rstrip('/').lower()
+        LOCALE[chiave] = f
 
 
 def get(url):
+    if LOCALE:
+        k = urllib.parse.unquote(url.replace('https://www.beactive.it', '')).rstrip('/').lower()
+        if k not in LOCALE:
+            raise FileNotFoundError('pagina non presente nella copia del vecchio sito')
+        return decodifica(LOCALE[k].read_bytes())
     if WAYBACK:
         # copia originale (id_) più vicina all'ultima versione del vecchio sito
         url = 'https://web.archive.org/web/20261208000000id_/' + url
@@ -177,6 +189,8 @@ righe = [r.strip() for r in (ROOT / os.environ.get('LISTA', 'strumenti/news/da-i
 fatte, saltate, errori = 0, 0, []
 for r in righe:
     path = r.split('|')[0].strip('/')
+    if path.startswith('news/'):
+        path = path[5:]
     cat, slug = path.split('/', 1)
     dest = CONT / cat / f'{slug}.json'
     if dest.exists():
@@ -197,7 +211,8 @@ for r in righe:
     except Exception as e:  # noqa: BLE001
         errori.append(f'{cat}/{slug}: {e}')
         print(f'ERR {cat}/{slug}: {e}', flush=True)
-    time.sleep(1.5 if WAYBACK else 0.3)
+    if not LOCALE:
+        time.sleep(1.5 if WAYBACK else 0.3)
 print(f'\nImportate {fatte}, già presenti {saltate}, errori {len(errori)}')
 for e in errori:
     print('  ' + e)

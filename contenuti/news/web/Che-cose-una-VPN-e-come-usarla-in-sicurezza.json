@@ -1,0 +1,20 @@
+{
+  "categoria": "web",
+  "slug": "Che-cose-una-VPN-e-come-usarla-in-sicurezza",
+  "titoloSeo": "Che cos'è una VPN e come usarla in sicurezza",
+  "descrizione": "Cosa sono e come funzionano le VPN, le reti private virtuali utilizzate per instaurare una connessione tra soggetti.",
+  "titolo": "Identikit di una VPN",
+  "sottotitolo": "Tutto sulle VPN e come gestire le eventuali perdite di dati sensibili",
+  "data": "2025-03-17",
+  "immagine": "https://beactive.it/img_news/Che-cose-una-VPN-e-come-usarla-in-sicurezza.jpg",
+  "immagineAlt": "Identikit di una VPN",
+  "titoloElenco": "Che cos'è una VPN e come usarla in sicurezza",
+  "miniatura": "https://beactive.it/img_news/Che-cose-una-VPN-e-come-usarla-in-sicurezza-thumb.jpg",
+  "miniaturaAlt": "Che cos'è una VPN e come usarla in sicurezza",
+  "corpo": "<p>Abbiamo detto \"mette maggiormente al riparo\", ma, ovviamente, non lo può escludere del tutto. Ed è proprio questo il tema che vogliamo trattare oggi: possibili perdite di dati che possano compromettere la sicurezza informatica durante l'uso di una <strong>VPN</strong>. Esistono diversi tipi di perdite (leak):</p>\n<ul>\n<li><strong>Leak IP:</strong> la rete virtuale privata mostra l’indirizzo dell’utente all’Internet Service Provider;</li>\n<li><strong>Leak DNS:</strong> la VPN non riceve la query del computer, che viene invece inviata direttamente al server DNS dell’ISP.</li>\n<li><strong>Leak WebRTC</strong>:<strong> </strong>un malfunzionamento del browser rende inutile l’attivazione di un Virtual Private Network. </li>\n</ul>\n<p>Come fare, dunque, per individuare e riconoscere questi<strong> leak</strong>? E' possibile ricorrere a strumenti che sono gratuiti e disponibili online. Detto ciò, la procedura da seguire varia in base alla tipologia di <strong>perdita VPN</strong>:</p>\n<ul>\n<li><strong>Leak IP</strong>: in questo caso è necessario<strong> </strong>risalire al proprio <strong>codice identificativo personale</strong>, poi<strong> </strong>connettersi alla VPN e cercare di nuovo l’<strong>indirizzo IP</strong> per<strong> v</strong>erificare che sia diverso rispetto a quello precedente e sia stato simulato l'accesso a Internet da una posizione geografica differente. E in questa fase che entra in azione il tool online per lanciare un<strong> test VPN</strong> utile ad individuare, in modo veloce e semplice, possibili perdite di <strong>IP</strong>. </li>\n<li><strong>Leak DNS</strong>: in questo caso bisogna aprire sia il <strong>browser</strong> che la propria <strong>VPN </strong>e far partire lo strumento online per analizzare la situazione e appurare se sia stata abilitata<strong> </strong>la <strong>protezione dedicata</strong> proprio alle perdite DNS sul proprio <strong>client VPN</strong>. </li>\n<li><strong>Leak WebRTC: </strong>le perdite WebRTC non dipendono direttamente dalla <strong>VPN</strong>, ma software dedicati a questo tipo di leak esistono e costituiscono degli ottimi alleati per fare luce sullo stato dell'arte.</li>\n</ul>\n<p>Il <strong><a href=\"/verifica-copertura/verifica-copertura-fibra/\">web</a></strong>, dunque, è ricco di soluzioni per ovviare alle perdite di dati che possono esporre l'utente, vanificando di fatto, l'effetto di una<strong> VPN</strong>, la cui missione principale è proprio quella di garantire un elevato livello di <strong>sicurezza informatica</strong>, attraverso il mascheramento dell’indirizzo IP e la <strong>crittografia dei dati</strong>. Ma nessuno è infallibile. </p>",
+  "stato": "pubblicata",
+  "ordine": 126,
+  "importata": true,
+  "inElenchi": true,
+  "noindex": true
+}
