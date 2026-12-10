@@ -95,6 +95,7 @@ builder.Services.AddSingleton<GeneratoreNews>();
 builder.Services.AddHttpClient<GitHub>();
 builder.Services.AddHostedService<AvvioNews>();
 builder.Services.AddHostedService<PubblicazioneProgrammata>();
+builder.Services.AddSingleton<ImportazioneNews>();
 builder.Services.AddSingleton<BeaDb>();
 builder.Services.AddSingleton<AddestramentoBea>();
 builder.Services.AddSingleton<ConversazioniBea>();

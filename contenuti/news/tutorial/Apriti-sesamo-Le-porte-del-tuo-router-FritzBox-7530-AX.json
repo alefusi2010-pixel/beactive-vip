@@ -15,5 +15,6 @@
   "stato": "pubblicata",
   "ordine": 17,
   "importata": true,
-  "inElenchi": true
+  "inElenchi": true,
+  "noindex": true
 }

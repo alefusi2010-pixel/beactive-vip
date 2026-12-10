@@ -31,6 +31,8 @@ public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Dat
     [BindProperty] public string Azione { get; set; } = "";
     [BindProperty] public bool ConfermaEliminazione { get; set; }
     [BindProperty] public string ParolaChiave { get; set; } = "";
+    /// <summary>Non indicizzare su Google (la news resta visibile sul sito).</summary>
+    [BindProperty] public bool NonIndicizzare { get; set; }
     /// <summary>Data e ora di pubblicazione programmata, ora italiana (input datetime-local).</summary>
     [BindProperty] public string PubblicaIl { get; set; } = "";
     /// <summary>Data dell'ultima modifica quando l'editor è stato aperto: serve a non sovrascrivere il lavoro di un collega.</summary>
@@ -93,7 +95,7 @@ public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Dat
     {
         Categoria = n.Categoria; NuovoSlug = n.Slug; Titolo = n.Titolo; Sottotitolo = n.Sottotitolo;
         TitoloSeo = n.TitoloSeo; Descrizione = n.Descrizione; Data = n.Data; ImmagineUrl = n.Immagine;
-        ImmagineAlt = n.ImmagineAlt; TitoloElenco = n.TitoloElenco; Corpo = n.Corpo; ParolaChiave = n.ParolaChiave;
+        ImmagineAlt = n.ImmagineAlt; TitoloElenco = n.TitoloElenco; Corpo = n.Corpo; ParolaChiave = n.ParolaChiave; NonIndicizzare = n.NonIndicizzata;
         PubblicaIl = n.PubblicaIl is { } p ? ConversazioniBea.Locale(p).ToString("yyyy-MM-ddTHH:mm") : "";
     }
 
@@ -280,6 +282,7 @@ public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Dat
         d["corpo"] = Corpo;
         d["stato"] = pubblica ? "pubblicata" : "bozza";
         if (string.IsNullOrEmpty(ParolaChiave)) d.Remove("parolaChiave"); else d["parolaChiave"] = ParolaChiave;
+        if (NonIndicizzare) d["noindex"] = true; else d.Remove("noindex");
         if (quando is { } q) d["pubblicaIl"] = q.ToString("yyyy-MM-ddTHH:mm:ssZ"); else d.Remove("pubblicaIl");
         if (Esistente == null)
         {

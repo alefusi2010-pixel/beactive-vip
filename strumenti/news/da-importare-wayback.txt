@@ -1,0 +1,7 @@
+# news del vecchio sito non presenti (o rovinate) nella copia del server: si leggono dalla Wayback Machine
+/news/app/Imparare-una-lingua-con-lAI-Si-puo/
+/news/app/Quali-sono-le-app-piu-scaricate-del-2023/
+/news/bio/I-guru-della-tecnologia-Larry-Ellison/
+/news/bio/I-guru-della-tecnologia-Vint-Cerf-e-Bob-Kahn/
+/news/curiosity/Fibra-ottica-e-telemedicina-il-futuro-della-sanita-digitale/
+/news/device/Perche-i-nuovi-smartphone-amano-una-rete-veloce-/

@@ -7,7 +7,17 @@ i link interni diventano relativi. Le pagine vengono poi generate da genera.mjs 
 Una news già presente nei contenuti non viene toccata.
 
 Uso: python3 strumenti/news/importa.py   (richiede beautifulsoup4)
+
+Opzioni (variabili d'ambiente):
+  LISTA=strumenti/news/da-importare-vecchio-sito.txt   elenco da importare (una news per riga)
+  WAYBACK=1                                            legge le pagine dalla Wayback Machine (il vecchio server non è più su www.beactive.it)
+  CLIC=strumenti/migrazione/gsc-news-clic-....tsv      clic da Search Console degli ultimi 12 mesi (fino a un mese fa):
+                                                       sotto SOGLIA clic in tutto la news ha noindex (resta visibile sul sito),
+                                                       tranne quelle pubblicate da meno di RECENTI giorni
+  SOGLIA=36  RECENTI=60
 """
+import os
+from datetime import date, timedelta
 import json, re, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 from bs4 import BeautifulSoup, Comment
@@ -21,15 +31,33 @@ archivio = json.loads((CONT / '_archivio.json').read_text(encoding='utf-8'))
 schede = {a['url']: a for a in archivio['elenchi']}
 
 
+WAYBACK = os.environ.get('WAYBACK') == '1'
+# LOCALE=cartella: pagine del vecchio sito copiate dal server (…/news/<categoria>/<slug>/default.asp), trovate dal canonical
+LOCALE = {}
+if os.environ.get('LOCALE'):
+    for f in (ROOT / os.environ['LOCALE']).rglob('default.asp'):
+        m = re.search(rb'rel="canonical" href="https?://(?:www\.)?beactive\.it(/news/[^"]+)"', f.read_bytes())
+        chiave = urllib.parse.unquote((m.group(1).decode('latin-1') if m else '/news/' + '/'.join(f.parts[-3:-1]))).rstrip('/').lower()
+        LOCALE[chiave] = f
+
+
 def get(url):
-    for t in range(4):
+    if LOCALE:
+        k = urllib.parse.unquote(url.replace('https://www.beactive.it', '')).rstrip('/').lower()
+        if k not in LOCALE:
+            raise FileNotFoundError('pagina non presente nella copia del vecchio sito')
+        return decodifica(LOCALE[k].read_bytes())
+    if WAYBACK:
+        # copia originale (id_) più vicina all'ultima versione del vecchio sito
+        url = 'https://web.archive.org/web/20261208000000id_/' + url
+    for t in range(5 if WAYBACK else 4):
         try:
             req = urllib.request.Request(urllib.parse.quote(url, safe=':/?&=%,()-'), headers={'User-Agent': UA})
             with urllib.request.urlopen(req, timeout=30) as r:
                 return decodifica(r.read())
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(2 * (t + 1))
+            time.sleep((5 if WAYBACK else 2) * (t + 1))
     raise RuntimeError(f'{url}: {err}')
 
 
@@ -122,11 +150,47 @@ def estrai(html, cat, slug):
     }
 
 
-righe = [r.strip() for r in (ROOT / 'strumenti/news/da-importare.txt').read_text(encoding='utf-8').splitlines()
+# clic da Search Console: le news con meno di SOGLIA clic in 12 mesi vanno in noindex (tranne le recenti)
+CLIC = {}
+if os.environ.get('CLIC'):
+    for riga in (ROOT / os.environ['CLIC']).read_text(encoding='utf-8').splitlines()[1:]:
+        u, c = riga.split('\t')
+        CLIC[u.rstrip('/') + '/'] = CLIC.get(u.rstrip('/') + '/', 0) + int(c)
+SOGLIA = int(os.environ.get('SOGLIA', '36'))
+LIMITE_RECENTI = (date.today() - timedelta(days=int(os.environ.get('RECENTI', '60')))).isoformat()
+
+
+def noindex(n):
+    if not CLIC:
+        return None
+    if n.get('data') and n['data'] >= LIMITE_RECENTI:
+        return False
+    return CLIC.get(f"/news/{n['categoria']}/{n['slug']}/", 0) < SOGLIA
+
+
+if os.environ.get('SOLO_NOINDEX') == '1':
+    # aggiorna soltanto il noindex delle news già importate (senza rileggere le pagine)
+    cambiate = 0
+    for f in sorted(CONT.glob('*/*.json')):
+        n = json.loads(f.read_text(encoding='utf-8'))
+        if not n.get('importata'):
+            continue
+        v = noindex(n)
+        if v is not None and n.get('noindex', False) != v:
+            n['noindex'] = v
+            f.write_text(json.dumps(n, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+            cambiate += 1
+    tot = sum(1 for f in CONT.glob('*/*.json') if json.loads(f.read_text(encoding='utf-8')).get('noindex'))
+    print(f'noindex aggiornato su {cambiate} news; in noindex ora {tot}')
+    sys.exit(0)
+
+righe = [r.strip() for r in (ROOT / os.environ.get('LISTA', 'strumenti/news/da-importare.txt')).read_text(encoding='utf-8').splitlines()
          if r.strip() and not r.startswith('#')]
 fatte, saltate, errori = 0, 0, []
 for r in righe:
     path = r.split('|')[0].strip('/')
+    if path.startswith('news/'):
+        path = path[5:]
     cat, slug = path.split('/', 1)
     dest = CONT / cat / f'{slug}.json'
     if dest.exists():
@@ -138,6 +202,8 @@ for r in righe:
             raise ValueError(f'testo troppo corto ({len(n["corpo"])} caratteri)')
         if not n['data']:
             n['inElenchi'] = False
+        if (ni := noindex(n)) is not None:
+            n['noindex'] = ni
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(json.dumps(n, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
         fatte += 1
@@ -145,7 +211,8 @@ for r in righe:
     except Exception as e:  # noqa: BLE001
         errori.append(f'{cat}/{slug}: {e}')
         print(f'ERR {cat}/{slug}: {e}', flush=True)
-    time.sleep(0.3)
+    if not LOCALE:
+        time.sleep(1.5 if WAYBACK else 0.3)
 print(f'\nImportate {fatte}, già presenti {saltate}, errori {len(errori)}')
 for e in errori:
     print('  ' + e)

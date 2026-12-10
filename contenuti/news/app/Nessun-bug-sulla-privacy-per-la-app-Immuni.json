@@ -1,0 +1,20 @@
+{
+  "categoria": "app",
+  "slug": "Nessun-bug-sulla-privacy-per-la-app-Immuni",
+  "titoloSeo": "Nessun bug sulla privacy per la app Immuni",
+  "descrizione": "Immuni, l’app italiana per il tracciamento dei contatti Covid-19, funziona alla grande e non c'è nessun bug che mina la privacy dei suoi utenti.",
+  "titolo": "Nessun rischio per la privacy sull'app Immuni",
+  "sottotitolo": "Il presunto bug sulla app Immuni che mette a rischio la privacy degli utenti non esiste",
+  "data": "2020-09-15",
+  "immagine": "https://beactive.it/img_news/Nessun-bug-sulla-privacy-per-la-app-Immuni.jpg",
+  "immagineAlt": "Nessun rischio per la privacy sull'app Immuni",
+  "titoloElenco": "Nessun bug sulla privacy per la app Immuni",
+  "miniatura": "https://beactive.it/img_news/Nessun-bug-sulla-privacy-per-la-app-Immuni-thumb.jpg",
+  "miniaturaAlt": "Nessun bug sulla privacy per la app Immuni",
+  "corpo": "<p>Di recente ha creato un po’ di preoccupazione un presunto bug di sicurezza del sistema di <strong>Apple</strong> e <strong>Google</strong> usato anche dall’app italiana <strong>Immuni</strong>.</p>\n<p>I ricercatori Serge Vaudenay e Martin Vuagnoux hanno da poco scoperto una presunta vulnerabilità del framework di Apple e Google che metterebbe a repentaglio la <strong>privacy</strong> di coloro che utilizzano l’app <strong>Immuni</strong>, creata con l’intento di fornire un supporto al sistema sanitario a limitare la diffusione del <strong>Covid-19</strong>.</p>\n<h3><strong><a href=\"/verifica-copertura/verifica-copertura-fibra/\">Verifica la copertura del tuo indiriizzo per l'offerta Fiberevolution di Beactive</a></strong></h3>\n<p>Il sistema di Apple e Google funziona inviando segnali tramite bluetooth LE, e ogni secondo vengono inviati rapidamente quattro segnali identici che includono due informazioni: una di queste è il <strong>MAC Address</strong> del bluetooth, necessario per la trasmissione, l’altro è il <strong>RPI</strong>, Rolling Proximity Identifier, ovvero il pacchetto contenente i dati.<br/>\r\nPer garantire la sicurezza dei dati e per evitare che gli smartphone siano tracciati Apple e Google fanno ruotare questi dati ogni 15 minuti: non appena cambia il MAC Address cambia anche il Proximity ID.</p>\n<p>C’è però un problema in quanto i due ricercatori hanno notato che il cambio non sempre è <strong>sincronizzato</strong> e può capitare che il Mac Address cambi pochi millisecondi dopo il Proximity ID. Questo lascia una sorta di traccia che che permette di collegare i codici generati dagli smartphone prima del cambio con quelli generati dopo la rotazione. La traccia può in teoria essere seguita, anche se in maniera estremamente difficile.</p>\n<p>Attraverso i test effettuati si è scoperto che questa anomalia riguarda solo gli smartphone <strong>Android</strong> piuttosto vecchi, che risultano più lenti nel far girare i codici. Possiamo affermare quindi che non si tratta di un bug della piattaforma di <strong>Exposure Notification Express</strong>. Inoltre questo “bug di sicurezza” era già stato valutato e studiato da Google lo scorso luglio, ed era stato considerato un problema davvero irrisorio sotto il profilo della privacy.</p>\n<p>L’app <strong>Immuni </strong>che ha da poco superato quota <strong>5 milioni di download</strong>, può essere scaricata <strong>gratuitamente</strong> da <a href=\"https://apps.apple.com/it/app/immuni/id1513940977\"><strong>App Store</strong></a> e da <a href=\"https://play.google.com/store/apps/details?id=it.ministerodellasalute.immuni&amp;hl=en\"><strong>Play Store</strong></a>.</p>\n<p><em> La Redazione</em></p>",
+  "stato": "pubblicata",
+  "ordine": 101,
+  "importata": true,
+  "inElenchi": true,
+  "noindex": true
+}

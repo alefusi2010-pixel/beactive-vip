@@ -1,0 +1,38 @@
+# Importa nei contenuti le news del vecchio sito che mancano, leggendole dalla Wayback Machine
+# (il vecchio server non risponde più su www.beactive.it). Aggiunge il noindex in base ai clic di Search Console.
+name: Importa news del vecchio sito
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/news-vecchio-sito]
+    paths: ['strumenti/news/da-importare-wayback.txt', '.github/workflows/importa-news-vecchio-sito.yml']
+
+permissions:
+  contents: write
+
+concurrency: { group: importa-news-vecchio-sito, cancel-in-progress: false }
+
+jobs:
+  importa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q beautifulsoup4
+      - name: Importa
+        env:
+          LISTA: strumenti/news/da-importare-wayback.txt
+          WAYBACK: '1'
+          CLIC: strumenti/migrazione/gsc-news-clic-2025-11-10_2026-11-09.tsv
+        run: python3 strumenti/news/importa.py | tee importazione.log || true
+      - name: Salva i contenuti
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add contenuti/news
+          git diff --cached --quiet && { echo "Nessuna news nuova"; exit 0; }
+          git commit -q -m "Contenuti: news del vecchio sito importate dalla Wayback Machine
+
+          $(tail -n 30 importazione.log)"
+          git pull --rebase -q && git push

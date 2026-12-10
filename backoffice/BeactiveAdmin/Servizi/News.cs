@@ -32,6 +32,8 @@ public sealed class News
     public string ModificataDa => S("modificataDa");
     public string Modificata => S("modificata");
     public bool Importata => Dati["importata"] is JsonValue v && v.TryGetValue<bool>(out var b) && b;
+    /// <summary>Non indicizzare su Google (noindex): la news resta visibile sul sito e negli elenchi.</summary>
+    public bool NonIndicizzata => Dati["noindex"] is JsonValue ni && ni.TryGetValue<bool>(out var x) && x;
     /// <summary>Parola chiave principale (per i controlli SEO del back office).</summary>
     public string ParolaChiave => S("parolaChiave");
     /// <summary>Pubblicazione programmata (UTC, ISO 8601): la bozza va online da sola a quell'ora.</summary>
