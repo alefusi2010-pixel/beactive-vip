@@ -1,0 +1,32 @@
+url	problema	canonical	stato_destinazione	pagina_noindex
+https://www.beactive.it/blog/	altro dominio	https://blog.beactive.it/		False
+https://www.beactive.it/blog/index.php/2022/11/29/tempi-di-attivazione/	altro dominio	https://blog.beactive.it/index.php/2022/11/29/tempi-di-attivazione/		False
+https://www.beactive.it/blog/index.php/2022/11/30/assistenza-beactive-attivazione/	altro dominio	https://blog.beactive.it/index.php/2022/11/30/assistenza-beactive-attivazione/		False
+https://www.beactive.it/blog/index.php/2022/11/30/servizi-beactive/	altro dominio	https://blog.beactive.it/index.php/2022/11/30/servizi-beactive/		False
+https://www.beactive.it/blog/index.php/2022/12/16/come-si-collega-il-router-di-una-connessione-ftth/	altro dominio	https://blog.beactive.it/index.php/2022/12/16/come-si-collega-il-router-di-una-connessione-ftth/		False
+https://www.beactive.it/blog/index.php/2022/12/16/cosa-fare-se-ho-gia-una-linea-telefonica/	altro dominio	https://blog.beactive.it/index.php/2022/12/16/cosa-fare-se-ho-gia-una-linea-telefonica/		False
+https://www.beactive.it/blog/index.php/2022/12/16/recesso-fiberevolution/	altro dominio	https://blog.beactive.it/index.php/2022/12/16/recesso-fiberevolution/		False
+https://www.beactive.it/blog/index.php/2022/12/27/pagamento-beactive/	altro dominio	https://blog.beactive.it/index.php/2022/12/27/pagamento-beactive/		False
+https://www.beactive.it/blog/index.php/2022/12/29/come-cambiare-tecnologia-con-connettivita-gia-attiva/	altro dominio	https://blog.beactive.it/index.php/2022/12/29/come-cambiare-tecnologia-con-connettivita-gia-attiva/		False
+https://www.beactive.it/blog/index.php/2022/12/30/beactive-opinioni/	altro dominio	https://blog.beactive.it/index.php/2022/12/30/beactive-opinioni/		False
+https://www.beactive.it/blog/index.php/2023/01/19/indirizzo-ip-statico-o-dinamico-pubblico-o-privato/	altro dominio	https://blog.beactive.it/index.php/2023/01/19/indirizzo-ip-statico-o-dinamico-pubblico-o-privato/		False
+https://www.beactive.it/blog/index.php/2023/01/27/come-contattare-beactive-per-internet-casa/	altro dominio	https://blog.beactive.it/index.php/2023/01/27/come-contattare-beactive-per-internet-casa/		False
+https://www.beactive.it/blog/index.php/2023/02/13/come-restituire-il-router-beactive/	altro dominio	https://blog.beactive.it/index.php/2023/02/13/come-restituire-il-router-beactive/		False
+https://www.beactive.it/blog/index.php/2023/03/17/noleggio-o-acquisto-del-router-fritzbox/	altro dominio	https://blog.beactive.it/index.php/2023/03/17/noleggio-o-acquisto-del-router-fritzbox/		False
+https://www.beactive.it/blog/index.php/2023/04/13/che-cose-e-a-cosa-serve-internet/	altro dominio	https://blog.beactive.it/index.php/2023/04/13/che-cose-e-a-cosa-serve-internet/		False
+https://www.beactive.it/blog/index.php/2023/04/28/quale-router-abbinare-al-fiberevolution-base/	altro dominio	https://blog.beactive.it/index.php/2023/04/28/quale-router-abbinare-al-fiberevolution-base/		False
+https://www.beactive.it/blog/index.php/2023/05/04/che-significa-migrazione-linea/	altro dominio	https://blog.beactive.it/index.php/2023/05/04/che-significa-migrazione-linea/		False
+https://www.beactive.it/blog/index.php/2023/05/08/la-connessione-non-funziona/	altro dominio	https://blog.beactive.it/index.php/2023/05/08/la-connessione-non-funziona/		False
+https://www.beactive.it/blog/index.php/2023/05/18/che-significa-area-bianca/	altro dominio	https://blog.beactive.it/index.php/2023/05/18/che-significa-area-bianca/		False
+https://www.beactive.it/blog/index.php/2023/06/01/quanti-device-puoi-collegare-alla-rete-wi-fi/	altro dominio	https://blog.beactive.it/index.php/2023/06/01/quanti-device-puoi-collegare-alla-rete-wi-fi/		False
+https://www.beactive.it/blog/index.php/2023/06/26/5-regole-per-navigare-sicuri-su-internet/	altro dominio	https://blog.beactive.it/index.php/2023/06/26/5-regole-per-navigare-sicuri-su-internet/		False
+https://www.beactive.it/blog/index.php/2023/07/03/blocco-sms-in-arrivo-ecco-come-risolvere/	altro dominio	https://blog.beactive.it/index.php/2023/07/03/blocco-sms-in-arrivo-ecco-come-risolvere/		False
+https://www.beactive.it/blog/index.php/2023/07/14/internet-down-ti-diciamo-cosa-fare/	altro dominio	https://blog.beactive.it/index.php/2023/07/14/internet-down-ti-diciamo-cosa-fare/		False
+https://www.beactive.it/fibra-ottica/?utm_source=chatgpt.com	senza parametri (normale)	https://www.beactive.it/fibra-ottica/	200	False
+https://www.beactive.it/copertura-fibra-comuni/index.html	verso altra pagina	https://www.beactive.it/copertura-fibra-comuni/	200	False
+https://www.beactive.it/news/device/La-batteria-infinita-per-lo-smartphone-non-e-cos%C3%AC-lontana/	verso altra pagina	https://www.beactive.it/news/device/La-batteria-infinita-per-lo-smartphone-non-e-così-lontana/	200	False
+https://www.beactive.it/news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range%E2%80%9D/	verso pagina noindex	https://www.beactive.it/news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range”/	200	True
+https://www.beactive.it/news/entertainment/procedura-semplificata-per-smart-working/	verso pagina noindex	https://www.beactive.it/news/entertainment/Procedura-semplificata-per-smart-working/	200	True
+https://www.beactive.it/news/web/Archiviare-sul-cloud-s%C3%AC-ma-non-in-modo-sconsiderato/	verso pagina noindex	https://www.beactive.it/news/web/Archiviare-sul-cloud-sì-ma-non-in-modo-sconsiderato/	200	True
+https://www.beactive.it/news/web/Fibra-in-vacanza-S%C3%AC,-con-le-offerte-FibeRevolution/	verso pagina noindex	https://www.beactive.it/news/web/Fibra-in-vacanza-Sì,-con-le-offerte-FibeRevolution/	200	True
+https://www.beactive.it/news/web/Smart-home-e-fibra-S%C3%AC,-e-non-e-solo-per-la-velocita/	verso pagina noindex	https://www.beactive.it/news/web/Smart-home-e-fibra-Sì,-e-non-e-solo-per-la-velocita/	200	True
