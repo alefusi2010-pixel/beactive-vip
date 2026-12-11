@@ -173,7 +173,7 @@
         <legend>Immagine principale</legend>
         <img class="anteprima-img" id="anteprima-copertina" src="@(string.IsNullOrWhiteSpace(Model.ImmagineUrl) ? "" : Model.ImmagineUrl.StartsWith("/") ? Model.UrlSito + Model.ImmagineUrl : Model.ImmagineUrl)" alt="" hidden="@string.IsNullOrWhiteSpace(Model.ImmagineUrl)">
         <button type="button" class="btn btn-sec btn-piccolo" data-libreria="copertina">Scegli dalla libreria</button>
-        <label>oppure carica una nuova immagine (JPG, PNG o WebP, max 3 MB)
+        <label>oppure carica una nuova immagine (JPG, PNG o WebP, max 10 MB: viene alleggerita in automatico)
           <input type="file" name="FileImmagine" id="FileImmagine" accept="image/jpeg,image/png,image/webp">
         </label>
         <label>Indirizzo dell'immagine
