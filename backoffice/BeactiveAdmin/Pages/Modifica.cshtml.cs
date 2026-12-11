@@ -322,7 +322,9 @@ public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Dat
 
     static async Task<(byte[]? Dati, string Est, string? Errore)> LeggiImmagine(IFormFile f, CancellationToken ct)
     {
-        if (f.Length > 3 * 1024 * 1024) return (null, "", "L'immagine supera 3 MB: riducila prima di caricarla.");
+        // sul server le immagini vengono alleggerite al caricamento: si accettano fino a 10 MB (3 MB altrove)
+        var limite = OperatingSystem.IsWindows() ? 10 : 3;
+        if (f.Length > limite * 1024 * 1024) return (null, "", $"L'immagine supera {limite} MB: riducila prima di caricarla.");
         using var ms = new MemoryStream();
         await f.CopyToAsync(ms, ct);
         var b = ms.ToArray();
@@ -333,7 +335,9 @@ public class ModificaModel(ArchivioNews archivio, GeneratoreNews generatore, Dat
             [0x52, 0x49, 0x46, 0x46, _, _, _, _, 0x57, 0x45, 0x42, 0x50, ..] => ".webp",
             _ => null,
         };
-        return est == null ? (null, "", "Formato immagine non supportato: usa JPG, PNG o WebP.") : (b, est, null);
+        if (est == null) return (null, "", "Formato immagine non supportato: usa JPG, PNG o WebP.");
+        var (leggera, e) = RiduciImmagine.Riduci(b, est);
+        return (leggera, e, null);
     }
 
     IActionResult Anteprima()

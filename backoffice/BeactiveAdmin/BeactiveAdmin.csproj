@@ -11,6 +11,8 @@
   <!-- Database: Microsoft.Data.SqlClient. Senza accesso a NuGet: dotnet build -p:UseStubs=true (mai in produzione) -->
   <ItemGroup Condition="'$(UseStubs)' != 'true'">
     <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.6" />
+    <!-- alleggerimento delle immagini caricate (solo sul server Windows) -->
+    <PackageReference Include="System.Drawing.Common" Version="10.0.0" />
   </ItemGroup>
   <ItemGroup Condition="'$(UseStubs)' == 'true'">
     <Compile Include="../stubs/SqlClientStub.cs" />
