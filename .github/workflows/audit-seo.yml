@@ -1,0 +1,25 @@
+# Analisi SEO e tracciamenti di www.beactive.it: i riepiloghi vengono salvati nel ramo in strumenti/audit/risultati.
+name: Audit SEO sito
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/audit-seo]
+    paths: ['strumenti/audit/*.py', '.github/workflows/audit-seo.yml']
+permissions:
+  contents: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q aiohttp beautifulsoup4
+      - run: python3 strumenti/audit/crawl.py https://www.beactive.it audit.jsonl 20000
+      - run: python3 strumenti/audit/analizza.py audit.jsonl strumenti/audit/risultati www.beactive.it
+      - name: Salva i risultati nel ramo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add strumenti/audit/risultati
+          git commit -q -m "Audit SEO: risultati del $(date -u +%Y-%m-%d)" && git pull --rebase -q && git push || echo "niente da salvare"
