@@ -51,7 +51,7 @@ jobs:
           USER: ${{ secrets.VPS_USER }}
           PORT: ${{ secrets.VPS_PORT || '22' }}
         run: |
-          ls /tmp/leggere | grep -v '^\.tmp-' > /tmp/elenco.txt || true
+          ls /tmp/leggere | grep -v '^\.tmp-' | sed 's|^|./|' > /tmp/elenco.txt || true  # ./ davanti: alcuni nomi iniziano con -
           [ -s /tmp/elenco.txt ] || { echo "Niente da sostituire"; exit 0; }
           tar -czf /tmp/leggere.tgz -C /tmp/leggere -T /tmp/elenco.txt
           scp -i ~/.ssh/deploy_key -P "$PORT" /tmp/leggere.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_news-leggere.tgz"
@@ -65,7 +65,7 @@ jobs:
           $copia = "C:\BeactiveVIP-deploy\img_news-originali\" + (Get-Date -Format "yyyy-MM-dd_HHmm")
           New-Item -ItemType Directory -Force $copia | Out-Null
           $n = 0
-          foreach ($f in Get-ChildItem $tmp -File) {
+          foreach ($f in Get-ChildItem -LiteralPath $tmp -File) {
             $orig = "C:\inetpub\BeactiveIT\img_news\" + $f.Name
             if (Test-Path -LiteralPath $orig) { Copy-Item -LiteralPath $orig -Destination $copia }
             foreach ($sito in "C:\inetpub\BeactiveIT", "C:\inetpub\BeactiveVIP") {
