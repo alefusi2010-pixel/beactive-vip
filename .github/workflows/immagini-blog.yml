@@ -1,0 +1,64 @@
+# Porta in img_news (produzione e anteprima) le immagini di blog.beactive.it usate da guide e news, alleggerite.
+# Nome: blog-AAAA-MM-<file>; il back office le usa al posto di quelle del blog quando ci sono. Non sovrascrive.
+name: Immagini dal blog
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/immagini-blog]
+    paths: ['strumenti/immagini/blog.py', '.github/workflows/immagini-blog.yml']
+
+concurrency: { group: immagini-news, cancel-in-progress: false }
+
+jobs:
+  porta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumenti
+        run: |
+          sudo apt-get install -y -qq pngquant >/dev/null
+          pip install -q pillow
+      - name: Scarica dal blog
+        run: |
+          mkdir -p /tmp/blog /tmp/blog-leggere
+          ok=0; ko=0
+          while IFS=$'\t' read -r url nome; do
+            if curl -fsSL --retry 3 --max-time 60 -A 'BeactiveSito/1.0 (+https://www.beactive.it)' -o "/tmp/blog/$nome" "$url" \
+               && file -b --mime-type "/tmp/blog/$nome" | grep -q '^image/'; then ok=$((ok+1)); else ko=$((ko+1)); echo "non scaricata: $url"; rm -f "/tmp/blog/$nome"; fi
+          done < <(python3 strumenti/immagini/blog.py)
+          echo "Scaricate: $ok, non scaricate: $ko" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Alleggerisci
+        run: |
+          python3 strumenti/immagini/ottimizza.py /tmp/blog /tmp/blog-leggere | tee -a "$GITHUB_STEP_SUMMARY"
+          # quelle che non si alleggeriscono di almeno il 10% si portano così come sono
+          for f in /tmp/blog/*; do [ -e "/tmp/blog-leggere/$(basename "$f")" ] || cp "$f" /tmp/blog-leggere/; done
+          rm -f /tmp/blog-leggere/.tmp-*
+          tar -czf /tmp/blog.tgz -C /tmp/blog-leggere .
+      - name: Copia sul server
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          scp -i ~/.ssh/deploy_key -P "$PORT" /tmp/blog.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_blog.tgz"
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps '$ErrorActionPreference = "Stop"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; $tmp = "$inc\img_blog"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory $tmp | Out-Null
+          tar -xzf "$inc\img_blog.tgz" -C $tmp
+          foreach ($sito in "C:\inetpub\BeactiveIT", "C:\inetpub\BeactiveVIP") {
+            if (-not (Test-Path $sito)) { continue }
+            New-Item -ItemType Directory -Force "$sito\img_news" | Out-Null
+            robocopy $tmp "$sito\img_news" /E /XC /XN /XO /NFL /NDL /NJH /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "robocopy errore $LASTEXITCODE" }
+            "$sito\img_news: " + (Get-ChildItem "$sito\img_news" -Filter "blog-*" -File).Count + " immagini del blog"
+          }
+          Remove-Item $tmp -Recurse -Force; Remove-Item "$inc\img_blog.tgz" -Force'
