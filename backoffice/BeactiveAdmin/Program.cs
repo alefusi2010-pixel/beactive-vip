@@ -25,6 +25,7 @@ builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_"); // le variabili
 builder.Services.Configure<Opzioni>(builder.Configuration.GetSection("Admin"));
 builder.Services.Configure<OpzioniAssistente>(builder.Configuration.GetSection("Assistente"));
 builder.Services.Configure<OpzioniIndirizzi>(builder.Configuration.GetSection("Indirizzi"));
+builder.Services.Configure<OpzioniPercorso>(builder.Configuration.GetSection("Percorso"));
 
 var chiavi = builder.Services.AddDataProtection()
     .SetApplicationName("BeactiveAdmin")
@@ -85,6 +86,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AllowAnonymousToPage("/Login");
     o.Conventions.AuthorizePage("/Utenti", "Amministratore");
     o.Conventions.AuthorizePage("/Registro", "Amministratore");
+    o.Conventions.AuthorizePage("/Percorso", "Amministratore");
     o.Conventions.AuthorizeFolder("/Bea", "Amministratore");
 });
 builder.Services.AddSingleton<ArchivioUtenti>();
@@ -102,6 +104,8 @@ builder.Services.AddSingleton<ConversazioniBea>();
 builder.Services.AddHttpClient<Assistente>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
 builder.Services.AddHttpClient<Indirizzi>();
+builder.Services.AddSingleton<ArchivioShop>();
+builder.Services.AddSingleton<LogIis>();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
 
 var app = builder.Build();
@@ -205,6 +209,25 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
 //   vie?comune=…&q=…            → api/Indirizzo?type=json&comune=…&indirizzo=…
 //   civici?comune=…&via=…&q=…   → api/Civico?type=json&comune=…&indirizzo=…&civico=…
 //   copertura?comune=…&via=…&civico=… → api/Copertura (esito della verifica)
+// Statistiche dello shop (shop.beactive.it): lo shop invia ogni 10 minuti le righe nuove o cambiate di
+// tblClienti_AccessiIP_Navigazione. Niente login: vale la chiave Percorso:ChiaveShop (header X-Chiave-Shop).
+// Risponde con l'ID più alto salvato, da cui lo shop riparte al giro successivo.
+app.MapPost("/api/shop/statistiche", async (HttpContext ctx, ArchivioShop archivio, IOptionsMonitor<OpzioniPercorso> opz, CancellationToken ct) =>
+{
+    var chiave = opz.CurrentValue.ChiaveShop;
+    var data = System.Text.Encoding.UTF8.GetBytes(ctx.Request.Headers["X-Chiave-Shop"].ToString());
+    if (string.IsNullOrEmpty(chiave) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(data, System.Text.Encoding.UTF8.GetBytes(chiave)))
+        return Results.StatusCode(StatusCodes.Status401Unauthorized);
+    if (!archivio.Disponibile) return Results.Json(new { errore = "Tabella ShopNavigazione assente (lanciare database/beactive-vip.sql)" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    InvioShop? invio;
+    try { invio = await ctx.Request.ReadFromJsonAsync<InvioShop>(ct); }
+    catch (Exception) { return Results.BadRequest(new { errore = "JSON non valido" }); }
+    var righe = (invio?.Righe ?? []).Where(r => r is { Id: > 0 }).ToList();
+    if (righe.Count > 2000) return Results.BadRequest(new { errore = "Al massimo 2000 righe per invio" });
+    var ultimo = righe.Count == 0 ? 0 : await archivio.SalvaAsync(righe, ct);
+    return Results.Json(new { ricevute = righe.Count, ultimoId = ultimo });
+}).AllowAnonymous().DisableAntiforgery();
+
 foreach (var prefisso in new[] { "/indirizzo", "/api/indirizzo" })
 {
     var g = app.MapGroup(prefisso).AllowAnonymous().RequireRateLimiting("indirizzi");

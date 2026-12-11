@@ -146,3 +146,37 @@ CREATE TABLE dbo.BeaStorico (
   Dati    nvarchar(max) NOT NULL CONSTRAINT CK_BeaStorico_Dati CHECK (ISJSON(Dati) = 1)
 );
 GO
+
+-- ============================================================================================================
+-- Percorso utenti sito -> shop (pagina Percorso del back office).
+-- Copia delle statistiche dello shop (WooowEcomm.dbo.tblClienti_AccessiIP_Navigazione), inviata dallo shop
+-- ogni 10 minuti su /admin/api/shop/statistiche: una riga per ingresso nello shop, con gli stessi passaggi
+-- (flag SI/NO diventati bit). Senza IP, user agent, indirizzo, cliente o codice ordine: restano nello shop.
+-- ============================================================================================================
+IF OBJECT_ID(N'dbo.ShopNavigazione', N'U') IS NULL
+CREATE TABLE dbo.ShopNavigazione (
+  Id                     int           NOT NULL CONSTRAINT PK_ShopNavigazione PRIMARY KEY,  -- ID della riga nello shop
+  DataOra                datetime2(0)  NOT NULL,             -- ingresso nello shop, ora italiana (come nello shop)
+  CodRiv                 nvarchar(100) NULL,
+  Dispositivo            nvarchar(250) NULL,                 -- "Mobile | Os: ... | Browser: ..."
+  Mobile                 bit           NOT NULL CONSTRAINT DF_ShopNavigazione_Mobile DEFAULT 0,
+  TipoServizio           nvarchar(50)  NULL,
+  Comune                 nvarchar(100) NULL,
+  CoperturaDaInserire    bit           NOT NULL CONSTRAINT DF_ShopNavigazione_CDI DEFAULT 0,  -- offerta scelta, modulo copertura
+  CoperturaInserita      bit           NOT NULL CONSTRAINT DF_ShopNavigazione_CI DEFAULT 0,   -- verifica eseguita
+  CoperturaEsito         nvarchar(50)  NULL,                 -- OK / KO
+  AnomaliaCopertura      nvarchar(50)  NULL,
+  PaginaDatiAnagrafici   bit           NOT NULL CONSTRAINT DF_ShopNavigazione_PDA DEFAULT 0,
+  DatiAnagrafici         bit           NOT NULL CONSTRAINT DF_ShopNavigazione_DA DEFAULT 0,
+  ErroreDatiAnagrafici   nvarchar(50)  NULL,
+  SceltaPagamento        bit           NOT NULL CONSTRAINT DF_ShopNavigazione_SP DEFAULT 0,
+  TipoPagamento          nvarchar(50)  NULL,
+  PagamentoNonValido     nvarchar(50)  NULL,
+  Ordine                 bit           NOT NULL CONSTRAINT DF_ShopNavigazione_Ordine DEFAULT 0,
+  ContrattoFirmato       bit           NOT NULL CONSTRAINT DF_ShopNavigazione_CF DEFAULT 0,
+  Ricevuta               datetime2(0)  NOT NULL CONSTRAINT DF_ShopNavigazione_Ricevuta DEFAULT SYSUTCDATETIME()  -- ultimo invio dallo shop
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopNavigazione_DataOra' AND object_id = OBJECT_ID(N'dbo.ShopNavigazione'))
+CREATE INDEX IX_ShopNavigazione_DataOra ON dbo.ShopNavigazione (DataOra) INCLUDE (CodRiv, Mobile, CoperturaInserita, CoperturaEsito, PaginaDatiAnagrafici, DatiAnagrafici, SceltaPagamento, Ordine, ContrattoFirmato);
+GO

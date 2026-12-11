@@ -18,7 +18,7 @@
     <nav>
       <a href="~/">News</a>
       <a href="~/Modifica">+ Nuova news</a>
-      @if (User.IsInRole(Ruoli.Amministratore)) { <a href="~/Bea">Bea</a><a href="~/Utenti">Utenti</a><a href="~/Registro">Registro</a> }
+      @if (User.IsInRole(Ruoli.Amministratore)) { <a href="~/Percorso">Percorso utenti</a><a href="~/Bea">Bea</a><a href="~/Utenti">Utenti</a><a href="~/Registro">Registro</a> }
       <a href="~/Profilo">@(User.FindFirstValue(ClaimTypes.GivenName) ?? User.Identity!.Name)</a>
       <form method="post" asp-page="/Logout" class="inline"><button class="link">Esci</button></form>
     </nav>

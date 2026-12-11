@@ -168,7 +168,7 @@ ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
     $sql = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray())
   }
   Esegui-Sql 'BeactiveVIP' $sql
-  Write-Output 'Tabelle News, NewsImpostazioni, NewsImmagini e Bea* pronte.'
+  Write-Output 'Tabelle News, NewsImpostazioni, NewsImmagini, Bea* e ShopNavigazione pronte.'
 
   # Cartelle in cui il back office scrive le pagine news e le immagini (sito e pacchetto di produzione)
   foreach ($d in "$SiteDir\news", "$SiteDir\img_news", "$DeployDir\pacchetto\news-produzione") {
@@ -187,6 +187,10 @@ ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
       Write-Output 'publish.ps1: le cartelle news e img_news restano quelle generate dal back office.'
     }
   }
+
+  # Pagina Percorso: il back office legge i log di IIS (visite al sito, pagine non trovate)
+  $logIis = 'C:\inetpub\logs\LogFiles'
+  if (Test-Path $logIis) { icacls $logIis /grant "${PoolUser}:(OI)(CI)RX" | Out-Null; Write-Output "Log IIS leggibili dal back office ($logIis)." }
 
   # Back office sempre acceso: niente spegnimento dopo 20 minuti e precaricamento dopo ogni riavvio
   Set-ItemProperty "IIS:\AppPools\$PoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
