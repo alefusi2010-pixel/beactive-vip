@@ -140,10 +140,39 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         return m.Success ? Uri.UnescapeDataString(m.Groups[1].Value.Split('?', '#')[0]) : null;
     }
 
+    HashSet<string> _presenti = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Nome in img_news di un'immagine di blog.beactive.it (…/uploads/2022/12/foto.jpg → blog-2022-12-foto.jpg),
+    /// stessa regola di strumenti/immagini/blog.py; null se non è un'immagine del blog.</summary>
+    static string? NomeImmagineBlog(string? url)
+    {
+        if (!Vero(url)) return null;
+        var m = ImgBlog().Match(url!);
+        return m.Success ? $"blog-{m.Groups[1].Value}-{m.Groups[2].Value}-{Uri.UnescapeDataString(m.Groups[3].Value)}" : null;
+    }
+
+    /// <summary>Le immagini del blog già copiate (e alleggerite) in img_news si prendono dal sito.</summary>
+    string? ImmagineLocale(string? url) =>
+        NomeImmagineBlog(url) is { } n && _presenti.Contains(n) ? "/img_news/" + Uri.EscapeDataString(n).Replace("%2C", ",") : url;
+
+    string CorpoLocale(string corpo) => ImgBlog().Replace(corpo, m => ImmagineLocale(m.Value) ?? m.Value);
+
     void SostituisciImmaginiMancanti(List<Voce> news)
     {
-        var presenti = ImmaginiPresenti();
+        var presenti = _presenti = ImmaginiPresenti();
         if (presenti.Count == 0) return;   // cartella non raggiungibile: meglio non toccare nulla
+        // immagini del blog portate in img_news: nelle news (immagine, miniatura e testo) si usano quelle del sito
+        for (var i = 0; i < news.Count; i++)
+        {
+            var v = news[i];
+            var corpo = v["corpo"] ?? "";
+            if (NomeImmagineBlog(v["immagine"]) == null && NomeImmagineBlog(v["miniatura"]) == null && !corpo.Contains("blog.beactive.it/wp-content")) continue;
+            var d = v.D.DeepClone().AsObject();
+            if (Vero(v["immagine"])) d["immagine"] = ImmagineLocale(v["immagine"]);
+            if (Vero(v["miniatura"])) d["miniatura"] = ImmagineLocale(v["miniatura"]);
+            if (corpo.Length > 0) d["corpo"] = CorpoLocale(corpo);
+            news[i] = new Voce { D = d, Url = v.Url, Archivio = v.Archivio };
+        }
         bool Ok(string? url) => Vero(url) && (NomeImgNews(url) is not { } f || presenti.Contains(f));
         var perCategoria = news.Where(v => Ok(v["immagine"]) && NomeImgNews(v["immagine"]) != null)
             .GroupBy(v => v["categoria"] ?? "").ToDictionary(g => g.Key, g => g.ToList());
@@ -325,7 +354,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 {
                     var x = serv[i];
                     if (i == 9) sb.Append($"</div><details class=\"nx-altre nx-galtre\"><summary>Mostra altre {serv.Count - 9} guide</summary><div class=\"nx-ggrid\">");
-                    var img = Str(x, "immagine");
+                    var img = ImmagineLocale(Str(x, "immagine"));
                     sb.Append($"<a class=\"nx-g\" href=\"{EscAttr(Str(x, "url"))}\">")
                       .Append(Vero(img) ? $"<span class=\"nx-gimg\"><img alt=\"\" src=\"{EscAttr(img)}\" loading=\"lazy\"/></span>" : "")
                       .Append($"<span class=\"nx-gt\"><b>{EscTesto(Str(x, "titolo"))}</b>{(Vero(Str(x, "descrizione")) ? $"<small>{EscTesto(Estratto(Str(x, "descrizione"), 110))}</small>" : "")}</span></a>");
@@ -522,6 +551,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*\">\n?")] private static partial Regex RobotsMeta();
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*noindex", RegexOptions.IgnoreCase)] private static partial Regex NoIndex();
     [GeneratedRegex(@"^(?:https?:)?(?://(?:www\.)?beactive\.(?:it|vip))?/img_news/([^/]+)$", RegexOptions.IgnoreCase)] private static partial Regex ImgNews();
+    [GeneratedRegex(@"https?://blog\.beactive\.it/wp-content/uploads/(\d{4})/(\d{2})/([^""'\s)<>\\]+)", RegexOptions.IgnoreCase)] private static partial Regex ImgBlog();
     [GeneratedRegex("href=\"https://blog\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkBlog();
     [GeneratedRegex("href=\"https://www\\.beactive\\.it(/[^\"]*)?\"")] private static partial Regex LinkAssoluti();
     [GeneratedRegex("href=\"(/[^\"#]*)(#[^\"]*)?\"")] private static partial Regex LinkRelativi();
