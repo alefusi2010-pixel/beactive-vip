@@ -1,0 +1,78 @@
+# Alleggerisce le immagini delle news (img_news) sul server OVH senza cambiarne il nome.
+# «applica» spento: solo il resoconto di quanto si risparmierebbe. Acceso: prima copia gli originali dei file
+# che cambiano in C:\BeactiveVIP-deploy\img_news-originali\<data>, poi sostituisce le immagini nel sito di
+# produzione e nell'anteprima. Si può rilanciare: le immagini già alleggerite non cambiano più.
+name: Ottimizza immagini news
+
+on:
+  workflow_dispatch:
+    inputs:
+      applica:
+        description: Sostituisci le immagini sul server (altrimenti solo resoconto)
+        type: boolean
+        default: false
+
+concurrency: { group: immagini-news, cancel-in-progress: false }
+
+jobs:
+  ottimizza:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Strumenti
+        run: |
+          sudo apt-get install -y -qq pngquant >/dev/null
+          pip install -q pillow
+      - name: Scarica le immagini dal server
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps '$ErrorActionPreference = "Stop"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; New-Item -ItemType Directory -Force $inc | Out-Null
+          tar -czf "$inc\img_news-attuali.tgz" -C "C:\inetpub\BeactiveIT\img_news" .
+          "Immagini in produzione: " + (Get-ChildItem "C:\inetpub\BeactiveIT\img_news" -File).Count'
+          scp -i ~/.ssh/deploy_key -P "$PORT" "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_news-attuali.tgz" /tmp/attuali.tgz
+          mkdir -p /tmp/attuali && tar -xzf /tmp/attuali.tgz -C /tmp/attuali
+      - name: Alleggerisci
+        run: python3 strumenti/immagini/ottimizza.py /tmp/attuali /tmp/leggere | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Sostituisci sul server
+        if: ${{ inputs.applica }}
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          ls /tmp/leggere | grep -v '^\.tmp-' > /tmp/elenco.txt || true
+          [ -s /tmp/elenco.txt ] || { echo "Niente da sostituire"; exit 0; }
+          tar -czf /tmp/leggere.tgz -C /tmp/leggere -T /tmp/elenco.txt
+          scp -i ~/.ssh/deploy_key -P "$PORT" /tmp/leggere.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_news-leggere.tgz"
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps '$ErrorActionPreference = "Stop"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; $tmp = "$inc\img_news-leggere"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory $tmp | Out-Null
+          tar -xzf "$inc\img_news-leggere.tgz" -C $tmp
+          $copia = "C:\BeactiveVIP-deploy\img_news-originali\" + (Get-Date -Format "yyyy-MM-dd_HHmm")
+          New-Item -ItemType Directory -Force $copia | Out-Null
+          $n = 0
+          foreach ($f in Get-ChildItem $tmp -File) {
+            $orig = "C:\inetpub\BeactiveIT\img_news\" + $f.Name
+            if (Test-Path -LiteralPath $orig) { Copy-Item -LiteralPath $orig -Destination $copia }
+            foreach ($sito in "C:\inetpub\BeactiveIT", "C:\inetpub\BeactiveVIP") {
+              if (Test-Path "$sito\img_news") { Copy-Item -LiteralPath $f.FullName -Destination "$sito\img_news" -Force }
+            }
+            $n++
+          }
+          "Immagini sostituite: $n (originali in $copia)"
+          Remove-Item $tmp -Recurse -Force
+          Remove-Item "$inc\img_news-leggere.tgz", "$inc\img_news-attuali.tgz" -Force -ErrorAction SilentlyContinue'
