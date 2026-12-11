@@ -111,6 +111,8 @@ async def main():
                         rec['gtm_js'] = 'googletagmanager.com/gtm.js' in html
                         rec['gtm_noscript'] = 'googletagmanager.com/ns.html' in html
                         rec['consenso'] = bool(re.search(r"gtag\(\s*['\"]consent['\"]", html))
+                        rec['script'] = sorted({s.get('src') for s in sp.find_all('script', src=True)})[:40]
+                        rec['datalayer'] = 'dataLayer' in html
                         link = []
                         for a in sp.find_all('a', href=True):
                             href = a['href'].strip()

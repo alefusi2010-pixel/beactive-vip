@@ -133,6 +133,18 @@ tsv('link-altri-domini-beactive.tsv', ['host', 'href', 'link'], [(k[0], k[1], v)
 # --- 4. tracciamenti
 gtm_ids, ga4_ids = collections.Counter(), collections.Counter()
 senza_gtm, senza_ga, doppio, ua, senza_ns, senza_consenso = [], [], [], [], [], []
+CONSENSO_JS = re.compile(r'/assets/consenso\.js')
+script_tot = collections.Counter()
+senza_consenso_js = []
+for u, r in ok.items():
+    sc = r.get('script') or []
+    for s in sc: script_tot[re.sub(r'\?.*$', '', s)] += 1
+    if any(CONSENSO_JS.search(s or '') for s in sc):
+        # il banner carica GTM-MKSW3XG e GA4 solo dopo il consenso, con Consent Mode
+        r['gtm'] = sorted(set((r.get('gtm') or []) + ['GTM-MKSW3XG (via consenso.js)']))
+        r['consenso'] = True; r['gtm_noscript'] = r.get('gtm_noscript') or False
+    else:
+        senza_consenso_js.append(u)
 for u, r in ok.items():
     for g in r.get('gtm', []): gtm_ids[g] += 1
     for g in r.get('ga4', []): ga4_ids[g] += 1
@@ -147,6 +159,11 @@ R['tracciamenti'] = {'id_tag_manager': dict(gtm_ids), 'id_ga4': dict(ga4_ids),
                      'pagine_con_tag_manager_e_gtag_insieme': len(doppio), 'pagine_con_vecchio_universal_analytics': len(ua),
                      'pagine_tag_manager_senza_noscript': len(senza_ns), 'pagine_senza_consent_mode': len(senza_consenso),
                      'senza_tag_manager_per_sezione': dict(collections.Counter('/' + (urlparse(u).path.strip('/').split('/') or [''])[0] for u in senza_gtm).most_common(20))}
+R['tracciamenti']['pagine_senza_consenso_js'] = len(senza_consenso_js)
+R['tracciamenti']['senza_consenso_js_per_sezione'] = dict(collections.Counter('/' + (urlparse(u).path.strip('/').split('/') or [''])[0] for u in senza_consenso_js).most_common(20))
+R['tracciamenti']['script_piu_usati'] = script_tot.most_common(25)
+R['tracciamenti']['pagine_senza_datalayer'] = sum(1 for r in ok.values() if not r.get('datalayer'))
+tsv('senza-consenso-js.tsv', ['url'], [(u,) for u in sorted(senza_consenso_js)])
 tsv('senza-tag-manager.tsv', ['url'], [(u,) for u in sorted(senza_gtm)])
 tsv('tracciamento-doppio.tsv', ['url'], [(u,) for u in sorted(doppio)])
 
