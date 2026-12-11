@@ -237,6 +237,19 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             news.Add(new Voce { D = d, Url = $"/news/{n.Categoria}/{n.Slug}/" });
         }
         SostituisciImmaginiMancanti(news);
+        // categorie usate dalle news ma assenti dalle impostazioni: senza pagina di categoria /news/<categoria>/
+        // il server rispondeva 403 (es. beactivelab, vintech)
+        foreach (var id in news.Select(v => v["categoria"] ?? "").Where(id => id.Length > 0).Distinct(StringComparer.Ordinal).ToList())
+        {
+            if (cats.Any(c => Str(c, "id") == id)) continue;
+            var nome = NomeCategoriaPredefinito(id);
+            cats.Add(new JsonObject
+            {
+                ["id"] = id, ["nome"] = nome, ["h1"] = $"News {nome}",
+                ["titoloSeo"] = $"News {nome} | Beactive",
+                ["descrizione"] = $"Le news {nome} di Beactive: guide e approfondimenti su fibra ottica, tecnologia e connessione.",
+            });
+        }
 
         var arch = archivioJson["elenchi"]?.AsArray().OfType<JsonObject>().ToList() ?? new();
         var elenchi = new Dictionary<string, List<Voce>>();
@@ -275,7 +288,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             var im = Vero(img) ? $"<a class=\"nx-img\" href=\"{x.Url}\" tabindex=\"-1\" aria-hidden=\"true\"><img alt=\"{EscAttr(alt)}\" src=\"{EscAttr(img)}\" loading=\"lazy\"/></a>" : "";
             var desc = Estratto(Vero(x["descrizione"]) ? x["descrizione"] : x["sottotitolo"], grande ? 220 : 150);
             return $"<article class=\"nx-card{(grande ? " nx-top" : "")}\">{im}<div class=\"nx-in\"><p class=\"nx-meta\">{meta}</p><h2><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></h2>"
-                + (desc.Length > 0 ? $"<p class=\"nx-desc\">{EscTesto(desc)}</p>" : "") + $"<a class=\"nx-more\" href=\"{x.Url}\">Leggi →</a></div></article>";
+                + (desc.Length > 0 ? $"<p class=\"nx-desc\">{EscTesto(desc)}</p>" : "") + $"<a class=\"nx-more\" href=\"{x.Url}\" aria-label=\"Leggi: {EscAttr(TitoloVoce(x))}\">Leggi →</a></div></article>";
         }
         // griglia: le prime 'visibili' subito, le altre dentro "Mostra altre" (sempre nella pagina, anche per Google)
         string Griglia(IEnumerable<Voce> voci, int visibili, bool conCategoria)
@@ -291,6 +304,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
 
         // articoli
         var tplArt = Modello("articolo.html");
+        var titoliPerUrl = news.GroupBy(v => v.Url.ToLowerInvariant()).ToDictionary(g => g.Key, g => TitoloVoce(g.First()));
         foreach (var n in news)
         {
             var catId = n["categoria"]!;
@@ -313,10 +327,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                     : Estratto(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(n["corpo"] ?? "", "<[^>]+>", " "), @"\s+", " ")), 155))
                     // news con poco traffico: visibile sul sito ma fuori da Google (e dalla sitemap delle news)
                     + (n.D["noindex"] is JsonValue ni && ni.TryGetValue<bool>(out var noi) && noi ? "<meta name=\"robots\" content=\"noindex, follow\">\n" : ""),
-                ["canonical"] = Base + n.Url,
+                ["canonical"] = Base + CodificaUrl(n.Url),
                 ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo.Length > 70 ? titolo[..70] : titolo, null)),
                 ["hero"] = hero,
-                ["corpo"] = n["corpo"] ?? "",
+                ["corpo"] = AltImmaginiLinkate(n["corpo"] ?? "", titoliPerUrl),
                 ["altre"] = boxAltre,
             });
         }
@@ -472,6 +486,46 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
 
     const string SitoPubblico = "https://www.beactive.it";
 
+    /// <summary>Nome leggibile di una categoria che non è nelle impostazioni (beactivelab → BeactiveLab).</summary>
+    static string NomeCategoriaPredefinito(string id) => id switch
+    {
+        "beactivelab" => "BeactiveLab",
+        "vintech" => "Vintech",
+        "social-network" => "Social network",
+        _ => id.Length == 0 ? id : char.ToUpperInvariant(id[0]) + id[1..].Replace('-', ' '),
+    };
+
+    /// <summary>Link nel testo delle news fatti solo di un'immagine senza alt: l'alt diventa il titolo della news
+    /// di destinazione o un nome ricavato dall'indirizzo, così il link ha un testo per Google e per gli screen reader.</summary>
+    static string AltImmaginiLinkate(string corpo, Dictionary<string, string> titoli) =>
+        LinkConImmagine().Replace(corpo, m =>
+        {
+            var interno = m.Groups["interno"].Value;
+            if (Regex.Replace(Regex.Replace(interno, "<[^>]+>", ""), @"&nbsp;|\s", "").Length > 0) return m.Value; // il link ha già un testo
+            var imgs = Regex.Matches(interno, "<img\\b[^>]*>", RegexOptions.IgnoreCase);
+            if (imgs.Count != 1) return m.Value;
+            var img = imgs[0].Value;
+            var alt = AltImg().Match(img);
+            if (alt.Success && alt.Groups[1].Value.Trim().Length > 0) return m.Value;
+            var percorso = Regex.Replace(m.Groups["href"].Value, @"^https?://(www\.)?beactive\.it", "", RegexOptions.IgnoreCase).Split('?', '#')[0];
+            if (!percorso.StartsWith('/')) return m.Value; // link esterni: non si inventa il testo
+            if (!percorso.EndsWith('/')) percorso += "/";
+            string chiave;
+            try { chiave = Uri.UnescapeDataString(percorso).ToLowerInvariant(); } catch (UriFormatException) { chiave = percorso.ToLowerInvariant(); }
+            var testo = titoli.TryGetValue(chiave, out var t) ? t : NomeDaPercorso(percorso);
+            if (testo.Length == 0) return m.Value;
+            var nuova = alt.Success ? AltImg().Replace(img, $"alt=\"{EscAttr(testo)}\"", 1) : "<img alt=\"" + EscAttr(testo) + "\"" + img[4..];
+            return m.Value.Replace(img, nuova);
+        });
+
+    static string NomeDaPercorso(string percorso)
+    {
+        var parti = percorso.Trim('/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        if (parti.Length == 0) return "Beactive";
+        var s = parti[^1].Replace('-', ' ').Trim();
+        return s.Length == 0 ? "" : char.ToUpperInvariant(s[0]) + s[1..];
+    }
+
     /// <summary>Come encodeURI di JavaScript (quello della sitemap statica): codifica solo spazi, accenti e simili.</summary>
     static string CodificaUrl(string percorso)
     {
@@ -545,6 +599,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     }
 
     [GeneratedRegex(@"\{\{(\w+)\}\}")] private static partial Regex Segnaposto();
+    [GeneratedRegex(@"<a\b[^>]*\bhref=""(?<href>[^""]+)""[^>]*>(?<interno>(?:(?!</a>).)*?<img\b(?:(?!</a>).)*)</a>", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex LinkConImmagine();
+    [GeneratedRegex(@"\balt\s*=\s*""([^""]*)""", RegexOptions.IgnoreCase)]
+    private static partial Regex AltImg();
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")] private static partial Regex DataValida();
     [GeneratedRegex(@"/assets/site\.css\?v=[0-9a-f]+")] private static partial Regex VersioneCss();
     [GeneratedRegex(@"/assets/site\.js\?v=[0-9a-f]+")] private static partial Regex VersioneJs();
