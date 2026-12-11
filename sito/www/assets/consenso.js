@@ -18,6 +18,28 @@
     functionality_storage: 'granted', security_storage: 'granted', wait_for_update: 500
   });
 
+  // Tipo di pagina per GA4 (variabili del dataLayer in Tag Manager): page_type, e per comuni e news anche comune
+  // e news_category. Ricavato dall'indirizzo, così vale per tutte le pagine (statiche e news del back office).
+  var pagina = (function () {
+    var p = location.pathname.toLowerCase(), d = { page_type: 'pagina' }, m;
+    if (p === '/' || p === '/index.html') d.page_type = 'home';
+    else if ((m = p.match(/^\/copertura-fibra-comuni\/([^\/]+)\.html$/)) && m[1] !== 'index') {
+      d.page_type = 'copertura_comune';
+      var t = (document.title.match(/^Fibra a (.+?):/) || [])[1];
+      d.comune = t || decodeURIComponent(m[1]).replace(/-/g, ' ');
+    }
+    else if (/^\/copertura-fibra-comuni\//.test(p)) d.page_type = 'copertura_comuni_indice';
+    else if ((m = p.match(/^\/news\/([^\/]+)\/([^\/]+)\//))) { d.page_type = 'news_articolo'; d.news_category = m[1]; }
+    else if ((m = p.match(/^\/news\/([^\/]+)\/$/))) { d.page_type = 'news_categoria'; d.news_category = m[1]; }
+    else if (/^\/news\/?$/.test(p)) d.page_type = 'news_indice';
+    else if (/^\/(offert|internet-casa|fibra-ottica|wi-fi-casa)/.test(p)) d.page_type = 'offerta';
+    else if (/^\/verifica-copertura/.test(p)) d.page_type = 'verifica_copertura';
+    else if (/^\/(supporto|configurazione-router|assistenza|guide)/.test(p)) d.page_type = 'supporto';
+    else if (/^\/blog\//.test(p)) d.page_type = 'blog';
+    return d;
+  })();
+  window.dataLayer.push(pagina);
+
   function leggi() {
     var m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)'));
     if (!m) return null;
@@ -58,7 +80,7 @@
       if (c.s) {
         var a = document.createElement('script'); a.async = true; a.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
         document.head.appendChild(a);
-        gtag('js', new Date()); gtag('config', GA);
+        gtag('js', new Date()); gtag('config', GA, pagina);
       }
     }
     if (!c.s && !c.m) pulisci();
