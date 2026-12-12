@@ -1,0 +1,234 @@
+% Testo delle Condizioni generali di contratto del servizio FiberEvolution.
+% Da qui si genera sito/www/normecontratti/Fiberevolution_condizioni_di_contratto.pdf con strumenti/documenti/genera.py
+% Sintassi: "# " articolo, "## " sotto-articolo, "- " elenco, "> " riga in evidenza, riga vuota = nuovo paragrafo.
+% Versione del 12/12/2026: esempio di recesso dell'art. 3.2 riallineato ai prezzi in vigore (canone 21,90 €, attivazione 29,90 €),
+% foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
+
+# 1. OGGETTO
+
+## 1.1
+Nel presente accordo vengono regolate e disciplinate le condizioni di fornitura del servizio in tecnologia FTTH, fino a 2,5 Gigabit/s in download e 1 Gigabit/s in upload in base all'offerta scelta e alla copertura, oppure, dove la fibra fino a casa non è disponibile, in tecnologia VDSL o EVDSL, fornito e commercializzato da Active Network spa, con sede in Via Caldera, 21, Milano cap 20153 partita iva 01599530563.
+
+## 1.2
+Tale servizio viene fornito tramite propria rete o avvalendosi del passaggio su rete di altri carrier nazionali al fine di ottimizzare le prestazioni ed ampliare il range di copertura.
+
+## 1.3
+Il servizio assume la denominazione commerciale di FIBEREVOLUTION, si articola nelle offerte Base, Full, IperFiber e IperFiber Mobile ed è distribuito tramite il portale https://shop.beactive.it o tramite altri portali autorizzati alla commercializzazione del servizio.
+
+## 1.4
+Le condizioni commerciali, tecniche e tariffarie sono pubblicate sul sito www.beactive.it (pagina "Informativa per i consumatori", www.beactive.it/informativa-consumatori/, con la sintesi contrattuale e la scheda di ciascuna offerta) e riassunte nel PDA fornito dagli operatori dei portali autorizzati alla contrattualizzazione.
+
+## 1.5
+Active Network Spa potrà avvalersi di altri operatori per l'erogazione degli eventuali servizi voce e mobili associati al servizio FIBEREVOLUTION o, viceversa, utilizzare le proprie risorse di numerazioni attribuite dal Ministero.
+
+## 1.6
+I servizi aggiuntivi eventualmente sottoscritti dal cliente sono disciplinati nei successivi articoli.
+
+## 1.7
+Il servizio FIBEREVOLUTION è sottoscrivibile da utenza privata per scopi non professionali o da utenze professionali per i propri fini. In questo secondo caso, per chi sottoscrive con partita IVA, i corrispettivi saranno maggiorati del 22% (ventidue percento).
+
+Il servizio FIBEREVOLUTION potrà essere erogato solo previa verifica della fattibilità tecnica dell'attivazione presso il punto di richiesta allaccio. Qualora la velocità di accesso scelta dal cliente non possa essere fornita con adeguate garanzie prestazionali, Active Network Spa erogherà il profilo a più alta velocità possibile dal quale attendersi performance sufficientemente stabili. Active Network Spa erogherà, in piena autonomia, il servizio che riterrà tecnicamente più valido e stabile in virtù di numerosi parametri tecnici a disposizione della Active Network stessa. In ogni caso il servizio FIBEREVOLUTION, volendo perseguire obiettivi prestazionali superiori alla media di mercato, non presenterà mai rapporti di concentrazione superiori a 380 clienti VDSL 100 mega ogni 100 megabit di banda internet di raccolta o superiori a 1800 clienti FTTH ogni Gigabit di banda di raccolta, ridotti a 720 clienti FTTH ogni Gigabit di banda di raccolta per le offerte IperFiber e IperFiber Mobile, in proporzione alla maggiore velocità del profilo.
+
+## 1.8 Elementi di base del servizio FIBEREVOLUTION
+- L'abbonamento è stipulato a tempo indeterminato prevedendo la possibilità da parte del cliente di recedere in qualsiasi momento.
+- In caso di recesso verranno applicate le condizioni previste dall'art. 3.2. Le suddette condizioni non saranno applicate oltre il trentaseiesimo mese dall'attivazione del servizio fatta eccezione per euro 39 di gestione pratica di recesso.
+- La fatturazione del servizio avviene per periodi mensili.
+
+## 1.9 Apparati
+In caso di selezione di servizio associato ad apparato di connessione, lo stesso viene fornito in comodato d'uso gratuito e dovrà essere mantenuto in perfette condizioni secondo le linee guida meglio specificate nei successivi articoli.
+
+L'apparato verrà spedito non appena ricevuta la notifica di avvenuta attivazione della linea.
+
+Con l'offerta Base il cliente utilizza un proprio apparato.
+
+Con le offerte Full, IperFiber e IperFiber Mobile verrà fornito apparato FRITZ!Box 4630 Wi-Fi 7 in caso di tecnologia ftth, mentre in caso di tecnologia fttc verrà fornito apparato FRITZ!Box 7530 AX.
+
+Con l'Opzione Gaming (art. 1.13) verrà fornito apparato FRITZ!Box 4690.
+
+Ai clienti già attivi con il profilo Plus resta l'apparato ricevuto all'attivazione (FRITZ!Box 5530 AX in caso di tecnologia ftth, FRITZ!Box 7530 AX in caso di tecnologia fttc).
+
+Le offerte Full, IperFiber e IperFiber Mobile includono una numerazione Voip con chiamate illimitate verso numeri fissi e mobili nazionali. Qualora si utilizzi un servizio provvisto di numerazione Voip le tariffe applicate sono quelle specificate nel PDA sottoscritto (0,20 scatto alla risposta).
+
+## 1.10 IperFiber
+Le offerte IperFiber e IperFiber Mobile sono disponibili solo in tecnologia FTTH, dove la copertura lo consente, e comprendono: profilo fino a 2,5 Gigabit/s in download e 1 Gigabit/s in upload; QoS prioritario, cioè una priorità del traffico del cliente in caso di congestione della rete, che non costituisce una banda minima garantita; presa in carico delle segnalazioni di guasto entro 1 ora, anche in modo proattivo; App Evoluta; il servizio Flexy (art. 1.11).
+
+## 1.11 Servizio Flexy
+Con le offerte IperFiber e IperFiber Mobile il cliente può attivare dall'App Evoluta il servizio Flexy, per un massimo di 40 giorni per anno solare, anche suddivisi in più periodi di uno o più giorni. Nei giorni di Flexy la linea resta attiva alla velocità di 5 Megabit/s e per ciascun giorno viene scalata dal canone la quota giornaliera, pari a un trentesimo del canone mensile in vigore; lo sconto è applicato nella fattura successiva. Flexy si attiva entro le ore 24 del giorno precedente il primo giorno scelto; i giorni non utilizzati non si sommano a quelli dell'anno successivo. Flexy riguarda solo la linea fissa: la SIM o eSIM di IperFiber Mobile resta sempre attiva.
+
+## 1.12 Componente mobile (IperFiber Mobile)
+L'offerta IperFiber Mobile comprende una SIM o eSIM con 200 Giga di traffico dati al mese, minuti illimitati e 100 SMS verso numeri nazionali. Alla sottoscrizione il cliente fornisce un documento di identità valido e, se chiede la portabilità del proprio numero, il numero, l'operatore di provenienza e il codice ICCID della SIM attuale. La componente mobile segue la durata del contratto: in caso di recesso dal servizio FIBEREVOLUTION la SIM o eSIM viene disattivata alla data di efficacia del recesso.
+
+## 1.13 Opzione Gaming
+Con le offerte Full, IperFiber e IperFiber Mobile in tecnologia FTTH il cliente può aggiungere l'Opzione Gaming, al costo di euro 1,50 al mese in aggiunta al canone, sia nel periodo promozionale sia dopo. Con l'Opzione Gaming l'apparato fornito è il FRITZ!Box 4690 al posto del FRITZ!Box 4630.
+
+# 2. CONCLUSIONE DEL CONTRATTO ED ATTIVAZIONE DEL SERVIZIO
+
+## 2.1
+Il presente contratto si considera validamente concluso attraverso il completamento della procedura on line tramite firma digitale. Il contratto si considererà perfezionato al verificarsi dei seguenti eventi:
+- 1) Allineamento SDD bancario
+- 2) Corretto incasso dell'attivazione
+- 3) Effettiva attivazione del servizio
+
+## 2.2
+Nel caso di attivazione del servizio su nuova linea la richiesta di cessazione del vecchio operatore sarà a carico del cliente che dovrà darne comunicazione direttamente al vecchio operatore. Nulla è imputabile ad Active Network spa relativamente alla mancata dismissione del vecchio operatore e delle eventuali ulteriori spettanze che verranno richieste dallo stesso.
+
+## 2.3
+In caso di migrazione (effettuabile soltanto a parità di tecnologia e senza numero di telefono associato al servizio del vecchio operatore), viceversa, la dismissione del vecchio accordo avviene in maniera automatica.
+
+## 2.4 Diritto di ripensamento
+Il Cliente consumatore può recedere dal contratto senza indicarne il motivo e senza costi entro 14 giorni dalla conclusione, ai sensi dell'art. 52 del Codice del consumo, con comunicazione dalla propria area riservata o via pec a contratti.active@pec.it. Se ha chiesto che il servizio sia attivato prima della scadenza di tale termine, paga soltanto il servizio fruito fino al recesso e restituisce l'apparato eventualmente ricevuto.
+
+# 3. DURATA DEL CONTRATTO E RECESSO
+
+## 3.1
+Come data di attivazione viene assunta la data di effettiva richiesta di almeno uno dei servizi previsti nell'offerta.
+
+## 3.2
+Il servizio si intende stipulato a tempo indeterminato.
+
+Il Cliente potrà recedere in qualsiasi momento dandone comunicazione attraverso la propria area riservata o tramite invio di pec all'indirizzo: contratti.active@pec.it. Qualora il recesso avvenga entro i 36 mesi dalla data di attivazione del servizio così come definito dall'art. 3.1 il Cliente sarà tenuto alla restituzione degli importi relativi ai benefici fruiti nel corso del contratto.
+
+Per tutte le offerte il costo di listino dell'attivazione è pari al costo in promozione aumentato di euro 80. I canoni e i costi di attivazione in promozione e a regime di ciascuna offerta sono riportati nella sintesi contrattuale e nella scheda dell'offerta.
+
+A titolo meramente esemplificativo, con l'offerta Base, qualora il Cliente decida di recedere dopo aver fruito del servizio per 5 mesi (canone in promozione di Euro 13,90 e fuori promozione di Euro 21,90, costo di attivazione in promozione pari a euro 29,90 a fronte di un costo di listino di euro 109,90), i benefici che dovrà rimborsare sono i seguenti:
+
+Benefici sui canoni di cui ha fruito:
+> 5 x (21,90 meno 13,90) = euro 40,00 iva inclusa
+
+Benefici sull'attivazione di cui ha fruito:
+> (109,90 meno 29,90) = euro 80,00 iva inclusa
+
+> costi di gestione pratica di recesso: euro 39,00 iva inclusa
+
+In aggiunta il Cliente sarà tenuto a restituire l'apparato in buone condizioni corredato di imballo originale.
+
+Il recesso si perfezionerà entro 30 giorni solari decorrenti dalla data del pagamento delle penali o, se successiva, dalla data di ricezione dell'apparato.
+
+Il Cliente sarà tenuto a corrispondere ad Active Network Spa gli importi dovuti relativamente al Servizio fino alla data di efficacia del recesso.
+
+Nelle more dei pagamenti suddetti, il contratto non si riterrà risolto e la Active Network Spa continuerà ad emettere le fatture corrispondenti al servizio ed a pretenderne il relativo incasso.
+
+## 3.3
+Qualora il recesso avvenga oltre il trentaseiesimo mese il Cliente sarà tenuto a restituire esclusivamente l'apparato in buone condizioni e con l'imballo originale e a sostenere i costi di gestione recesso pari ad euro 39,00 (trentanove/00). In ogni caso il Cliente sarà tenuto a pagare gli importi dovuti relativamente al Servizio fino alla data di efficacia del recesso o sino alla data della naturale cessazione. La mancata restituzione dell'apparato nelle condizioni sopra descritte comporta una penale di euro 120,00 iva inclusa.
+
+## 3.4
+In caso di malfunzionamento dell'apparato Active Network Spa provvederà alla sostituzione dello stesso attraverso la seguente procedura:
+
+3.4.1 invio della richiesta di sostituzione dell'apparato tramite apertura ticket nella propria area riservata,
+
+3.4.2 invio dell'apparato al Cliente già configurato e ritiro, da parte del corriere, dell'apparato non funzionante completo di tutti gli elementi forniti e nella scatola originale,
+
+3.4.3 tale servizio di sostituzione prevede degli oneri per contributo invio apparato a carico del Cliente e gestione roll out pari ad euro 12,00 (dodici/00) iva inclusa.
+
+# 4 SERVIZIO CLIENTI
+
+## 4.1
+Tutte le segnalazioni relative a reclami e/o manifestazione di difetto di funzionamento del servizio potranno essere effettuate utilizzando l'apposita sezione della propria area riservata accedi.beactive.it accessibile da connettività fissa o mobile in modalità responsive, oppure dall'app dedicata (Smart per Base e Full, Evoluta per IperFiber e IperFiber Mobile).
+
+In questa area è possibile:
+- controllare le fatture ricevute e i relativi stati di pagamento
+- effettuare pagamenti tramite carta di credito in caso di problematica su pagamenti tramite SDD
+- analizzare la composizione degli importi delle fatture ricevute
+- aggiornare i dati anagrafici
+- gestire traslochi e subentri
+- cambiare le coordinate IBAN per l'addebito SDD
+- aprire una segnalazione di guasto della linea
+- verificare lo stato di lavorazione del guasto precedentemente segnalato
+- effettuare verifiche sulle prestazioni della propria linea dati o della risorsa telefonica
+- seguire l'andamento degli stati di attivazione del proprio ordine
+
+# 5 CORRISPETTIVI E FATTURAZIONE
+
+## 5.1
+Il Cliente è tenuto a fornire la prestazione secondo quanto specificato nel presente contratto e nel PDA sottoscritto. Eventuali modifiche contrattuali saranno sempre disponibili nella propria area riservata.
+
+## 5.2
+Le fatture verranno emesse mensilmente in modalità anticipata e disponibili nella propria area riservata.
+
+## 5.3
+Sono previsti 1,90 euro (uno/90) iva esente ex art. 10 come contributo di incasso di periodo come rimborso spese di costi sostenuti per incasso SDD, paypal, carta di credito, che rappresentano un importo forfettario inferiore a quanto sostenuto dalla Active Network Spa per costi vivi di incasso automatico. Tali costi, sostenuti per conto del cliente al fine di facilitarne le procedure di pagamento, sono comprensivi di tutti gli oneri di presentazione distinta, presentazione incasso e allineamento SEDA ove previsto. Il contributo è indicato nel PDA accanto al canone mensile.
+
+## 5.4
+Qualora si dovesse registrare un ritardo nei pagamenti dovuto a cause imputabili al Cliente verranno applicati a carico dello stesso interessi di mora calcolati in base al tasso Euribor 3 mesi maggiorato di 7 punti percentuali oltre ad un importo di euro 2,50 (due/50) iva inclusa per la gestione dell'insoluto. Tale importo sarà riepilogato nella fattura immediatamente successiva.
+
+## 5.5
+Ogni mutazione delle coordinate di pagamento o di dati relativi alla fatturazione dovrà essere comunicata dal Cliente con tempestività tramite l'apposita sezione presente nella propria Area Riservata.
+
+## 5.6
+In caso di ritardato pagamento o di inadempimento da parte del Cliente, Active si riserva di affidare il recupero dei propri crediti a società esterne specializzate nel settore.
+
+## 5.7
+Il Cliente, qualora ritardi nell'erogazione degli importi dovuti ed Active Network Spa fosse costretta a ricorrere a società esterne per il recupero degli importi, sarà tenuto a sostenere anche le spese associate, fatto salvo il maggior danno.
+
+## 5.8
+Active si riserva inoltre il diritto di sospendere l'erogazione del servizio decorsi 40 giorni dalla data di scadenza del pagamento non pervenuto. Il servizio rimarrà comunque amministrativamente attivo e a carico del cliente verranno comunque imputati i canoni relativi al servizio stesso. Qualora Active Network Spa non riesca ad incassare tale canone la stessa sarà libera di recedere immediatamente dall'accordo senza comunicazione al Cliente se non attraverso invio di SMS sul numero mobile indicato in sede di inserimento ordine.
+
+## 5.9
+Il primo incasso avverrà in corrispondenza dell'attivazione amministrativa del contratto (allineamento SDD) ed è pari all'attivazione. All'attivazione della linea unitamente al primo canone in promozione verrà incassato un importo pari ad euro 20 (venti/00). Tale importo varrà da deposito cauzionale a garanzia di potenziali insolvenze o importi dovuti futuri. Il deposito cauzionale non è previsto per l'offerta Base, che non include l'apparato. Qualora Active Network Spa non riesca ad incassare tale spettanza la stessa sarà libera di recedere immediatamente dall'accordo.
+
+## 5.10
+In caso di successo nell'incasso della prima spettanza verrà eseguito il provisioning del servizio che (a titolo puramente indicativo) avverrà entro i 20 giorni solari successivi in caso di VDSL e entro i 40 giorni solari successivi in caso di FTTH. Superati inutilmente i giorni previsti per l'attivazione, il servizio dovrà presumersi non erogabile tecnicamente. Active Network Spa evidenzierà la circostanza nell'area riservata del cliente al quale, a semplice richiesta, rimborserà entro 72 ore gli importi percepiti a mezzo bonifico bancario utilizzando le medesime coordinate desumibili dal documento SDD o contattando il cliente in caso di pagamento anticipato. In assenza di tale richiesta, che dovrà avvenire entro i 10 giorni successivi dalle date specificate in precedenza, si presumerà la volontà da parte del Cliente di proseguire nel processo di attivazione del servizio. In questo caso il Cliente rinuncia al diritto alle penali maturate e maturande previste dall'art. 9.2 del presente accordo.
+
+# 6 MODIFICHE IN CORSO DI EROGAZIONE
+
+## 6.1
+Active si riserva la facoltà di variare le condizioni economiche e tecniche del servizio erogato a fronte del mutare di condizioni fondamentali di mercato, siano queste economiche, commerciali, tecniche o regolamentari, dandone preventiva comunicazione nell'area riservata e via email con almeno 30 (trenta) giorni di preavviso.
+
+## 6.2
+Ove il mutare di condizioni risultasse sfavorevole per il Cliente finale, questi potrà recedere dal contratto entro 60 giorni dalla comunicazione, manifestando la propria volontà nell'apposita sezione della propria area riservata senza applicazione delle penali di recesso come specificate all'articolo 3.2 né di altri costi di disattivazione.
+
+# 7 CARATTERISTICHE TECNICHE DI BASE ED UTILIZZO DEL SERVIZIO DA PARTE DEL CLIENTE
+
+## 7.1
+Il Cliente è tenuto:
+
+a) a non utilizzare il servizio al fine di effettuare comunicazioni o trasmissione di file arrecanti disturbo, danni o turbative nei confronti di altri utenti o operatori.
+
+b) Active Network Spa si riserva la facoltà di indagine relativamente al corretto utilizzo del servizio. Qualora tale obbligazione non venga adempiuta Active si riserva di disconnettere immediatamente il servizio, di trattenere gli importi eventualmente incassati e di procedere legalmente per il risarcimento del maggior danno subito oltre al rimborso degli importi eccedenti il valore medio di consumo residenziale calcolato sulla propria base clienti.
+
+c) a non utilizzare il servizio per fini professionali se sottoscritto da persona fisica. In ogni caso il servizio si configura con qualità best effort e, non avendo parametri configurati di banda minima garantita, deve intendersi non idoneo ad essere utilizzato per prestazioni a carattere professionale o a prestazioni che, seppur non professionali, richiedano una garanzia di banda continuativa nel periodo di svolgimento della prestazione stessa. Il QoS prioritario delle offerte IperFiber (art. 1.10) non modifica questa natura best effort.
+
+## 7.2
+Il Cliente dichiara di effettuare l'ordine indicando dati veritieri e corretti. Se ne assume piena responsabilità e si impegna a trasmettere, entro 10 giorni lavorativi, i documenti personali attestanti la propria identità.
+
+## 7.3
+Di base il servizio FiberEvolution viene fornito attraverso l'erogazione di ip privati dinamici. Tramite area riservata il Cliente potrà richiedere l'erogazione in alternativa di un indirizzo pubblico dinamico o di un ip pubblico statico con adeguamento del canone in funzione dell'opzione selezionata. Nel primo caso sarà applicata una maggiorazione di canone pari ad euro 1 (uno), nel secondo caso sarà applicata una maggiorazione pari ad euro 5 (cinque).
+
+# 8 IPOTESI DI RISOLUZIONE CONTRATTUALE: CLAUSOLE RISOLUTIVE ESPRESSE
+
+## 8.1
+Ai sensi dell'art. 1456 cod. civ., il contratto potrà essere risolto da Active Network Spa nei seguenti casi:
+- mancato pagamento dei corrispettivi,
+- non veridicità delle informazioni fornite in sede di sottoscrizione del contratto
+- non re-invio dell'apparato in caso di guasto dello stesso.
+- utilizzo non idoneo a quanto previsto nell'art. 7 del presente contratto
+
+## 8.2
+In caso di risoluzione per una qualsiasi delle cause previste dal precedente articolo il Cliente dovrà corrispondere ad Active Network Spa euro 60 oltre iva a titolo di gestione pratica di risoluzione.
+
+Restano a carico del Cliente:
+- il saldo di tutte le spettanze non saldate fino alla dichiarazione di risoluzione da parte della Active Network Spa;
+- il saldo delle penali di recesso anticipato così come determinate all'art. 3.2
+
+## 8.3
+Il Cliente acconsente preventivamente alla cessione del presente contratto a norma dell'art. 1406 e ss. c.c. In tal senso, qualora Active Network Spa decida di cedere ad altre entità il presente contratto, sarà sufficiente una comunicazione a mezzo raccomandata da inoltrarsi al Cliente finale. La comunicazione potrà avvenire anche tramite l'area riservata del Cliente.
+
+# 9 PENALI E LIMITAZIONE DI RESPONSABILITA' IN CASO DI DISSERVIZIO O DI RITARDATA ATTIVAZIONE
+
+## 9.1
+Active Network Spa non risponderà di malfunzionamento, ritardi nell'erogazione del servizio o sospensioni del servizio nei seguenti casi: a) forza maggiore o caso fortuito; b) manomissioni sugli apparati forniti; c) utilizzazione errata del Servizio da parte del Cliente; d) malfunzionamento della linea di accesso (FTTH o VDSL) o degli apparati elettronici utilizzati dal Cliente; e) interruzione totale o parziale del Servizio per cause imputabili ad altro operatore telefonico.
+
+## 9.2
+Qualora il disservizio sia imputabile ad Active Network S.p.a., la stessa riconosce al Cliente, a partire dal quinto giorno solare successivo alla segnalazione effettuata con le modalità dell'art. 4.1 e fino alla risoluzione, i seguenti indennizzi, pari a quelli previsti dal Regolamento indennizzi AGCOM (delibera 347/18/CONS, allegato A) maggiorati di un terzo per i servizi a banda ultralarga: euro 8,00 per ogni giorno di interruzione completa del servizio; euro 4,00 per ogni giorno di erogazione irregolare o discontinua. In caso di ritardo nell'attivazione oltre i termini indicati all'art. 5.10 è riconosciuto un indennizzo di euro 10,00 per ogni giorno di ritardo. In caso di mancata o ritardata risposta a un reclamo oltre 45 giorni è riconosciuto un indennizzo di euro 2,50 per ogni giorno di ritardo, fino a un massimo di euro 300,00. Per le utenze con partita IVA gli importi sono raddoppiati. Gli indennizzi sono accreditati nella prima fattura utile.
+
+# 10 PROCEDURA DI CONCILIAZIONE EXTRAGIUDIZIALE
+
+## 10.1
+In caso di qualsiasi controversia intercorrente tra Active ed il Cliente varranno le condizioni e le modalità per la soluzione non giudiziale stabilite dall'Autorità per le Garanzie nelle Comunicazioni. L'eventuale esperimento di un'azione avanti l'autorità giudiziaria ordinaria potrà essere esperito solo dopo che sia stato esperito un tentativo obbligatorio di conciliazione, che il Cliente può presentare gratuitamente online tramite la piattaforma ConciliaWeb dell'Autorità (conciliaweb.agcom.it), secondo il Regolamento approvato con delibera 203/18/CONS. Tale tentativo dovrà essere esperito e ultimato entro 30 giorni dalla proposizione dell'istanza alla suddetta Autorità, ai sensi dell'articolo 1, comma 11, della Legge 249/97. I termini per agire in sede giurisdizionale sono quindi sospesi fino alla scadenza del termine della procedura di conciliazione.
+
+# 11 FORO COMPETENTE
+
+## 11.1
+Salvo quanto previsto nei precedenti articoli, per le controversie che dovessero insorgere nell'esecuzione del Contratto sarà esclusivamente competente il Foro di Milano. Se il Cliente è un consumatore resta competente il foro del luogo di sua residenza o domicilio, ai sensi dell'art. 66-bis del Codice del consumo.
+
+Ai sensi degli articoli 1341 e 1342 e ss. del codice civile la parte dichiara di aver letto, compreso ed esplicitamente approvare i seguenti articoli del contratto: 2.1 (Perfezionamento del contratto) - 2.2 (Comunicazioni al precedente operatore) - 3.2 (Oneri di recesso anticipato) - 5.4 (Oneri imputabili al Cliente in caso di ritardato pagamento) - 5.6 e 5.7 (Affidamento del credito vantato a società terze) - 5.9 (Deposito cauzionale) - 5.10 (Processi di attivazione) - 6.1 (Variazione modalità condizioni economiche) - 8.1 e 8.2 (Ipotesi di risoluzione contrattuale: clausole risolutive espresse) - 9.1 e 9.2 (Penali e Limitazioni di responsabilità)

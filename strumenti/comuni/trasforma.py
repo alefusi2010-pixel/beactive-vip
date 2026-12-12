@@ -182,6 +182,8 @@ def trasforma_comune(slug, h):
     h = h.replace('href="copertura-fibra-aree-bianche.html', 'href="/copertura-fibra-comuni/')
     # loghi: stessi file nel nuovo sito
     h = h.replace('src="https://www.beactive.it/internet-casa/', 'src="/internet-casa/').replace('src="https://www.beactive.it/offerte-fibra-img/', 'src="/offerte-fibra-img/')
+    # informativa per i consumatori: pagina su beactive.it al posto di quella di activenetwork.it
+    h = h.replace('href="https://activenetwork.it/informativa-consumatori.asp"', 'href="/informativa-consumatori/"')
     # palette nel corpo (disegno del borgo, stili in linea)
     h = ricolora(h)
     return h
@@ -191,6 +193,7 @@ def trasforma_indice(h):
     h = re.sub(r'<style>([\s\S]*?)</style>', lambda m: '<style>' + ricolora(m.group(1)) + '\n.numeri strong{color:#7ee2a8}\n</style>', h, count=1)
     h, n = re.subn(r'<nav aria-label="Menu principale">[\s\S]*?</nav>', NAV, h, count=1)
     h = h.replace('href="copertura-fibra-aree-bianche.html', 'href="/copertura-fibra-comuni/')
+    h = h.replace('href="https://activenetwork.it/informativa-consumatori.asp"', 'href="/informativa-consumatori/"')
     return ricolora(h)
 
 
