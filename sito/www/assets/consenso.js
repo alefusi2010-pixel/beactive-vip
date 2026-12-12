@@ -85,13 +85,16 @@
     });
     window.dataLayer.push({ event: 'consenso_aggiornato', consenso_statistiche: !!c.s, consenso_marketing: !!c.m });
     if (!c.s && !c.m) pulisci();
-    if (c.s) visite.avvia(); else visite.ferma();
+    visite.riconosci(!!c.s);
   }
 
   // ---------- Visite del sito (back office → Visite) ----------
-  // Solo con il consenso alle statistiche: codice casuale del browser (13 mesi) e della sessione (scheda), pagine,
-  // scroll, tempo attivo, clic su link e pulsanti (solo il testo), verifica copertura (solo l'esito), shop, Bea, tasto indietro.
-  // Niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi anonimi (conta()).
+  // Statistiche del sito di prima parte, equiparate ai cookie tecnici (Linee guida del Garante del 10/6/2021): per tutti i visitatori,
+  // solo per statistiche di www.beactive.it, nessun incrocio né cessione a terzi, nessun IP, codice casuale della sola visita
+  // (memoria della scheda, sparisce alla chiusura). Pagine, scroll, tempo attivo, clic su link e pulsanti (solo il testo),
+  // verifica copertura (solo l'esito), shop, Bea, tasto indietro; niente testi digitati nei moduli.
+  // Solo con il consenso alle statistiche si aggiunge il codice del browser (13 mesi) che riconosce le visite successive.
+  // Le scelte sul banner sono solo conteggi anonimi (conta()).
   var API_VISITE = '/admin/api/visite';
   function conta(scelta) {
     try { navigator.sendBeacon(API_VISITE + '/consenso?scelta=' + scelta, ''); } catch (e) { }
@@ -172,13 +175,18 @@
         return push.apply(dl, arguments);
       };
     }
-    var agganciato = false;
+    var agganciato = false, riconosciuto = false;
     return {
+      riconosci: function (si) {
+        if (si) { if (S) V = leggiId(localStorage, 'be-visitatore', 395); }
+        else { try { localStorage.removeItem('be-visitatore'); } catch (x) { } if (S) V = S + '-a'; }
+        riconosciuto = si;
+      },
       avvia: function () {
         if (attivo || navigator.webdriver) return;
         attivo = true;
-        V = leggiId(localStorage, 'be-visitatore', 395);
         S = leggiId(sessionStorage, 'be-sessione', 0);
+        V = riconosciuto ? leggiId(localStorage, 'be-visitatore', 395) : S + '-a'; // "-a": visitatore non riconoscibile
         var nuova = false;
         try { if (!sessionStorage.getItem('be-sessione-meta')) { sessionStorage.setItem('be-sessione-meta', '1'); nuova = true; } } catch (x) { nuova = true; }
         if (nuova) {
@@ -203,11 +211,7 @@
         onScroll();
         timer = setInterval(function () { invia(); }, 10000);
       },
-      ferma: function () {
-        if (!attivo) return;
-        invia(true); attivo = false; clearInterval(timer);
-        try { localStorage.removeItem('be-visitatore'); sessionStorage.removeItem('be-sessione'); sessionStorage.removeItem('be-sessione-meta'); } catch (x) { }
-      }
+      fine: true
     };
   })();
 
@@ -261,8 +265,8 @@
       '<b class="cc-t" id="cc-titolo">Ci aiuti a migliorare Beactive?</b>' +
       '<p>Usiamo cookie tecnici, necessari al sito, e, solo con il tuo permesso, cookie di statistica e di marketing: ci dicono quali pagine sono utili e ci permettono di mostrarti le offerte disponibili nel tuo comune. Puoi cambiare idea quando vuoi da «Preferenze cookie» in fondo alla pagina. <a href="/cookies/">Informativa cookie</a></p>' +
       '<div class="cc-pan">' +
-      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Fanno funzionare il sito e ricordano questa scelta. Sempre attivi.</small></span></label>' +
-      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche</b><small>Google Analytics e statistiche del sito: pagine viste, tempo sulla pagina, clic e verifiche di copertura.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Fanno funzionare il sito, ricordano questa scelta e producono statistiche anonime solo per il nostro sito. Sempre attivi.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche di Google Analytics</b><small>Google Analytics misura le visite e ci permette di riconoscere il tuo browser quando torni sul sito.</small></span></label>' +
       '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e misurazione delle campagne (Google Ads) tramite Google Tag Manager.</small></span></label>' +
       '</div>' +
       '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button>' +
@@ -274,7 +278,7 @@
     bar.addEventListener('click', function (e) {
       var a = e.target.closest && e.target.closest('[data-cc]'); if (a) scegli(a.getAttribute('data-cc'));
     });
-    var ok = bar.querySelector('.cc-ok'); try { ok.focus({ preventScroll: true }); } catch (x) { ok.focus(); }
+    var ok = bar.querySelector('.cc-ok'); if (ok) { try { ok.focus({ preventScroll: true }); } catch (x) { ok.focus(); } }
   }
 
   function avvia() {
@@ -289,7 +293,7 @@
       if (t) { e.preventDefault(); mostra(); }
     });
     if (!leggi()) { mostra(); conta('mostrato'); }
-    else if (salvato && salvato.s) visite.avvia();
+    visite.avvia();
   }
   // scelta già salvata: lo stato aggiornato va nel dataLayer prima di caricare i tag, così la prima visita usa quello
   var salvato = leggi();

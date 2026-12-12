@@ -5,7 +5,7 @@
 <div class="intesta">
   <h1>Visite del sito</h1>
 </div>
-<p class="sub">Il comportamento dei visitatori di www.beactive.it, giorno per giorno (ora italiana). Sono registrati solo i visitatori che accettano i cookie di statistica, con un codice casuale del browser: niente IP, niente nomi, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi. I dati si cancellano dopo 13 mesi.</p>
+<p class="sub">Il comportamento dei visitatori di www.beactive.it, giorno per giorno (ora italiana). Tutte le visite sono registrate in forma anonima, con un codice casuale della sola visita; chi accetta le statistiche di Google Analytics viene anche riconosciuto quando torna. Niente IP, niente nomi, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi. I dati si cancellano dopo 13 mesi.</p>
 
 @if (!Model.Disponibile)
 {
@@ -39,7 +39,8 @@ else
     @{
       var c = Model.Consensi; var t = Model.Tutte;
       var scelte = c.Accetta + c.Rifiuta + c.Personalizza;
-      var nuovi = t.Count(s => s.VisitePrecedenti == 0);
+      var ric = t.Where(s => s.Riconoscibile).ToList();
+      var nuovi = ric.Count(s => s.VisitePrecedenti == 0);
       var rimbalzi = t.Count(s => s.Pagine <= 1 && s.SecondiAttivi < 10);
       var durataMedia = t.Count == 0 ? 0 : (int)t.Average(s => s.SecondiAttivi);
     }
@@ -48,7 +49,7 @@ else
       <div><small>Accetta tutti</small><b>@c.Accetta</b><span>@M.Perc(c.Accetta, c.Mostrato) dei banner</span></div>
       <div><small>Personalizza</small><b>@c.Personalizza</b><span>@M.Perc(c.Personalizza, c.Mostrato)</span></div>
       <div><small>Rifiuta</small><b>@c.Rifiuta</b><span>@M.Perc(c.Rifiuta, c.Mostrato)</span></div>
-      <div><small>Visite registrate</small><b>@t.Count</b><span>@nuovi nuovi · @(t.Count - nuovi) di ritorno</span></div>
+      <div><small>Visite registrate</small><b>@t.Count</b><span>@(t.Count - ric.Count) anonime · @nuovi nuovi · @(ric.Count - nuovi) di ritorno</span></div>
       <div><small>Tempo attivo medio</small><b>@M.Durata(durataMedia)</b><span>@(t.Count == 0 ? "" : t.Average(s => s.Pagine).ToString("0.0", M.It)) pagine a visita</span></div>
       <div><small>Rimbalzi</small><b>@M.Perc(rimbalzi, t.Count)</b><span>1 pagina e meno di 10 s</span></div>
       <div><small>Verifiche copertura</small><b>@t.Sum(s => s.Verifiche)</b><span>@t.Count(s => s.Verifiche > 0) visite</span></div>
@@ -56,7 +57,7 @@ else
       <div><small>Bea aperta</small><b>@t.Sum(s => s.Bea)</b><span>@t.Count(s => s.Bea > 0) visite</span></div>
       <div><small>Tasto indietro</small><b>@t.Sum(s => s.Indietro)</b><span>@t.Count(s => s.Indietro > 0) visite</span></div>
     </div>
-    <p class="nota">Con il consenso dato su una pagina, la visita viene registrata da quella pagina in poi.</p>
+    <p class="nota">«Anonime»: visitatori senza consenso alle statistiche, non riconoscibili nelle visite successive. «Nuovi» e «di ritorno» contano solo chi ha dato il consenso.</p>
 
     @if (t.Count > 0)
     {
@@ -114,7 +115,7 @@ else
         {
           <tr>
             <td>@M.Ora(s.Inizio)</td>
-            <td>@s.Origine@(s.CodRiv is { Length: > 0 } ? $" · {s.CodRiv}" : "")@(s.VisitePrecedenti > 0 ? $" · {s.VisitePrecedenti + 1}ª visita" : "")</td>
+            <td>@s.Origine@(s.CodRiv is { Length: > 0 } ? $" · {s.CodRiv}" : "")@(s.VisitePrecedenti > 0 ? $" · {s.VisitePrecedenti + 1}ª visita" : "")@(s.Riconoscibile ? "" : " · anonimo")</td>
             <td class="vis-pag">@s.Ingresso</td>
             <td>@s.Dispositivo<br><small>@s.Browser</small></td>
             <td>@s.Pagine</td>

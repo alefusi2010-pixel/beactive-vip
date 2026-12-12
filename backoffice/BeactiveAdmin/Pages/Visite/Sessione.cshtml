@@ -13,7 +13,14 @@
   <div><small>Dispositivo</small><b class="piccolo">@s.Dispositivo</b><span>@s.Browser</span></div>
   <div><small>Durata</small><b>@M.Durata((int)s.Durata.TotalSeconds)</b><span>@M.Durata(s.SecondiAttivi) di tempo attivo</span></div>
   <div><small>Pagine</small><b>@s.Pagine</b><span>scroll massimo @s.ScrollMax%</span></div>
-  <div><small>Visitatore</small><b>@(s.VisitePrecedenti == 0 ? "nuovo" : $"{s.VisitePrecedenti + 1}ª visita")</b><span>codice @s.Visitatore[..8]…</span></div>
+  @if (s.Riconoscibile)
+  {
+    <div><small>Visitatore</small><b>@(s.VisitePrecedenti == 0 ? "nuovo" : $"{s.VisitePrecedenti + 1}ª visita")</b><span>codice @s.Visitatore[..8]…</span></div>
+  }
+  else
+  {
+    <div><small>Visitatore</small><b class="piccolo">anonimo</b><span>senza consenso alle statistiche: non riconoscibile nelle altre visite</span></div>
+  }
 </div>
 
 <h2>Cosa ha fatto</h2>
