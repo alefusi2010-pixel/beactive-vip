@@ -33,6 +33,7 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         Consensi = visite.ConsensiGiorno(Scelto);
         Tutte = visite.SessioniGiorno(Scelto);
         Pagine = visite.PagineGiorno(Scelto);
+        Fasce = CalcolaFasce(Tutte);
         Shop = visite.ShopGiorno(Scelto);
         ErroriShop = visite.ErroriShopGiorno(Scelto);
         IEnumerable<Servizi.Visite.Sessione> e = Tutte;
@@ -52,6 +53,23 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         if (!string.IsNullOrWhiteSpace(Q))
             e = e.Where(s => $"{s.Origine} {s.Ingresso} {s.CodRiv} {s.Campagna} {s.Dispositivo} {s.Browser}".Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase));
         Elenco = e.ToList();
+    }
+
+    /// <summary>Visite per fascia di 15 minuti (ora italiana di arrivo) e quante di quelle hanno fatto gli eventi rilevanti.</summary>
+    public sealed record Fascia(int Indice, int Visite, int Copertura, int Shop, int Bea, int Consenso)
+    {
+        public string Ora => $"{Indice / 4:00}:{Indice % 4 * 15:00}";
+        public static double Perc(int n, int tot) => tot == 0 ? 0 : 100.0 * n / tot;
+    }
+    public List<Fascia> Fasce { get; private set; } = [];
+
+    static List<Fascia> CalcolaFasce(List<Servizi.Visite.Sessione> sessioni)
+    {
+        var g = sessioni.GroupBy(s => { var l = Servizi.Visite.Locale(s.Inizio); return l.Hour * 4 + l.Minute / 15; })
+            .ToDictionary(x => x.Key, x => x.ToList());
+        return Enumerable.Range(0, 96).Select(i => g.TryGetValue(i, out var l)
+            ? new Fascia(i, l.Count, l.Count(s => s.Verifiche > 0), l.Count(s => s.Shop > 0), l.Count(s => s.Bea > 0), l.Count(s => s.Riconoscibile))
+            : new Fascia(i, 0, 0, 0, 0, 0)).ToList();
     }
 
     public static string Durata(int secondi) => secondi < 60 ? $"{secondi} s" : secondi < 3600 ? $"{secondi / 60} min {secondi % 60:00} s" : $"{secondi / 3600} h {secondi % 3600 / 60} min";

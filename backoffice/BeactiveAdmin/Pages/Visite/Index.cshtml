@@ -64,6 +64,52 @@ else
     {
       var esiti = t.Where(s => !string.IsNullOrEmpty(s.Copertura)).GroupBy(s => M.Esito(s.Copertura)).OrderByDescending(g => g.Count()).ToList();
       var origini = t.GroupBy(s => s.Origine).OrderByDescending(g => g.Count()).Take(10).ToList();
+        var fasce = Model.Fasce;
+        var attive = fasce.Where(f => f.Visite > 0).ToList();
+        var maxV = Math.Max(1, fasce.Max(f => f.Visite));
+        var scalaV = maxV <= 5 ? 5 : (int)(Math.Ceiling(maxV / 5.0) * 5);
+        const double X0 = 44, X1 = 916, Y0 = 16, Y1 = 216, W = (X1 - X0) / 96.0;
+        double Y(double perc) => Y1 - (Y1 - Y0) * perc / 100;
+        double YV(int v) => Y1 - (Y1 - Y0) * v / scalaV;
+        string Linea(Func<M.Fascia, int> n) => string.Join(" ", attive.Select(f => $"{(X0 + W * f.Indice + W / 2).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)},{Y(M.Fascia.Perc(n(f), f.Visite)).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}"));
+        string N(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        var serie = new (string Nome, string Colore, Func<M.Fascia, int> Val)[] {
+          ("Verifica copertura", "#ff5e13", f => f.Copertura), ("Vanno allo shop", "#145a43", f => f.Shop),
+          ("Aprono Bea", "#2f6fdc", f => f.Bea), ("Accettano le statistiche", "#9a4dcc", f => f.Consenso) };
+      <h3>Eventi ogni 15 minuti</h3>
+      <p class="nota">Barre grigie: visitatori arrivati nella fascia di 15 minuti (scala a destra). Linee: percentuale di quei visitatori che hanno fatto l'evento (scala a sinistra). Passa sopra una barra per i numeri.</p>
+      <div class="vis-legenda">
+        <span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="#cfe3d8"/></svg>Visitatori arrivati</span>
+        @foreach (var se in serie) { <span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="@se.Colore"/></svg>@se.Nome</span> }
+      </div>
+      <svg class="vis-grafico" viewBox="0 0 960 250" role="img" aria-label="Visitatori ed eventi ogni 15 minuti">
+        @for (var p = 0; p <= 100; p += 25)
+        {
+          <line x1="@X0" x2="@X1" y1="@N(Y(p))" y2="@N(Y(p))" stroke="#e3ece7" />
+          <!text x="@(X0 - 6)" y="@N(Y(p) + 4)" text-anchor="end" font-size="11" fill="#5d6f66">@p%</!text>
+          <!text x="@(X1 + 6)" y="@N(Y(p) + 4)" font-size="11" fill="#5d6f66">@(scalaV * p / 100)</!text>
+        }
+        @for (var h = 0; h <= 24; h += 2)
+        {
+          <!text x="@N(X0 + W * h * 4)" y="236" text-anchor="middle" font-size="11" fill="#5d6f66">@h.ToString("00")</!text>
+        }
+        @foreach (var f in attive)
+        {
+          <rect x="@N(X0 + W * f.Indice + 1)" y="@N(YV(f.Visite))" width="@N(W - 2)" height="@N(Y1 - YV(f.Visite))" fill="#cfe3d8" rx="2">
+            <title>@f.Ora · @f.Visite visitatori · copertura @f.Copertura (@M.Perc(f.Copertura, f.Visite)) · shop @f.Shop (@M.Perc(f.Shop, f.Visite)) · Bea @f.Bea (@M.Perc(f.Bea, f.Visite)) · statistiche accettate @f.Consenso (@M.Perc(f.Consenso, f.Visite))</title>
+          </rect>
+        }
+        @foreach (var se in serie)
+        {
+          if (attive.Count > 1) { <polyline points="@Linea(se.Val)" fill="none" stroke="@se.Colore" stroke-width="2" stroke-linejoin="round" opacity=".9" /> }
+          foreach (var f in attive)
+          {
+            <circle cx="@N(X0 + W * f.Indice + W / 2)" cy="@N(Y(M.Fascia.Perc(se.Val(f), f.Visite)))" r="2.6" fill="@se.Colore"><title>@f.Ora · @se.Nome: @se.Val(f) su @f.Visite (@M.Perc(se.Val(f), f.Visite))</title></circle>
+          }
+        }
+        <line x1="@X0" x2="@X1" y1="@Y1" y2="@Y1" stroke="#9db3a8" />
+      </svg>
+
       <div class="vis-due">
         <div>
           <h3>Da dove arrivano</h3>
