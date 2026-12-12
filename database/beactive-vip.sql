@@ -178,9 +178,10 @@ CREATE TABLE dbo.ShopNavigazione (
 GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopNavigazione_DataOra' AND object_id = OBJECT_ID(N'dbo.ShopNavigazione'))
 CREATE INDEX IX_ShopNavigazione_DataOra ON dbo.ShopNavigazione (DataOra) INCLUDE (CodRiv, Mobile, CoperturaInserita, CoperturaEsito, PaginaDatiAnagrafici, DatiAnagrafici, SceltaPagamento, Ordine, ContrattoFirmato);
-=======
--- Comportamento dei visitatori del sito (back office → Visite). Solo chi accetta i cookie di statistica:
--- identificativi casuali del browser, niente IP, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi.
+GO
+
+-- Comportamento dei visitatori del sito (back office → Visite): statistiche anonime di prima parte (codice della sola visita;
+-- codice del browser solo con il consenso alle statistiche), niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.
 IF OBJECT_ID(N'dbo.VisiteSessioni', N'U') IS NULL
 CREATE TABLE dbo.VisiteSessioni (
   Id          bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_VisiteSessioni PRIMARY KEY,
@@ -239,4 +240,4 @@ CREATE TABLE dbo.VisiteConsensi (
   Numero  int         NOT NULL,
   CONSTRAINT PK_VisiteConsensi PRIMARY KEY (Giorno, Scelta)
 );
--- =====================================================================================================GO
+GO
