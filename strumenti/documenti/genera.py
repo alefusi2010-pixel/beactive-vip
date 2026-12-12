@@ -309,7 +309,7 @@ def sintesi_html(o):
 <li>{E(restituzione(o))}</li>
 <li>Costo di gestione del recesso: {eur(c['gestione_recesso'])}, anche oltre i {c['mesi_restituzione']} mesi.</li>
 {'<li>Mancata restituzione del modem: penale di ' + eur(c['mancata_restituzione_modem']) + '.</li>' if o['modem'] else ''}
-<li>Modifiche unilaterali comunicate con almeno 30 giorni di preavviso: se sfavorevoli puoi recedere entro 60 giorni senza penali né costi di disattivazione.</li>
+<li>Modifiche unilaterali comunicate con almeno 30 giorni di preavviso: se sfavorevoli puoi recedere entro 90 giorni senza penali né costi di disattivazione.</li>
 {'<li>La SIM o eSIM segue il contratto: con il recesso viene disattivata; il numero mobile può essere trasferito a un altro operatore.</li>' if o['mobile'] else ''}
 </ul>
 <h2>Funzionalità per gli utenti finali con disabilità</h2>
@@ -492,7 +492,7 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 <li><b>Ripensamento</b>: entro 14 giorni dalla conclusione del contratto puoi recedere senza indicarne il motivo e senza costi.</li>
 <li><b>Recesso</b>: puoi recedere quando vuoi dall'area riservata o via PEC a {s['pec_contratti']}. Il costo di gestione del recesso è {eur(c['gestione_recesso'])}.</li>
 <li><b>Entro {c['mesi_restituzione']} mesi</b> dall'attivazione restituisci i benefici ricevuti: lo sconto sui canoni dei primi {c['mesi_promo']} mesi rispetto al canone a regime, lo sconto di {eur(c['sconto_attivazione'])} sull'attivazione e il modem, se incluso. Oltre i {c['mesi_restituzione']} mesi restituisci solo il modem.</li>
-<li><b>Modifiche delle condizioni</b>: sono comunicate con almeno 30 giorni di preavviso; se sono a tuo svantaggio puoi recedere entro 60 giorni senza penali né costi di disattivazione.</li>
+<li><b>Modifiche delle condizioni</b>: sono comunicate con almeno 30 giorni di preavviso; se sono a tuo svantaggio puoi recedere entro 90 giorni senza penali né costi di disattivazione.</li>
 </ul>
 
 <h2>Qualità del servizio e carta dei servizi</h2>

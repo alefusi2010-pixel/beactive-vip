@@ -5,6 +5,7 @@
 % foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
 % Allineamento alla Carta dei servizi 2026: tempi di attivazione (art. 5.10), trasloco e portabilità (art. 5.11),
 % assistenza tecnica e tempi di riparazione (art. 4.2), reclami (art. 4.3), indennizzi (art. 9.2).
+% Recesso per modifiche entro 90 giorni (art. 6.2).
 % Indennizzi con massimale di sei mensilità di canone per evento e rinuncia agli indennizzi da ritardata attivazione se il cliente prosegue (art. 5.10).
 
 # 1. OGGETTO
@@ -192,7 +193,7 @@ Il trasloco della linea richiesto dall'area riservata è eseguito, previa verifi
 Active si riserva la facoltà di variare le condizioni economiche e tecniche del servizio erogato a fronte del mutare di condizioni fondamentali di mercato, siano queste economiche, commerciali, tecniche o regolamentari, dandone preventiva comunicazione nell'area riservata e via email con almeno 30 (trenta) giorni di preavviso.
 
 ## 6.2
-Ove il mutare di condizioni risultasse sfavorevole per il Cliente finale, questi potrà recedere dal contratto entro 60 giorni dalla comunicazione, manifestando la propria volontà nell'apposita sezione della propria area riservata senza applicazione delle penali di recesso come specificate all'articolo 3.2 né di altri costi di disattivazione.
+Ove il mutare di condizioni risultasse sfavorevole per il Cliente finale, questi potrà recedere dal contratto entro 90 giorni dalla comunicazione, manifestando la propria volontà nell'apposita sezione della propria area riservata senza applicazione delle penali di recesso come specificate all'articolo 3.2 né di altri costi di disattivazione.
 
 # 7 CARATTERISTICHE TECNICHE DI BASE ED UTILIZZO DEL SERVIZIO DA PARTE DEL CLIENTE
 
