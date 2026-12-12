@@ -1,0 +1,138 @@
+@page
+@model BeactiveAdmin.Pages.Visite.IndexModel
+@using M = BeactiveAdmin.Pages.Visite.IndexModel
+@{ ViewData["Titolo"] = "Visite"; }
+<div class="intesta">
+  <h1>Visite del sito</h1>
+</div>
+<p class="sub">Il comportamento dei visitatori di www.beactive.it, giorno per giorno (ora italiana). Sono registrati solo i visitatori che accettano i cookie di statistica, con un codice casuale del browser: niente IP, niente nomi, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi. I dati si cancellano dopo 13 mesi.</p>
+
+@if (!Model.Disponibile)
+{
+  <p class="avviso">Le tabelle delle visite non ci sono ancora nel database: va lanciato <code>database/beactive-vip.sql</code> sul server.</p>
+}
+else
+{
+<div class="bea-griglia">
+  <aside class="bea-giorni">
+    <h2>Giorni</h2>
+    <ul>
+    @if (!Model.Giorni.Any(g => g.Giorno == Model.Scelto))
+    {
+      <li class="attivo"><a asp-page="/Visite/Index" asp-route-giorno="@Model.Scelto.ToString("yyyy-MM-dd")"><b>@Model.Scelto.ToString("ddd d MMM", M.It)</b><small>nessuna visita registrata</small></a></li>
+    }
+    @foreach (var g in Model.Giorni)
+    {
+      <li class="@(g.Giorno == Model.Scelto ? "attivo" : "")">
+        <a asp-page="/Visite/Index" asp-route-giorno="@g.Giorno.ToString("yyyy-MM-dd")">
+          <b>@g.Giorno.ToString("ddd d MMM", M.It)</b>
+          <small>@g.Sessioni visite · @g.Visitatori visitatori@(g.Verifiche > 0 ? $" · {g.Verifiche} verifiche" : "")@(g.Shop > 0 ? $" · {g.Shop} allo shop" : "")</small>
+        </a>
+      </li>
+    }
+    </ul>
+  </aside>
+
+  <section>
+    <h2 class="bea-titolo-giorno">@M.GiornoLungo(Model.Scelto)</h2>
+
+    @{
+      var c = Model.Consensi; var t = Model.Tutte;
+      var scelte = c.Accetta + c.Rifiuta + c.Personalizza;
+      var nuovi = t.Count(s => s.VisitePrecedenti == 0);
+      var rimbalzi = t.Count(s => s.Pagine <= 1 && s.SecondiAttivi < 10);
+      var durataMedia = t.Count == 0 ? 0 : (int)t.Average(s => s.SecondiAttivi);
+    }
+    <div class="vis-kpi">
+      <div><small>Banner mostrato</small><b>@c.Mostrato</b><span>@(c.Mostrato - scelte > 0 ? $"{c.Mostrato - scelte} senza scelta" : "")</span></div>
+      <div><small>Accetta tutti</small><b>@c.Accetta</b><span>@M.Perc(c.Accetta, c.Mostrato) dei banner</span></div>
+      <div><small>Personalizza</small><b>@c.Personalizza</b><span>@M.Perc(c.Personalizza, c.Mostrato)</span></div>
+      <div><small>Rifiuta</small><b>@c.Rifiuta</b><span>@M.Perc(c.Rifiuta, c.Mostrato)</span></div>
+      <div><small>Visite registrate</small><b>@t.Count</b><span>@nuovi nuovi · @(t.Count - nuovi) di ritorno</span></div>
+      <div><small>Tempo attivo medio</small><b>@M.Durata(durataMedia)</b><span>@(t.Count == 0 ? "" : t.Average(s => s.Pagine).ToString("0.0", M.It)) pagine a visita</span></div>
+      <div><small>Rimbalzi</small><b>@M.Perc(rimbalzi, t.Count)</b><span>1 pagina e meno di 10 s</span></div>
+      <div><small>Verifiche copertura</small><b>@t.Sum(s => s.Verifiche)</b><span>@t.Count(s => s.Verifiche > 0) visite</span></div>
+      <div><small>Clic verso lo shop</small><b>@t.Sum(s => s.Shop)</b><span>@t.Count(s => s.Shop > 0) visite</span></div>
+      <div><small>Bea aperta</small><b>@t.Sum(s => s.Bea)</b><span>@t.Count(s => s.Bea > 0) visite</span></div>
+      <div><small>Tasto indietro</small><b>@t.Sum(s => s.Indietro)</b><span>@t.Count(s => s.Indietro > 0) visite</span></div>
+    </div>
+    <p class="nota">Con il consenso dato su una pagina, la visita viene registrata da quella pagina in poi.</p>
+
+    @if (t.Count > 0)
+    {
+      var esiti = t.Where(s => !string.IsNullOrEmpty(s.Copertura)).GroupBy(s => M.Esito(s.Copertura)).OrderByDescending(g => g.Count()).ToList();
+      var origini = t.GroupBy(s => s.Origine).OrderByDescending(g => g.Count()).Take(10).ToList();
+      <div class="vis-due">
+        <div>
+          <h3>Da dove arrivano</h3>
+          <table class="elenco"><thead><tr><th>Origine</th><th>Visite</th><th>Verifiche</th><th>Shop</th></tr></thead><tbody>
+          @foreach (var o in origini)
+          {
+            <tr><td>@o.Key</td><td>@o.Count()</td><td>@o.Count(s => s.Verifiche > 0)</td><td>@o.Count(s => s.Shop > 0)</td></tr>
+          }
+          </tbody></table>
+        </div>
+        <div>
+          <h3>Esiti della verifica copertura</h3>
+          @if (esiti.Count == 0) { <p class="nota">Nessuna verifica.</p> }
+          else
+          {
+            <table class="elenco"><thead><tr><th>Esito</th><th>Visite</th><th>Poi allo shop</th></tr></thead><tbody>
+            @foreach (var e in esiti) { <tr><td>@e.Key</td><td>@e.Count()</td><td>@e.Count(s => s.Shop > 0)</td></tr> }
+            </tbody></table>
+          }
+        </div>
+      </div>
+
+      <h3>Pagine più viste</h3>
+      <table class="elenco"><thead><tr><th>Pagina</th><th>Viste</th><th>Tempo medio</th><th>Scroll medio</th></tr></thead><tbody>
+      @foreach (var p in Model.Pagine)
+      {
+        <tr><td><a href="https://www.beactive.it@(p.Pagina)" target="_blank" rel="noopener">@p.Pagina</a></td><td>@p.Viste</td><td>@M.Durata(p.SecondiMedi)</td><td>@p.ScrollMedio%</td></tr>
+      }
+      </tbody></table>
+
+      <h3>Visite una per una</h3>
+      <form method="get" class="filtri">
+        <input type="hidden" name="giorno" value="@Model.Scelto.ToString("yyyy-MM-dd")">
+        <select name="filtro" aria-label="Filtro">
+          <option value="">Tutte le visite</option>
+          <option value="copertura" selected="@(Model.Filtro == "copertura")">Con verifica copertura</option>
+          <option value="shop" selected="@(Model.Filtro == "shop")">Andate allo shop</option>
+          <option value="bea" selected="@(Model.Filtro == "bea")">Con Bea</option>
+          <option value="ads" selected="@(Model.Filtro == "ads")">Da Google Ads</option>
+          <option value="ritorno" selected="@(Model.Filtro == "ritorno")">Visitatori di ritorno</option>
+          <option value="rimbalzo" selected="@(Model.Filtro == "rimbalzo")">Rimbalzi</option>
+        </select>
+        <input type="search" name="q" value="@Model.Q" placeholder="Cerca origine, pagina, codice rivenditore…">
+        <button class="btn">Filtra</button>
+      </form>
+      <table class="elenco vis-sessioni">
+        <thead><tr><th>Ora</th><th>Origine</th><th>Ingresso</th><th>Dispositivo</th><th>Pagine</th><th>Tempo attivo</th><th>Scroll</th><th>Azioni</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var s in Model.Elenco)
+        {
+          <tr>
+            <td>@M.Ora(s.Inizio)</td>
+            <td>@s.Origine@(s.CodRiv is { Length: > 0 } ? $" · {s.CodRiv}" : "")@(s.VisitePrecedenti > 0 ? $" · {s.VisitePrecedenti + 1}ª visita" : "")</td>
+            <td class="vis-pag">@s.Ingresso</td>
+            <td>@s.Dispositivo<br><small>@s.Browser</small></td>
+            <td>@s.Pagine</td>
+            <td>@M.Durata(s.SecondiAttivi)</td>
+            <td>@s.ScrollMax%</td>
+            <td class="vis-azioni">
+              @if (s.Verifiche > 0) { <span class="pill">copertura: @M.Esito(s.Copertura)</span> }
+              @if (s.Shop > 0) { <span class="pill ok">shop</span> }
+              @if (s.Bea > 0) { <span class="pill">Bea</span> }
+              @if (s.Indietro > 0) { <span class="pill">indietro ×@s.Indietro</span> }
+            </td>
+            <td><a asp-page="/Visite/Sessione" asp-route-id="@s.Id">Dettaglio</a></td>
+          </tr>
+        }
+        </tbody>
+      </table>
+      @if (Model.Elenco.Count == 0) { <p class="nota">Nessuna visita con questo filtro.</p> }
+    }
+  </section>
+</div>
+}

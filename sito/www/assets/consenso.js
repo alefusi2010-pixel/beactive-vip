@@ -85,7 +85,131 @@
     });
     window.dataLayer.push({ event: 'consenso_aggiornato', consenso_statistiche: !!c.s, consenso_marketing: !!c.m });
     if (!c.s && !c.m) pulisci();
+    if (c.s) visite.avvia(); else visite.ferma();
   }
+
+  // ---------- Visite del sito (back office → Visite) ----------
+  // Solo con il consenso alle statistiche: codice casuale del browser (13 mesi) e della sessione (scheda), pagine,
+  // scroll, tempo attivo, clic su link e pulsanti (solo il testo), verifica copertura (solo l'esito), shop, Bea, tasto indietro.
+  // Niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi anonimi (conta()).
+  var API_VISITE = '/admin/api/visite';
+  function conta(scelta) {
+    try { navigator.sendBeacon(API_VISITE + '/consenso?scelta=' + scelta, ''); } catch (e) { }
+  }
+  var visite = (function () {
+    var attivo = false, coda = [], S, V, meta = null, timer = null, scrollMax = 0, soglie = {}, attivoDa = 0, accumulato = 0;
+    function id() {
+      var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a);
+      return Array.prototype.map.call(a, function (b) { return 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[b & 63]; }).join('') + Date.now().toString(36).slice(-4);
+    }
+    function leggiId(store, k, giorni) {
+      try {
+        var d = JSON.parse(store.getItem(k) || 'null');
+        if (d && d.i && (!giorni || Date.now() - d.t < giorni * 864e5)) return d.i;
+        var n = id(); store.setItem(k, JSON.stringify({ i: n, t: Date.now() })); return n;
+      } catch (e) { return id(); }
+    }
+    function ev(t, d, x) {
+      if (!attivo) return;
+      coda.push({ t: t, o: Date.now(), p: location.pathname, d: d == null ? undefined : String(d).slice(0, 300), x: x });
+      if (coda.length >= 40) invia();
+    }
+    function invia(fine) {
+      if (!coda.length) return;
+      var lotto = { s: S, v: V, e: coda.splice(0, 60) };
+      if (meta) { lotto.m = meta; meta = null; }
+      var corpo = JSON.stringify(lotto);
+      try {
+        if (fine || !window.fetch) navigator.sendBeacon(API_VISITE, corpo);
+        else fetch(API_VISITE, { method: 'POST', body: corpo, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain' } }).catch(function () { });
+      } catch (e) { }
+    }
+    function secondi() { return Math.round((accumulato + (attivoDa ? Date.now() - attivoDa : 0)) / 1000); }
+    function onScroll() {
+      var h = document.documentElement, alt = Math.max(h.scrollHeight - h.clientHeight, 1);
+      var p = Math.min(100, Math.round(100 * (window.scrollY || h.scrollTop) / alt));
+      if (p > scrollMax) scrollMax = p;
+      [25, 50, 75, 100].forEach(function (s) { if (p >= s && !soglie[s]) { soglie[s] = 1; ev('scroll', null, s); } });
+    }
+    function onVis() {
+      if (document.visibilityState === 'hidden') { if (attivoDa) { accumulato += Date.now() - attivoDa; attivoDa = 0; } invia(true); }
+      else if (!attivoDa) attivoDa = Date.now();
+    }
+    function onUscita() {
+      if (!attivo) return;
+      ev('tempo', scrollMax, secondi()); invia(true);
+    }
+    function testo(el) {
+      var t = (el.getAttribute('aria-label') || el.innerText || el.value || el.title || (el.querySelector && el.querySelector('img') && el.querySelector('img').alt) || '').replace(/\s+/g, ' ').trim();
+      return t.slice(0, 80);
+    }
+    function onClic(e) {
+      if (!attivo) return;
+      var el = e.target.closest && e.target.closest('a,button,[role=button],summary,label');
+      if (!el || el.closest('.cc-bar')) return;
+      var href = el.getAttribute && el.getAttribute('href') || '';
+      var dove = '';
+      if (href && href.charAt(0) !== '#' && !/^(javascript|mailto|tel):/i.test(href)) {
+        try { var u = new URL(href, location.href); dove = (u.host === location.host ? '' : u.host) + u.pathname; } catch (x) { }
+      } else if (/^tel:/i.test(href)) dove = 'telefono';
+      else if (/^mailto:/i.test(href)) dove = 'email';
+      if (/shop\.beactive\.it/i.test(href)) {
+        var off = ''; try { off = new URL(href).searchParams.get('codoff') || new URL(href).searchParams.get('offerta') || ''; } catch (x) { }
+        ev('shop', (testo(el) + (off ? ' · ' + off : '')).slice(0, 120));
+      }
+      else ev('clic', testo(el) + (dove ? ' → ' + dove : ''));
+    }
+    function agganciaDataLayer() {
+      var dl = window.dataLayer, push = dl.push;
+      dl.push = function () {
+        try {
+          for (var i = 0; i < arguments.length; i++) {
+            var o = arguments[i];
+            if (o && o.event === 'verifica_copertura') ev('copertura', o.esito || '');
+            if (o && o.event === 'assistente_aperto') ev('bea');
+          }
+        } catch (x) { }
+        return push.apply(dl, arguments);
+      };
+    }
+    var agganciato = false;
+    return {
+      avvia: function () {
+        if (attivo || navigator.webdriver) return;
+        attivo = true;
+        V = leggiId(localStorage, 'be-visitatore', 395);
+        S = leggiId(sessionStorage, 'be-sessione', 0);
+        var nuova = false;
+        try { if (!sessionStorage.getItem('be-sessione-meta')) { sessionStorage.setItem('be-sessione-meta', '1'); nuova = true; } } catch (x) { nuova = true; }
+        if (nuova) {
+          var q = new URLSearchParams(location.search), ing = {};
+          try { ing = JSON.parse(localStorage.getItem('be-ingresso') || '{}') || {}; } catch (x) { }
+          meta = { ref: document.referrer || '', ing: location.pathname, us: q.get('utm_source') || '', um: q.get('utm_medium') || '', uc: q.get('utm_campaign') || '',
+            cr: ing.CodRiv || '', g: q.has('gclid') || q.has('gbraid') || q.has('wbraid'), w: window.innerWidth };
+        }
+        var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0] || {}).type;
+        ev('pagina', document.title.slice(0, 150));
+        if (nav === 'back_forward') ev('indietro');
+        attivoDa = document.visibilityState === 'visible' ? Date.now() : 0;
+        if (!agganciato) {
+          agganciato = true;
+          agganciaDataLayer();
+          window.addEventListener('scroll', onScroll, { passive: true });
+          document.addEventListener('visibilitychange', onVis);
+          window.addEventListener('pagehide', onUscita);
+          document.addEventListener('click', onClic, true);
+          window.addEventListener('pageshow', function (e) { if (e.persisted && attivo) { ev('indietro'); ev('pagina', document.title.slice(0, 150)); } });
+        }
+        onScroll();
+        timer = setInterval(function () { invia(); }, 10000);
+      },
+      ferma: function () {
+        if (!attivo) return;
+        invia(true); attivo = false; clearInterval(timer);
+        try { localStorage.removeItem('be-visitatore'); sessionStorage.removeItem('be-sessione'); sessionStorage.removeItem('be-sessione-meta'); } catch (x) { }
+      }
+    };
+  })();
 
   var CSS = '.cc-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:10000;max-width:980px;margin:0 auto;background:#fff;color:#1f2d27;border-radius:18px;box-shadow:0 18px 50px rgba(11,61,46,.28);padding:20px 22px;font:400 15.5px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:14px 22px;align-items:center;border:1px solid #dbe5e0}' +
     '.cc-bar b.cc-t{display:block;font:700 19px/1.2 "Barlow Condensed",Barlow,sans-serif;color:#145a43;margin-bottom:4px}' +
@@ -109,7 +233,7 @@
       '<div class="cc-btns"><button type="button" class="cc-b" data-cc="no">Rifiuta</button><button type="button" class="cc-b" data-cc="pers">Personalizza</button><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button></div>' +
       '<div class="cc-pan"' + (dettagli ? '' : ' hidden') + '>' +
       '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Servono al funzionamento del sito e a ricordare questa scelta. Sempre attivi.</small></span></label>' +
-      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche</b><small>Google Analytics: visite e pagine viste, in forma aggregata.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche</b><small>Google Analytics e statistiche del sito: pagine viste, tempo sulla pagina, clic e verifiche di copertura, per migliorare il sito.</small></span></label>' +
       '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e remarketing (Google Ads e simili) tramite Google Tag Manager.</small></span></label>' +
       '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="salva">Salva le preferenze</button></div></div>';
     document.body.appendChild(bar);
@@ -120,6 +244,7 @@
       if (k === 'si') scelta = { s: true, m: true };
       else if (k === 'no') scelta = { s: false, m: false };
       else scelta = { s: bar.querySelector('[data-cc-s]').checked, m: bar.querySelector('[data-cc-m]').checked };
+      conta(k === 'si' ? 'accetta' : k === 'no' ? 'rifiuta' : 'personalizza');
       salva(scelta); applica(scelta); bar.remove(); bar = null;
     });
   }
@@ -135,11 +260,12 @@
       var t = e.target.closest && e.target.closest('[data-preferenze-cookie]');
       if (t) { e.preventDefault(); mostra(true); }
     });
-    if (!leggi()) mostra(false);
+    if (!leggi()) { mostra(false); conta('mostrato'); }
+    else if (salvato && salvato.s) visite.avvia();
   }
   // scelta già salvata: lo stato aggiornato va nel dataLayer prima di caricare i tag, così la prima visita usa quello
   var salvato = leggi();
-  if (salvato) applica(salvato);
+  if (salvato) applica(salvato); // con statistiche accettate il tracciamento delle visite parte in avvia(), a pagina pronta
   carica();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
 })();

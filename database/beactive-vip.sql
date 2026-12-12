@@ -146,3 +146,65 @@ CREATE TABLE dbo.BeaStorico (
   Dati    nvarchar(max) NOT NULL CONSTRAINT CK_BeaStorico_Dati CHECK (ISJSON(Dati) = 1)
 );
 GO
+
+-- Comportamento dei visitatori del sito (back office → Visite). Solo chi accetta i cookie di statistica:
+-- identificativi casuali del browser, niente IP, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi.
+IF OBJECT_ID(N'dbo.VisiteSessioni', N'U') IS NULL
+CREATE TABLE dbo.VisiteSessioni (
+  Id          bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_VisiteSessioni PRIMARY KEY,
+  Sessione    varchar(24)   NOT NULL CONSTRAINT UQ_VisiteSessioni_Sessione UNIQUE,
+  Visitatore  varchar(24)   NOT NULL,
+  Giorno      date          NOT NULL,                 -- giorno italiano di inizio
+  Inizio      datetime2(0)  NOT NULL,                 -- UTC
+  Fine        datetime2(0)  NOT NULL,
+  Pagine      int           NOT NULL CONSTRAINT DF_VisiteSessioni_Pagine DEFAULT 0,
+  Ingresso    nvarchar(300) NULL,
+  Referrer    nvarchar(150) NULL,
+  Sorgente    nvarchar(100) NULL,
+  Mezzo       nvarchar(60)  NULL,
+  Campagna    nvarchar(150) NULL,
+  CodRiv      nvarchar(40)  NULL,
+  Gclid       bit           NOT NULL CONSTRAINT DF_VisiteSessioni_Gclid DEFAULT 0,
+  Dispositivo nvarchar(20)  NULL,
+  Browser     nvarchar(30)  NULL,
+  Copertura   nvarchar(20)  NULL,                     -- ultimo esito della verifica copertura
+  Verifiche   int           NOT NULL CONSTRAINT DF_VisiteSessioni_Verifiche DEFAULT 0,
+  Shop        int           NOT NULL CONSTRAINT DF_VisiteSessioni_Shop DEFAULT 0,
+  Bea         int           NOT NULL CONSTRAINT DF_VisiteSessioni_Bea DEFAULT 0,
+  Indietro    int           NOT NULL CONSTRAINT DF_VisiteSessioni_Indietro DEFAULT 0,
+  ScrollMax   int           NOT NULL CONSTRAINT DF_VisiteSessioni_ScrollMax DEFAULT 0,
+  SecondiAttivi int         NOT NULL CONSTRAINT DF_VisiteSessioni_SecondiAttivi DEFAULT 0
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteSessioni_Giorno')
+  CREATE INDEX IX_VisiteSessioni_Giorno ON dbo.VisiteSessioni (Giorno, Inizio);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteSessioni_Visitatore')
+  CREATE INDEX IX_VisiteSessioni_Visitatore ON dbo.VisiteSessioni (Visitatore, Inizio);
+GO
+
+IF OBJECT_ID(N'dbo.VisiteEventi', N'U') IS NULL
+CREATE TABLE dbo.VisiteEventi (
+  Id        bigint IDENTITY(1,1) NOT NULL CONSTRAINT PK_VisiteEventi PRIMARY KEY,
+  Sessione  varchar(24)   NOT NULL,
+  Ora       datetime2(3)  NOT NULL,                   -- UTC
+  Tipo      varchar(12)   NOT NULL,                   -- pagina, scroll, tempo, clic, copertura, shop, bea, indietro
+  Pagina    nvarchar(300) NULL,
+  Dettaglio nvarchar(300) NULL,
+  Valore    int           NULL
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteEventi_Sessione')
+  CREATE INDEX IX_VisiteEventi_Sessione ON dbo.VisiteEventi (Sessione, Ora);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteEventi_Ora')
+  CREATE INDEX IX_VisiteEventi_Ora ON dbo.VisiteEventi (Ora);
+GO
+
+-- Scelte sul banner dei cookie: solo conteggi per giorno, senza nessun identificativo
+IF OBJECT_ID(N'dbo.VisiteConsensi', N'U') IS NULL
+CREATE TABLE dbo.VisiteConsensi (
+  Giorno  date        NOT NULL,
+  Scelta  varchar(12) NOT NULL,                       -- mostrato, accetta, rifiuta, personalizza
+  Numero  int         NOT NULL,
+  CONSTRAINT PK_VisiteConsensi PRIMARY KEY (Giorno, Scelta)
+);
+GO
