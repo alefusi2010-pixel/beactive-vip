@@ -1,0 +1,11 @@
+# Documenti di trasparenza rimasti sul vecchio server di www.beactive.it (sul nuovo danno 404).
+# Il workflow "Recupera documenti" li cerca sul vecchio server (stesso IP di shop/accedi/blog...), poi nella Wayback Machine,
+# e li salva in sito/www/ con lo stesso percorso. Un percorso per riga.
+/e-comm/contratti/obiettivi2026.pdf
+/e-comm/contratti/obiettivi2025.pdf
+/e-comm/contratti/QualitaActiveNetworkQ1_Q2_2025.pdf
+/e-comm/contratti/QualitaActiveNetworkQ3_Q4_2025.pdf
+/e-comm/contratti/assemblea_310326.pdf
+/e-comm/contratti/assemblea_080426.pdf
+/normecontratti/Fiberevolution_condizioni_di_contratto_201224.pdf
+https://www.activenetwork.it/adsl-fibra-voip-trasparenza-tariffaria/carta-servizi/carta-servizi-2026.pdf

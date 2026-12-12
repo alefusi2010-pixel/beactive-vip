@@ -1,0 +1,73 @@
+# Recupera i PDF di trasparenza elencati in strumenti/documenti/da-recuperare.txt, che dopo il cambio DNS
+# non sono più raggiungibili su www.beactive.it. Prova nell'ordine:
+#   1. il vecchio server, chiamato con l'host www.beactive.it sugli IP dei sottodomini rimasti lì (shop, accedi, blog, bp, whs, copertura)
+#   2. la Wayback Machine
+# Salva i file in sito/www/<percorso>, rigenera la pagina /informativa-consumatori/ e fa commit sullo stesso ramo.
+name: Recupera documenti
+
+on:
+  push:
+    paths: ['strumenti/documenti/da-recuperare.txt', '.github/workflows/recupera-documenti.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  recupera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: IP del vecchio server
+        run: |
+          nuovo=$(dig +short www.beactive.it A | tail -1)
+          echo "www.beactive.it oggi -> $nuovo"
+          : > /tmp/ip.txt
+          for h in shop.beactive.it accedi.beactive.it blog.beactive.it bp.beactive.it whs.beactive.it copertura.beactive.it beactive.it; do
+            for ip in $(dig +short "$h" A | grep -E '^[0-9.]+$'); do
+              echo "$h -> $ip"
+              [ "$ip" != "$nuovo" ] && [ "$ip" != "51.38.185.23" ] && echo "$ip" >> /tmp/ip.txt
+            done
+          done
+          sort -u /tmp/ip.txt -o /tmp/ip.txt
+          echo "IP candidati:"; cat /tmp/ip.txt
+      - name: Scarica
+        run: |
+          ok=0; ko=0
+          pdf() { [ -s "$1" ] && head -c 5 "$1" | grep -q '%PDF-'; }
+          while read -r p; do
+            case "$p" in ''|\#*) continue;; esac
+            case "$p" in http*)
+              mkdir -p strumenti/documenti/originali; d="strumenti/documenti/originali/$(basename "${p%%\?*}")"
+              if curl -fsSL --max-time 60 -A 'BeactiveSito/1.0' -o "$d" "$p" && pdf "$d"; then ok=$((ok+1)); echo "OK   $p"; else ko=$((ko+1)); rm -f "$d"; echo "KO   $p"; fi
+              continue;;
+            esac
+            dest="sito/www${p}"
+            if pdf "$dest"; then echo "già presente $p"; continue; fi
+            mkdir -p "$(dirname "$dest")"; preso=""
+            for ip in $(cat /tmp/ip.txt); do
+              for sch in https http; do
+                port=443; [ $sch = http ] && port=80
+                for host in www.beactive.it beactive.it; do
+                  if curl -fsSL --max-time 40 --resolve "$host:$port:$ip" -A 'BeactiveSito/1.0' -o "$dest" "$sch://$host$p" && pdf "$dest"; then preso="vecchio server $ip ($sch://$host)"; break 3; fi
+                done
+              done
+            done
+            if [ -z "$preso" ]; then
+              for orig in "https://www.beactive.it$p" "http://www.beactive.it$p" "https://beactive.it$p"; do
+                if curl -fsSL --retry 2 --retry-delay 5 --max-time 90 -o "$dest" "https://web.archive.org/web/2026id_/$orig" && pdf "$dest"; then preso="Wayback ($orig)"; break; fi
+              done
+            fi
+            if [ -n "$preso" ]; then ok=$((ok+1)); echo "OK   $p  <- $preso  ($(stat -c %s "$dest") byte)"; else ko=$((ko+1)); rm -f "$dest"; echo "KO   $p"; fi
+          done < strumenti/documenti/da-recuperare.txt
+          echo "Recuperati: $ok, non trovati: $ko"
+      - name: Rigenera la pagina
+        run: python3 strumenti/documenti/genera.py pagina
+      - name: Commit
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add sito/www
+          [ -d strumenti/documenti/originali ] && git add strumenti/documenti/originali
+          git diff --cached --quiet || git commit -m "Documenti di trasparenza recuperati dal vecchio server"
+          git pull --rebase -q && git push

@@ -75,7 +75,7 @@ export const footerCols = [
       ['Beactive per il sociale', '/family.html'],
       ['Privacy Policy', '/privacy/'],
       ['Policy cookies', '/cookies/'],
-      ['Informativa consumatori', 'https://activenetwork.it/informativa-consumatori.asp'],
+      ['Informativa consumatori', '/informativa-consumatori/'],
     ],
   },
 ];
