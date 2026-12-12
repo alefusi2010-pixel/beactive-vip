@@ -232,8 +232,8 @@ def sintesi_html(o):
 <div class="intro">La presente sintesi contrattuale riporta gli elementi principali di questa offerta di servizi come prescritto dal diritto dell'UE (Regolamento di esecuzione (UE) 2019/2243). Aiuta a confrontare le offerte di servizi. Informazioni complete sul servizio sono riportate nelle Condizioni generali di contratto FiberEvolution e nella scheda dell'offerta, disponibili su {E(SOCIETA['sito'])}/informativa-consumatori/.</div>
 <h2>Servizi e apparecchiature</h2><ul>{''.join(f'<li>{E(s)}</li>' for s in servizi)}</ul>
 <h2>Velocità del servizio internet e mezzi di ricorso</h2>{vel}
-<p>Il servizio è di tipo <i>best effort</i>{' e il QoS prioritario non costituisce una banda minima garantita' if o['flexy'] else ''}. I valori di banda minima in download e upload sono pubblicati negli Obiettivi di qualità annuali (pagina Informativa per i consumatori). La velocità effettiva dipende dalla rete, dalla distanza, dal Wi-Fi e dagli apparati del cliente.</p>
-<p>Se la velocità misurata con il software Ne.Me.Sys. di AGCOM (www.misurainternet.it) è inferiore ai valori minimi, il cliente può presentare reclamo allegando la misura; se entro 30 giorni non vengono ripristinati i livelli dichiarati, può recedere senza costi per la parte di servizio interessata.</p>
+<p>Il servizio è di tipo <i>best effort</i>{' e il QoS prioritario non costituisce una banda minima garantita' if o['flexy'] else ''}. Non è prevista una banda minima garantita (art. 7.1 delle Condizioni generali). La velocità effettiva dipende dalla rete, dalla distanza, dal Wi-Fi e dagli apparati del cliente.</p>
+<p>Se la velocità misurata con il software Ne.Me.Sys. di AGCOM (www.misurainternet.it) è inferiore a quanto dichiarato, il cliente può presentare reclamo allegando la misura; se entro 30 giorni non vengono ripristinati i livelli dichiarati, può recedere senza costi per la parte di servizio interessata.</p>
 <h2>Prezzo</h2>{prezzo}
 <h2>Durata, rinnovo e risoluzione</h2><ul>
 <li>Contratto a tempo indeterminato: puoi recedere in qualsiasi momento dall'area riservata o via PEC a {SOCIETA['pec_contratti']}.</li>
@@ -426,7 +426,7 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 
 <h2>Qualità del servizio e carta dei servizi</h2>
 {lista_doc(DOC_QUALITA)}
-<p>Puoi misurare la velocità della tua linea con il software gratuito Ne.Me.Sys. dell'AGCOM su <a href="https://www.misurainternet.it/" rel="noopener" target="_blank">misurainternet.it</a>. Se la velocità misurata è inferiore ai valori minimi dichiarati puoi presentare reclamo allegando la misura; se entro 30 giorni i valori non vengono ripristinati puoi recedere senza costi.</p>
+<p>Puoi misurare la velocità della tua linea con il software gratuito Ne.Me.Sys. dell'AGCOM su <a href="https://www.misurainternet.it/" rel="noopener" target="_blank">misurainternet.it</a>. Se la velocità misurata è inferiore a quanto dichiarato puoi presentare reclamo allegando la misura; se entro 30 giorni i valori non vengono ripristinati puoi recedere senza costi.</p>
 
 <h2>Assistenza, reclami e indennizzi</h2>
 <ul>
