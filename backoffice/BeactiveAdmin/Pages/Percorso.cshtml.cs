@@ -52,10 +52,14 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
     public List<ConteggioShop> PerDispositivo { get; private set; } = new();
     public List<ConteggioShop> PerDispositivoPrima { get; private set; } = new();
     public List<(string Tipo, string Valore, int Volte)> Errori { get; private set; } = new();
+    public List<IndirizzoSenzaEsito> SenzaEsito { get; private set; } = new();
+    public bool ConIndirizzo { get; private set; }
+    /// <summary>Filtro della scheda "Copertura senza esito": "" tutti, ko, anomalia.</summary>
+    public string Tipo { get; private set; } = "";
 
-    public void OnGet(string? scheda, string? da, string? a, string? sito)
+    public void OnGet(string? scheda, string? da, string? a, string? sito, string? tipo)
     {
-        Scheda = scheda is "funnel" or "pagine" ? scheda : "andamento";
+        Scheda = scheda is "funnel" or "pagine" or "senzaesito" ? scheda : "andamento";
         var oggi = DateOnly.FromDateTime(DateTime.Now);
         A = DateOnly.TryParse(a, CultureInfo.InvariantCulture, out var aa) ? aa : oggi;
         Da = DateOnly.TryParse(da, CultureInfo.InvariantCulture, out var dd) ? dd : A.AddDays(-13);
@@ -97,6 +101,12 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
             PerDispositivo = Prova("Shop per dispositivo", () => shop.Conta(Da, fine, "dispositivo"), vuota);
             PerDispositivoPrima = Prova("Shop per dispositivo (periodo precedente)", () => shop.Conta(DaPrima, finePrima, "dispositivo"), vuota);
             Errori = Prova("Errori dello shop", () => shop.Errori(Da, fine), new List<(string, string, int)>());
+        }
+        if (Scheda == "senzaesito" && ShopDisponibile)
+        {
+            Tipo = tipo is "ko" or "anomalia" ? tipo : "";
+            ConIndirizzo = Prova("Colonne indirizzo", () => shop.ConIndirizzo, false);
+            SenzaEsito = Prova("Indirizzi senza esito", () => shop.SenzaEsito(Da, fine, Tipo), new List<IndirizzoSenzaEsito>());
         }
     }
 

@@ -47,6 +47,9 @@ public sealed class RigaShop
     public string? Dispositivo { get; set; }
     public string? TipoServizio { get; set; }
     public string? Comune { get; set; }
+    /// <summary>Solo per le verifiche senza esito positivo (non coperto o anomalia).</summary>
+    public string? Indirizzo { get; set; }
+    public string? Civico { get; set; }
     public bool CoperturaDaInserire { get; set; }
     public bool CoperturaInserita { get; set; }
     public string? CoperturaEsito { get; set; }
@@ -80,9 +83,41 @@ public sealed class ConteggioShop
     public int Firmati { get; set; }
 }
 
+/// <summary>Un indirizzo verificato nello shop senza esito positivo, con quante volte è stato provato.</summary>
+public sealed class IndirizzoSenzaEsito
+{
+    public string Comune { get; set; } = "";
+    public string Indirizzo { get; set; } = "";
+    public string Civico { get; set; } = "";
+    /// <summary>Non coperto / Anomalia.</summary>
+    public string Tipo { get; set; } = "";
+    public int Volte { get; set; }
+    public DateTime Ultima { get; set; }
+    public string? CodRiv { get; set; }
+    public bool Mobile { get; set; }
+}
+
 public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
 {
     bool? _tabella;
+    bool? _colIndirizzo;
+
+    /// <summary>La tabella ha le colonne Indirizzo/Civico (database/beactive-vip.sql aggiornato).</summary>
+    public bool ConIndirizzo
+    {
+        get
+        {
+            if (_colIndirizzo == true) return true;
+            if (!Disponibile) return false;
+            using var cn = new SqlConnection(database.Stringa);
+            cn.Open();
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT CASE WHEN COL_LENGTH(N'dbo.ShopNavigazione', N'Indirizzo') IS NULL THEN 0 ELSE 1 END";
+            var si = (int)cmd.ExecuteScalar()! == 1;
+            if (si) _colIndirizzo = true;
+            return si;
+        }
+    }
     DateTime _controllo;
 
     public bool Disponibile
@@ -113,7 +148,8 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
     {
         await using var cn = await database.Apri(ct);
         await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);
-        const string sql = """
+        var ind = ConIndirizzo;
+        var sql = """
             MERGE dbo.ShopNavigazione WITH (HOLDLOCK) AS t
             USING (SELECT @Id AS Id) AS s ON t.Id = s.Id
             WHEN MATCHED THEN UPDATE SET DataOra=@DataOra, CodRiv=@CodRiv, Dispositivo=@Dispositivo, Mobile=@Mobile, TipoServizio=@TipoServizio,
@@ -125,6 +161,10 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
                 PagamentoNonValido, Ordine, ContrattoFirmato)
               VALUES (@Id, @DataOra, @CodRiv, @Dispositivo, @Mobile, @TipoServizio, @Comune, @CDI, @CI, @CE, @AC, @PDA, @DA, @EDA, @SP, @TP, @PNV, @Ordine, @CF);
             """;
+        if (ind)
+            sql = sql.Replace("Ricevuta=SYSUTCDATETIME()", "Ricevuta=SYSUTCDATETIME(), Indirizzo=@Ind, Civico=@Civ")
+                     .Replace("Ordine, ContrattoFirmato)", "Ordine, ContrattoFirmato, Indirizzo, Civico)")
+                     .Replace("@Ordine, @CF);", "@Ordine, @CF, @Ind, @Civ);");
         var max = 0;
         foreach (var r in righe)
         {
@@ -151,6 +191,13 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
             P("@PNV", T(r.PagamentoNonValido, 50));
             P("@Ordine", r.Ordine);
             P("@CF", r.ContrattoFirmato);
+            if (ind)
+            {
+                // l'indirizzo serve solo per le verifiche senza esito positivo
+                var senzaEsito = !string.Equals(r.CoperturaEsito?.Trim(), "OK", StringComparison.OrdinalIgnoreCase);
+                P("@Ind", senzaEsito ? T(r.Indirizzo, 150)?.ToUpperInvariant() : null);
+                P("@Civ", senzaEsito ? T(r.Civico, 30)?.ToUpperInvariant() : null);
+            }
             await cmd.ExecuteNonQueryAsync(ct);
             if (r.Id > max) max = r.Id;
         }
@@ -209,6 +256,42 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
             {
                 Chiave = r.GetString(0), Ingressi = r.GetInt32(1), OffertaScelta = r.GetInt32(2), CoperturaVerificata = r.GetInt32(3),
                 CoperturaOk = r.GetInt32(4), DatiAnagrafici = r.GetInt32(5), Pagamento = r.GetInt32(6), Ordini = r.GetInt32(7), Firmati = r.GetInt32(8),
+            });
+        return l;
+    }
+
+    /// <summary>Indirizzi verificati nel periodo [da, a) senza esito positivo (non coperti o in anomalia), raggruppati.</summary>
+    public List<IndirizzoSenzaEsito> SenzaEsito(DateOnly da, DateOnly a, string? tipo)
+    {
+        if (!ConIndirizzo) return new();
+        var filtro = tipo switch
+        {
+            "ko" => "AND CoperturaEsito = 'KO'",
+            "anomalia" => "AND ISNULL(CoperturaEsito, '') <> 'KO'",
+            _ => "",
+        };
+        var sql = $"""
+            SELECT TOP (1000) ISNULL(Comune, ''), Indirizzo, ISNULL(Civico, ''),
+              CASE WHEN CoperturaEsito = 'KO' THEN 'Non coperto' ELSE 'Anomalia' END AS Tipo,
+              COUNT(*), MAX(DataOra), MAX(CodRiv), MAX(CAST(Mobile AS int))
+            FROM dbo.ShopNavigazione
+            WHERE DataOra >= @da AND DataOra < @a AND Indirizzo IS NOT NULL AND ISNULL(CoperturaEsito, '') <> 'OK' {filtro}
+            GROUP BY ISNULL(Comune, ''), Indirizzo, ISNULL(Civico, ''), CASE WHEN CoperturaEsito = 'KO' THEN 'Non coperto' ELSE 'Anomalia' END
+            ORDER BY MAX(DataOra) DESC
+            """;
+        using var cn = new SqlConnection(database.Stringa);
+        cn.Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("@da", da.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@a", a.ToDateTime(TimeOnly.MinValue));
+        using var r = cmd.ExecuteReader();
+        var l = new List<IndirizzoSenzaEsito>();
+        while (r.Read())
+            l.Add(new IndirizzoSenzaEsito
+            {
+                Comune = r.GetString(0), Indirizzo = r.GetString(1), Civico = r.GetString(2), Tipo = r.GetString(3),
+                Volte = r.GetInt32(4), Ultima = r.GetDateTime(5), CodRiv = r.IsDBNull(6) ? null : r.GetString(6), Mobile = r.GetInt32(7) == 1,
             });
         return l;
     }

@@ -24,7 +24,7 @@ X-Chiave-Shop: <chiave>
 { "righe": [ { "id": 123, "dataOra": "2026-12-10T10:00:00", "codRiv": "GOOGLEMEGA", "dispositivo": "Mobile | Os: ...", "coperturaInserita": true, "coperturaEsito": "OK", "ordine": false, ... } ] }
 ```
 
-Risposta `{ "ricevute": n, "ultimoId": id }`. Le righe esistenti vengono aggiornate (tabella `ShopNavigazione`). Non arrivano IP, user agent, indirizzo, cliente né codice ordine.
+Risposta `{ "ricevute": n, "ultimoId": id }`. Le righe esistenti vengono aggiornate (tabella `ShopNavigazione`). Non arrivano IP, user agent, cliente né codice ordine. L'indirizzo (via e civico) arriva solo per le verifiche di copertura senza esito positivo (non coperto o anomalia) e si vede nella scheda **Copertura senza esito**; se la verifica poi va a buon fine, il back office lo cancella. Le colonne `Indirizzo`/`Civico` si aggiungono con `setup-admin.ps1 -Database`.
 
 - Back office: la chiave sta nel secret GitHub `SHOP_STATISTICHE_CHIAVE` (valore = `InvioVip_Chiave` del Web.config dello shop); la pubblicazione la scrive in `percorso.json` accanto al programma. Sulla VPS, una volta, PowerShell come amministratore: `setup-admin.ps1 -Database` (tabella e lettura dei log). In alternativa al secret: `setup-admin.ps1 -ChiaveShop` (la salva in `admin.json`, che vince su percorso.json).
 - Shop: classe `InvioStatisticheVip` (timer nell'applicazione), tabella `tblShop_InvioVip` su WooowEcomm, `appSettings` `InvioVip_Url`, `InvioVip_Chiave`, `InvioVip_DaData`. Il primo invio manda lo storico dalla data indicata.
