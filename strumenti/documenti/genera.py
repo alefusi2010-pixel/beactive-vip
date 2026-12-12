@@ -147,8 +147,10 @@ def pagina(titolo, corpo):
 
 # ---------- Condizioni generali ----------
 
-def condizioni_html():
-    righe = TXT_CONDIZIONI.read_text(encoding='utf-8').split('\n')
+def testo_html(path, segnaposti=None):
+    """Converte un testo con la sintassi di condizioni-fiberevolution.txt in HTML; @@NOME@@ su una riga = blocco HTML."""
+    segnaposti = segnaposti or {}
+    righe = path.read_text(encoding='utf-8').split('\n')
     out, lista, numero = [], False, None
     def chiudi():
         nonlocal lista
@@ -159,6 +161,10 @@ def condizioni_html():
         r = r.rstrip()
         if not r:
             chiudi(); continue
+        if r.startswith('@@') and r.endswith('@@'):
+            chiudi(); out.append(segnaposti[r.strip('@')]); continue
+        for k, v in segnaposti.items():
+            r = r.replace('@@' + k + '@@', v)
         if r.startswith('# '):
             chiudi(); out.append(f'<h2>{E(r[2:])}</h2>')
         elif r.startswith('## ') and re.fullmatch(r'\d+(\.\d+)+', r[3:].strip()):
@@ -176,10 +182,72 @@ def condizioni_html():
             numero = None
             out.append(f'<p>{pre}{E(r)}</p>')
     chiudi()
+    return '\n'.join(out)
+
+
+def condizioni_html():
     corpo = ('<h1>Condizioni generali di contratto – servizio FiberEvolution</h1>'
              '<p class="sub">Offerte Base, Full, IperFiber e IperFiber Mobile · versione aggiornata al ' + AGGIORNAMENTO + '</p>'
-             + '\n'.join(out))
+             + testo_html(TXT_CONDIZIONI))
     return pagina('Condizioni generali FiberEvolution', corpo)
+
+
+# ---------- Carta dei servizi ----------
+
+TXT_CARTA = Path(__file__).with_name('carta-servizi-2026.txt')
+MASSIMALE = ('In ogni caso l\'importo complessivo degli indennizzi riconosciuti per ciascun evento non può superare sei mensilità '
+             'del canone mensile dell\'offerta sottoscritta in vigore al momento dell\'evento; restano fermi i massimali inferiori indicati in tabella.')
+ATT = 'entro 20 gg solari per servizi VDSL, 75 gg solari per servizi FTTH, 90 gg solari per servizi FTTH in aree bianche, dalla conclusione del contratto*'
+TRASL = 'FTTH 25 gg; FTTC (fibra mista rame), ADSL rame, GPON 40 gg; ADSL rame fuori rete Active Network 50 gg'
+RIP = 'Superato il tempo massimo di riparazione: quarto giorno solare successivo alla segnalazione'
+# (caso, impegno, privati, professionali)
+INDENNIZZI = [
+    ('Attivazione del servizio', ATT + '. Non dovuto se, superati i termini, il cliente non chiede il rimborso e prosegue con l\'attivazione',
+     '7,50 € per giorno di ritardo; 10,00 € per i servizi FTTH', '15,00 € per giorno di ritardo; 20,00 € per i servizi FTTH'),
+    ('Trasloco del servizio', TRASL, '7,50 € per giorno di ritardo; 10,00 € per i servizi FTTH', '15,00 € per giorno di ritardo; 20,00 € per i servizi FTTH'),
+    ('Sospensione o cessazione del servizio (in assenza di presupposti o del previsto preavviso)', '',
+     '7,50 € per giorno; 10,00 € per i servizi FTTH', '15,00 € per giorno; 20,00 € per i servizi FTTH'),
+    ('Mancata informativa su ritardo o impedimento dell\'attivazione o del trasloco', 'Nei termini di attivazione e trasloco indicati sopra',
+     '2,50 € per giorno di ritardo, fino a 300 €', '2,50 € per giorno di ritardo, fino a 300 €'),
+    ('Disservizio (completa interruzione) imputabile ad Active Network', RIP, '6,00 € per giorno di interruzione', '12,00 € per giorno di interruzione'),
+    ('Malfunzionamento del servizio (irregolarità o discontinuità) imputabile ad Active Network', RIP, '3,00 € per giorno di malfunzionamento', '6,00 € per giorno di malfunzionamento'),
+    ('Disservizi nelle procedure di passaggio tra operatori imputabili ad Active Network', 'ADSL rame fuori rete Active Network 50 gg', '1,50 € per giorno di ritardo', '3,00 € per giorno di ritardo'),
+    ('Portabilità del numero (in Active Network o verso altro operatore)', 'Servizi ADSL contestualmente all\'attivazione; servizi in fibra FTTH e FTTN e linee non attive (LNA) con successiva portabilità entro circa 20 giorni lavorativi dall\'inoltro della domanda all\'operatore di accesso',
+     '5,00 € per giorno di ritardo', '10,00 € per giorno di ritardo'),
+    ('Attivazione di servizi non richiesti', '', '5,00 € per ogni giorno di attivazione', '5,00 € per ogni giorno di attivazione'),
+    ('Attivazione di profili tariffari non richiesti', '', '2,50 € per ogni giorno di attivazione', '2,50 € per ogni giorno di attivazione'),
+    ('Perdita del numero imputabile ad Active Network', '', '100 € per ogni anno di precedente utilizzo, fino a 1.500 €', '400 € per ogni anno di precedente utilizzo, fino a 6.000 €'),
+    ('Omessa o errata pubblicazione negli elenchi telefonici imputabile ad Active Network', '', '200 € per ogni anno di disservizio', '800 € per ogni anno di disservizio'),
+    ('Mancata o ritardata risposta al reclamo', 'Entro 45 gg dalla ricezione della segnalazione', '2,50 € per ogni giorno di ritardo, fino a 300 €', '2,50 € per ogni giorno di ritardo, fino a 300 €'),
+]
+NOTE_IND = ('<p class="note">* Attivazione amministrativa del contratto (allineamento SDD e incasso attivi). ' + MASSIMALE + ' '
+            'Si ricorda che l\'utente che ha utilizzato i servizi di comunicazione elettronica in maniera anomala o, comunque, non conforme alla causa '
+            'o alle condizioni del contratto stipulato, è escluso dagli indennizzi previsti dal regolamento di cui alla delibera n. 347/18/CONS per i '
+            'disservizi conseguenti o, comunque, collegati a tale utilizzo.</p>')
+
+
+def tab_indennizzi(col):
+    r = ''.join(f'<tr><td><b>{E(c)}</b></td><td>{E(i)}</td><td>{E(v[col])}</td></tr>' for c, i, *v in INDENNIZZI)
+    return f'<table><thead><tr><th>Casi</th><th>Impegni</th><th>Indennizzi</th></tr></thead>{r}</table>' + NOTE_IND
+
+
+def carta_html():
+    tecn = ('<table><thead><tr><th></th><th>Fibra</th><th>Fibra mista rame</th><th>ADSL rame</th></tr></thead>'
+            '<tr><th>Tecnologia</th><td>FTTH e GPON</td><td>FTTN, VULA e Bitstream NGA</td><td>ADSL</td></tr>'
+            '<tr><th>Download</th><td>fino a 2,5 Gbit/s (1 Gbit/s con Base e Full)</td><td>30/50/100/200 Mbit/s</td><td>20 Mbit/s</td></tr>'
+            '<tr><th>Upload</th><td>fino a 1 Gbit/s</td><td>20 Mbit/s (30 Mbit/s ULL)</td><td>768 Kbit/s</td></tr></table>')
+    obiettivi = ('<table>'
+        '<tr><th>Tempo di attivazione del servizio (ordini con interventi tecnici sul campo)</th><td>Tempo tra la registrazione dell\'ordine e la disponibilità del servizio. Percentile 95%: 13,69 gg · percentile 99%: 16,89 gg · ordini validi completati entro la data concordata (60 gg): 96,45%</td></tr>'
+        '<tr><th>Tasso di malfunzionamento per linea di accesso</th><td>Segnalazioni di malfunzionamenti effettivi su numero medio di linee in banda larga: 7,85% (annuale)</td></tr>'
+        '<tr><th>Tempo minimo di funzionalità del servizio</th><td>Su base anno solare: 97%</td></tr>'
+        '<tr><th>Tempo di riparazione dei malfunzionamenti</th><td>Tempo tra la segnalazione di un malfunzionamento effettivo e la sua eliminazione. Percentile 80%: 7,5 ore · percentile 95%: 8,1 ore · riparazioni completate entro il tempo massimo contrattualmente previsto: 91,20%</td></tr>'
+        '<tr><th>Tempo di risposta alle chiamate al servizio clienti</th><td>Navigazione minima su IVR per l\'operatore umano: 34 s · tempo medio di risposta dell\'operatore: 48 s · chiamate con risposta entro 20 s: 59%</td></tr>'
+        '<tr><th>Addebiti contestati</th><td>Fatture contestate sul totale emesso: 2,20%</td></tr></table>')
+    seg = {'TECNOLOGIE': tecn, 'INDENNIZZI_PRIVATI': tab_indennizzi(0), 'INDENNIZZI_PROFESSIONALI': tab_indennizzi(1),
+           'OBIETTIVI': obiettivi, 'TELEFONO': SOCIETA['tel']}
+    corpo = ('<h1>Carta dei servizi 2026</h1><p class="sub">Active Network S.p.A. · servizi a marchio Beactive e Active Network · versione aggiornata al '
+             + AGGIORNAMENTO + '</p>' + testo_html(TXT_CARTA, seg))
+    return pagina('Carta dei servizi 2026', corpo)
 
 
 # ---------- Sintesi contrattuale (Reg. UE 2019/2243) ----------
@@ -248,7 +316,7 @@ def sintesi_html(o):
 <p>I clienti non udenti o non vedenti, o con un familiare convivente in queste condizioni, possono chiedere le agevolazioni previste dalle delibere AGCOM in materia scrivendo dall'area riservata o al servizio clienti.</p>
 <h2>Altre informazioni pertinenti</h2><ul>
 <li>Pagamento con addebito diretto SEPA (SDD), carta di credito o PayPal; fatture mensili anticipate nell'area riservata {SOCIETA['area']}.</li>
-<li>Reclami e segnalazioni: area riservata, app MyBeactive o PEC {SOCIETA['pec_contratti']}; obiettivo di soluzione 15 giorni, risposta entro 45 giorni. Indennizzi secondo la Carta dei servizi e l'art. 9.2 delle Condizioni generali (es. ritardo attivazione 7,50 € al giorno, 10 € per FTTH; interruzione 6 € al giorno; malfunzionamento 3 € al giorno).</li>
+<li>Reclami e segnalazioni: area riservata, app MyBeactive o PEC {SOCIETA['pec_contratti']}; obiettivo di soluzione 15 giorni, risposta entro 45 giorni. Indennizzi secondo la Carta dei servizi e l'art. 9.2 delle Condizioni generali (es. ritardo attivazione 7,50 € al giorno, 10 € per FTTH; interruzione 6 € al giorno; malfunzionamento 3 € al giorno), con un massimale di sei mensilità di canone per evento. Se l'attivazione supera i termini e il cliente prosegue senza chiedere il rimborso, l'indennizzo per ritardata attivazione non è dovuto.</li>
 <li>Controversie: tentativo obbligatorio di conciliazione gratuito sulla piattaforma ConciliaWeb di AGCOM (conciliaweb.agcom.it).</li>
 <li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per FTTC, 75 giorni per FTTH, 90 giorni per FTTH nei comuni in area bianca. Trasloco: 25 giorni FTTH, 40 giorni FTTC. Riparazione dei guasti entro il quarto giorno solare dalla segnalazione.</li>
 </ul>"""
@@ -296,7 +364,8 @@ def scheda_html(o):
         ('Servizio Flexy', 'Incluso: fino a 40 giorni l\'anno a 5 Mbit/s, canone giornaliero scalato' if o['flexy'] else 'Non previsto'),
         ('Opzioni a pagamento', (f"Opzione Gaming {eur(c['gaming'])}/mese (FTTH); " if o['gaming'] else '') + f"IP pubblico dinamico {eur(c['ip_dinamico'])}/mese; IP pubblico statico {eur(c['ip_statico'])}/mese"),
         ('Tempi massimi di attivazione', 'FTTC 20 giorni; FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)' if not o['solo_ftth'] else 'FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)'),
-        ('Riparazione guasti', 'Entro il quarto giorno solare dalla segnalazione; indennizzi secondo la Carta dei servizi'),
+        ('Riparazione guasti', 'Entro il quarto giorno solare dalla segnalazione'),
+        ('Indennizzi', 'Secondo la Carta dei servizi, con massimale di sei mensilità di canone per evento'),
         ('Sostituzione modem guasto', f"{eur(c['sostituzione_modem'])} di contributo spedizione" if o['modem'] else 'n.d.'),
     ]
     tab = ''.join(f'<tr><th>{E(k)}</th><td>{E(v)}</td></tr>' for k, v in righe)
@@ -339,7 +408,7 @@ AN2 = 'https://activenetwork.it/'
 # Documenti pubblicati sul vecchio server in /e-comm/contratti/: compaiono nella pagina solo quando i file
 # sono stati copiati nella cartella sito/www/e-comm/contratti/ del repository (sul nuovo server oggi danno 404).
 DOC_QUALITA = [
-    ('Carta dei servizi 2026', AN + 'carta-servizi/carta-servizi-2026.pdf'),
+    ('Carta dei servizi 2026', '/normecontratti/Carta_dei_servizi_2026.pdf'),
     ('Obiettivi di qualità dell\'accesso a internet 2026', '/e-comm/contratti/obiettivi2026.pdf'),
     ('Obiettivi di qualità dell\'accesso a internet 2025', '/e-comm/contratti/obiettivi2025.pdf'),
     ('Resoconto della qualità, 1° semestre 2025', '/e-comm/contratti/QualitaActiveNetworkQ1_Q2_2025.pdf'),
@@ -436,7 +505,8 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 <li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per la fibra misto rame (FTTC), 75 giorni per la fibra FTTH, 90 giorni per la FTTH nei comuni in area bianca. Trasloco: 25 giorni in FTTH, 40 giorni in FTTC. Portabilità del numero: di norma 20 giorni lavorativi.</li>
 <li>Ripariamo i guasti entro il quarto giorno solare dalla segnalazione.</li>
 <li>Puntiamo a risolvere i reclami entro 15 giorni e rispondiamo comunque entro 45 giorni; se rispondiamo in ritardo ti riconosciamo {eur(2.5)} per ogni giorno, fino a {eur(300)}.</li>
-<li>Per i disservizi a noi imputabili riconosciamo gli indennizzi della Carta dei servizi, ripresi nell'art. 9.2 delle Condizioni generali e accreditati nella prima fattura utile. Clienti privati, per giorno: ritardo nell'attivazione o nel trasloco 7,50 € (10 € in FTTH); sospensione senza preavviso 7,50 € (10 € in FTTH); interruzione completa 6 €; malfunzionamento 3 €; ritardo nella portabilità 5 €. Per le partite IVA gli importi sono di norma doppi.</li>
+<li>Per i disservizi a noi imputabili riconosciamo gli indennizzi della Carta dei servizi, ripresi nell'art. 9.2 delle Condizioni generali e accreditati nella prima fattura utile. Clienti privati, per giorno: ritardo nell'attivazione o nel trasloco 7,50 € (10 € in FTTH); sospensione senza preavviso 7,50 € (10 € in FTTH); interruzione completa 6 €; malfunzionamento 3 €; ritardo nella portabilità 5 €. Per le partite IVA gli importi sono di norma doppi. Per ciascun evento l'indennizzo complessivo non supera sei mensilità del canone dell'offerta.</li>
+<li>Se l'attivazione supera i termini massimi ti avvisiamo nell'area riservata: entro 10 giorni puoi chiedere il rimborso di quanto versato (lo riceverai entro 72 ore); se scegli di proseguire con l'attivazione, l'indennizzo per il ritardo non è dovuto.</li>
 </ul>
 
 <h2>Conciliazione delle controversie</h2>
@@ -461,7 +531,7 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    lavori = [('Fiberevolution_condizioni_di_contratto.pdf', condizioni_html())]
+    lavori = [('Fiberevolution_condizioni_di_contratto.pdf', condizioni_html()), ('Carta_dei_servizi_2026.pdf', carta_html())]
     for o in OFFERTE:
         lavori.append((f"Sintesi_contrattuale_{o['id']}.pdf", sintesi_html(o)))
         lavori.append((f"Scheda_offerta_{o['id']}.pdf", scheda_html(o)))

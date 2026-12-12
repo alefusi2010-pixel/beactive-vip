@@ -5,6 +5,7 @@
 % foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
 % Allineamento alla Carta dei servizi 2026: tempi di attivazione (art. 5.10), trasloco e portabilità (art. 5.11),
 % assistenza tecnica e tempi di riparazione (art. 4.2), reclami (art. 4.3), indennizzi (art. 9.2).
+% Indennizzi con massimale di sei mensilità di canone per evento e rinuncia agli indennizzi da ritardata attivazione se il cliente prosegue (art. 5.10).
 
 # 1. OGGETTO
 
@@ -180,7 +181,7 @@ In caso di successo nell'incasso della prima spettanza verrà eseguito il provis
 - 75 giorni solari in tecnologia FTTH;
 - 90 giorni solari in tecnologia FTTH nei comuni in area bianca.
 
-In caso di ritardo Active Network Spa ne dà comunicazione al Cliente nell'area riservata e riconosce gli indennizzi previsti dall'art. 9.2. Superati i termini sopra indicati, se il servizio risulta non erogabile tecnicamente, Active Network Spa lo evidenzierà nell'area riservata e il Cliente potrà recedere senza costi, ottenendo entro 72 ore il rimborso degli importi versati a mezzo bonifico bancario sulle medesime coordinate desumibili dal documento SDD o, in caso di pagamento anticipato, previo contatto. In assenza di richiesta di recesso il processo di attivazione prosegue, fermo restando il diritto del Cliente agli indennizzi maturati.
+In caso di ritardo Active Network Spa ne dà comunicazione al Cliente nell'area riservata. Superati inutilmente i termini sopra indicati, il servizio dovrà presumersi non erogabile tecnicamente: Active Network Spa evidenzierà la circostanza nell'area riservata del Cliente al quale, a semplice richiesta, rimborserà entro 72 ore gli importi percepiti a mezzo bonifico bancario utilizzando le medesime coordinate desumibili dal documento SDD o contattando il Cliente in caso di pagamento anticipato. In assenza di tale richiesta, che dovrà avvenire entro i 10 giorni successivi alla scadenza dei termini sopra indicati, si presumerà la volontà da parte del Cliente di proseguire nel processo di attivazione del servizio. In questo caso il Cliente rinuncia agli indennizzi per ritardata attivazione maturati e maturandi previsti dall'art. 9.2 del presente accordo.
 
 ## 5.11 Trasloco e portabilità
 Il trasloco della linea richiesto dall'area riservata è eseguito, previa verifica della copertura al nuovo indirizzo, entro 25 giorni solari in tecnologia FTTH ed entro 40 giorni solari in tecnologia VDSL/EVDSL (FTTC). La portabilità del numero fisso è completata di norma entro 20 giorni lavorativi dalla richiesta. In caso di ritardo si applicano gli indennizzi dell'art. 9.2.
@@ -248,7 +249,9 @@ Per i disservizi imputabili ad Active Network S.p.a. sono riconosciuti al Client
 - omessa o errata indicazione negli elenchi telefonici: euro 200,00 (800,00) per ogni anno;
 - mancata o ritardata risposta a un reclamo oltre 45 giorni (art. 4.3): euro 2,50, fino a un massimo di euro 300,00.
 
-Gli indennizzi per interruzione e malfunzionamento decorrono dal giorno successivo alla scadenza del tempo massimo di riparazione e fino alla risoluzione del guasto. Non spettano indennizzi per i disservizi legati a un utilizzo anomalo del servizio da parte del Cliente. Gli indennizzi sono accreditati nella prima fattura utile.
+Gli indennizzi per interruzione e malfunzionamento decorrono dal giorno successivo alla scadenza del tempo massimo di riparazione e fino alla risoluzione del guasto. Gli indennizzi per ritardata attivazione non sono dovuti nel caso previsto dall'art. 5.10, quando il Cliente, superati i termini di attivazione, non chiede il rimborso e prosegue nel processo di attivazione.
+
+In ogni caso l'importo complessivo degli indennizzi riconosciuti al Cliente per ciascun evento (ritardo, disservizio, reclamo o altra fattispecie sopra elencata) non può superare l'importo di sei mensilità del canone mensile dell'offerta sottoscritta in vigore al momento dell'evento; restano fermi i massimali inferiori indicati per le singole fattispecie. Non spettano indennizzi per i disservizi legati a un utilizzo anomalo del servizio da parte del Cliente. Gli indennizzi sono accreditati nella prima fattura utile.
 
 # 10 PROCEDURA DI CONCILIAZIONE EXTRAGIUDIZIALE
 

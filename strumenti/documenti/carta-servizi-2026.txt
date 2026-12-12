@@ -1,0 +1,118 @@
+% Testo della Carta dei servizi 2026 di Active Network (servizi Beactive compresi).
+% Da qui si genera sito/www/normecontratti/Carta_dei_servizi_2026.pdf con strumenti/documenti/genera.py.
+% Base: carta-servizi-2026.pdf di activenetwork.it (copia in strumenti/documenti/originali/).
+% Modifiche del 12/12/2026: massimale degli indennizzi pari a sei mensilità di canone per evento; rinuncia agli indennizzi
+% da ritardata attivazione se il cliente, superati i termini, non chiede il rimborso; tempo massimo di riparazione;
+% velocità FTTH fino a 2,5 Gbit/s; metodi di pagamento; tolti i riferimenti residui a Fastweb.
+% Sintassi come condizioni-fiberevolution.txt; @@INDENNIZZI_PRIVATI@@ e @@INDENNIZZI_PROFESSIONALI@@ inseriscono le tabelle.
+
+Per tutto il Team di Active Network capire ed interpretare le nuove richieste del mercato delle telecomunicazioni e confezionare le migliori soluzioni tecnologicamente possibili è la motivazione che ci spinge giorno dopo giorno. Grazie a questo impegno e alla dedizione che poniamo nel nostro lavoro riusciamo a soddisfare in modo sempre più puntuale e trasparente tutta la clientela cercando di garantire:
+- una connessione Internet di estrema qualità;
+- la nostra professionalità e cortesia per avere un'impeccabile esperienza di post vendita.
+
+Per Active Network avere cura di essere affidabili nei confronti della propria base clienti ed essere massimamente trasparenti nei confronti dell'intero mercato sono i valori ispiratori nella redazione della nostra Carta dei Servizi 2026. Se comunque dovessi ritenere che i tuoi diritti non siano stati tutelati coerentemente con quanto dettagliato nella nostra Carta dei Servizi 2026, potrai rivolgerti alle Associazioni dei Consumatori.
+
+# 1 La sottoscrizione
+Per sottoscrivere i servizi Active Network puoi procedere all'attivazione dell'offerta on line. Per te sarà sufficiente scegliere il servizio più idoneo alle tue necessità. In ogni momento della procedura di sottoscrizione ti verranno fornite sempre tutte le informazioni necessarie, lasciando sempre a te la decisione di concludere la sottoscrizione, in piena e totale autonomia.
+
+Ti invieremo il riepilogo della Proposta di sottoscrizione del servizio da te selezionato direttamente al tuo indirizzo mail scelto per le comunicazioni con noi. Il riepilogo contiene i tuoi dati, la descrizione del servizio, il costo del servizio scelto ed il contratto che regolerà i nostri rapporti.
+
+Tutte le offerte di servizi presentate on line sono semplici, chiare e trasparenti. Preliminarmente alla scelta del tipo di servizio ti verrà garantita la possibilità di controllare la velocità massima della linea Internet della tua abitazione, per evitare di proporti velocità che poi sarebbero tecnicamente irraggiungibili. In generale si sconsiglia sempre l'attivazione di servizi VDSL a distanze superiori ai 500 metri perché in tal caso non siamo in grado di garantire le prestazioni del servizio.
+
+Il contratto è concluso quando:
+- ricevi il Riepilogo della Proposta di Abbonamento (PDA);
+- attiviamo i servizi (l'attivazione può avvenire anche da remoto).
+
+Sottoscrivendo il contratto on line puoi scegliere se richiedere che la procedura necessaria per l'attivazione del Servizio venga avviata immediatamente (in termini legali "esecuzione immediata", prevista dal Codice del Consumo, articolo 50, comma 3, e articolo 51, comma 8), oppure che venga avviata successivamente alla scadenza dei 14 giorni previsti per il ripensamento. In caso di mancata attivazione del servizio il contratto viene annullato (in termini legali "sottoposto a condizione risolutiva") e non dovrai pagare nulla.
+
+La durata dei contratti è stata pensata da Active Network in modo da garantire da un lato la possibilità per il Cliente di non avere un eccessivo vincolo con l'operatore, comunque sempre garantito anche dalla possibilità di recesso anticipato, restituendo esclusivamente i costi di gestione pratica e le promozioni fruite; dall'altro, capace di creare un rapporto continuativo tale da permettere al Cliente di essere effettivamente soddisfatto nelle sue necessità tecnologiche, soddisfazione che può essere compiutamente realizzata solamente dopo un congruo periodo di rapporto. Ovviamente per l'utenza è garantita la possibilità di avere le durate contrattuali minime e massime definite nelle norme per la tutela del consumatore.
+
+# 2 L'attivazione
+Active Network si impegna ad attivare il servizio entro 20 giorni solari in caso di VDSL, entro 75 giorni solari in caso di FTTH ed entro 90 giorni solari in caso di FTTH in aree bianche, dalla conclusione del contratto e successivamente al buon esito delle verifiche tecniche di attivazione.
+
+I tempi di attivazione del servizio dipendono da diversi fattori:
+- tecnologia di accesso e connessione disponibile presso il tuo indirizzo;
+- se hai richiesto la portabilità del tuo numero da un altro operatore;
+- se hai richiesto o meno di dare immediata esecuzione al tuo contratto.
+
+Se i termini di attivazione vengono superati, il servizio si presume non erogabile tecnicamente: te lo segnaliamo nell'area riservata e, se lo chiedi entro 10 giorni dalla scadenza dei termini, ti rimborsiamo entro 72 ore gli importi versati. Se invece non chiedi il rimborso e decidi di proseguire con l'attivazione, rinunci agli indennizzi per ritardata attivazione, come previsto dal contratto.
+
+Sarà nostra cura effettuare delle verifiche post attivazione e, successivamente, per tutta la durata del rapporto contrattuale, controllare che i valori di accesso al tuo servizio non siano mai al di sotto di quanto previsto da contratto. Se non sei soddisfatto, sei libero di recedere dal contratto.
+
+# 3 Le tecnologie utilizzate
+@@TECNOLOGIE@@
+
+# 4 Apparati per la connessione
+Active Network per la fruizione dei propri servizi raccomanda l'utilizzo di apparati testati, verificati e certificati direttamente dal proprio team tecnico e sistemistico, il tutto per garantire all'utenza la migliore esperienza di navigazione e comunicazione possibile. In alternativa, così come disciplinato dalla delibera AGCOM n. 348/18/CONS, è lasciata al cliente la possibilità di utilizzare un modem diverso da quelli proposti. Per garantire un soddisfacente utilizzo dei servizi, gli apparati eventualmente scelti in autonomia dai Clienti dovranno disporre di particolari caratteristiche tecniche.
+
+# 5 Area Clienti
+I Clienti verranno abilitati ad un'area riservata ad accesso esclusivo, le cui credenziali (username e password) verranno fornite via mail all'indirizzo utilizzato in fase di sottoscrizione. All'interno dell'area riservata:
+- sei libero di aggiornare la tua offerta ed arricchire il tuo abbonamento;
+- puoi consultare le fatture dei servizi sottoscritti;
+- puoi verificare lo stato dei pagamenti;
+- puoi decidere se fornire il tuo consenso al trattamento dei tuoi dati personali ed in ogni momento aggiornarlo o modificarlo.
+
+# 6 Fatture
+Le fatture verranno inviate al Cliente, così come tutte le altre comunicazioni, all'indirizzo mail utilizzato al momento della sottoscrizione. Il Cliente potrà verificare le informazioni relative alle sue fatture anche all'interno della sua Area Clienti con un congruo preavviso rispetto alla data di pagamento. Incrementando l'utilizzo di comunicazioni in formato digitale e non cartaceo Active Network cerca di dare il suo contributo per la salvaguardia dell'ambiente e per un futuro migliore del nostro pianeta.
+
+# 7 Modalità di pagamento
+Le modalità di pagamento previste per i Clienti sono:
+- incasso tramite addebito diretto (SDD);
+- carta di credito o PayPal.
+
+Il Cliente, nel caso di servizio postdatato, non avrà la possibilità di passare dal SDD alla modalità bonifico bancario.
+
+# 8 Il recesso dall'abbonamento
+Active Network è sempre attenta al rapporto di trasparenza verso i propri Clienti ed è per questo che cerchiamo di essere molto chiari da subito sulle modalità e le procedure tramite le quali è possibile recedere dai servizi sottoscritti, che possono essere facilmente individuate all'interno del corpo del contratto inviato via mail al Cliente ed all'interno della sua area Clienti.
+
+## Ripensamento entro 14 giorni
+Se hai sottoscritto il servizio via web, hai facoltà di cambiare idea entro 14 giorni dalla conclusione del contratto (in termini legali "diritto di ripensamento"), come previsto dall'art. 52 del Codice del Consumo.
+
+## Recesso
+Nel caso in cui i servizi da noi forniti non soddisfino a pieno le tue esigenze potrai recedere, in ogni momento, con un preavviso di 30 giorni, così come disciplinato da contratto. Se la tua intenzione fosse invece quella di avvalerti dei servizi di un operatore terzo, la richiesta ci verrà inviata direttamente dal nuovo operatore e tu non dovrai inviarci nessun tipo di comunicazione.
+
+L'importo che ti sarà addebitato riguarda i costi di dismissione e gli eventuali vantaggi di cui hai beneficiato grazie alle promozioni fruite.
+
+## Recesso per modifiche contrattuali
+Se dovessimo effettuare delle modifiche al contratto, così come previsto dal contratto stesso, che tu deciderai di non accettare, avrai diritto di recedere dal contratto senza nessuna penale né costi di disattivazione entro 30 giorni successivi alla ricezione della comunicazione delle modifiche. Le eventuali modifiche verranno comunicate ai clienti tramite area riservata, come previsto dalla Delibera AGCOM 519/15/CONS.
+
+## Restituzione apparati
+Nel caso di conclusione del rapporto di fornitura, se l'apparato fosse stato concesso in noleggio o comodato gratuito, è necessario restituirlo gratuitamente in condizioni di perfetta integrità, così come disciplinato da contratto. Se l'apparato fosse stato acquistato non devi restituirlo e rimane di tua proprietà.
+
+# 9 I nostri impegni
+
+## Servizio clienti
+In Active Network lavoriamo alacremente giorno dopo giorno per rendere il servizio fornito sempre più performante, stabile e adeguato alle necessità della nostra clientela; cerchiamo di creare strumenti che di volta in volta aiutino i clienti a gestire con la massima autonomia la ricerca di informazioni relative al proprio servizio e l'individuazione, la comunicazione e la risoluzione di eventuali problematiche. Per tutto quello che non è gestibile in modalità automatica il servizio Clienti Active Network è sempre a completa disposizione dell'utenza.
+
+## Assistenza tecnica
+Le segnalazioni di guasto aperte dall'area riservata o dall'app sono prese in carico nei tempi previsti dall'offerta sottoscritta. I guasti imputabili ad Active Network sono riparati entro il quarto giorno solare successivo alla segnalazione (tempo massimo contrattualmente previsto); gli obiettivi sui tempi effettivi di riparazione sono riportati al paragrafo 11.
+
+## Reclami
+Nel caso in cui tu abbia la necessità di manifestare una problematica tramite l'apertura di un reclamo, ti riassumiamo le fasi:
+- SEGNALAZIONE: la segnalazione con le modalità previste da contratto, che si manifesta tecnicamente nell'apertura di un ticket di assistenza che ti permetterà di identificare sempre il reclamo aperto.
+- VERIFICA: Active Network verifica la fondatezza di quanto descritto nel ticket aperto.
+- ESITO: sarà nostra cura rendere il processo di risoluzione il più breve possibile, comunque entro i 15 giorni dall'apertura del Ticket, e di comunicarne l'esito all'indirizzo e-mail inserito durante la procedura di sottoscrizione. Se riterremo valido il reclamo effettueremo tutte le azioni necessarie a risolvere il disservizio e provvederemo al riconoscimento degli eventuali indennizzi. Se non riterremo valido il reclamo provvederemo prontamente a fornirti le relative motivazioni.
+
+Nel caso in cui al termine dell'iter descritto ritieni che i tuoi diritti non siano stati tutelati, puoi sempre:
+- rivolgerti alle Associazioni dei Consumatori;
+- procedere in autonomia;
+- utilizzare la piattaforma ConciliaWeb.
+
+In caso di mancata conciliazione potrai ricorrere all'Autorità per le Garanzie nelle Comunicazioni secondo quanto previsto dalla delibera 203/18/CONS e s.m.i. o all'Autorità giudiziaria.
+
+# 10 Indennizzi per utenti privati (Internet, VoIP, WLR)
+@@INDENNIZZI_PRIVATI@@
+
+# 10 Indennizzi per utenti professionali (Internet, VoIP, WLR)
+@@INDENNIZZI_PROFESSIONALI@@
+
+## Come contattarci
+- Area Clienti, con le specifiche descritte precedentemente;
+- il portale per la gestione dei reclami accedi.beactive.it, le cui credenziali di accesso ti verranno comunicate sulla mail che hai utilizzato per la sottoscrizione del servizio;
+- il nostro Servizio Clienti, disponibile al numero @@TELEFONO@@, chiamata gratuita sia da rete fissa che mobile, dal lunedì al venerdì dalle 09.00 alle 18.00.
+
+# 11 Obiettivi di qualità
+Active Network effettua costantemente verifiche e controlli sulla qualità dei servizi che ti offriamo, determinando dei parametri operativi che consentano la comparazione nel tempo, finalizzata a garantire un miglioramento misurabile nell'erogazione dei servizi forniti ed in generale nell'esperienza garantita alla clientela.
+
+## Obiettivi 2026 – Accesso ad internet da postazione fissa (Delibera n. 131/06/CSP)
+@@OBIETTIVI@@
