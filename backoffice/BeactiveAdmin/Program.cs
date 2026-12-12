@@ -18,6 +18,8 @@ var builder = WebApplication.CreateBuilder(args);
 // (lì sta il token GitHub, fuori dal repository e dalla cartella del programma)
 // La cartella si legge DOPO le variabili BEACTIVEADMIN_ dell'application pool (ogni pool ha la sua:
 // config-api, config-produzione...), altrimenti vincerebbe quella di appsettings.json, che è dell'anteprima.
+// percorso.json: chiave dello shop (Percorso:ChiaveShop) scritta dalla pubblicazione dal secret GitHub SHOP_STATISTICHE_CHIAVE
+builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "percorso.json"), optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
 var cartella = builder.Configuration["Admin:CartellaConfig"] ?? @"C:\BeactiveVIP-admin\config";
 builder.Configuration.AddJsonFile(Path.Combine(cartella, "admin.json"), optional: true, reloadOnChange: true);

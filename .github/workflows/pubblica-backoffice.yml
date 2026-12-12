@@ -25,10 +25,19 @@ jobs:
           dotnet-version: '10.0.x'
 
       - name: Compila
+        env:
+          # chiave con cui lo shop invia le statistiche alla pagina Percorso utenti (InvioVip_Chiave nel Web.config dello shop)
+          SHOP_STATISTICHE_CHIAVE: ${{ secrets.SHOP_STATISTICHE_CHIAVE }}
         run: |
           dotnet publish backoffice/BeactiveAdmin/BeactiveAdmin.csproj -c Release -o out -nologo
           test -f out/BeactiveAdmin.dll && test -f out/web.config
           ! grep -ri '"TokenGitHub": *"[^"]' out/appsettings.json
+          if [ -n "$SHOP_STATISTICHE_CHIAVE" ]; then
+            python3 -c 'import json,os; json.dump({"Percorso": {"ChiaveShop": os.environ["SHOP_STATISTICHE_CHIAVE"]}}, open("out/percorso.json", "w"))'
+            echo "Chiave dello shop inclusa (percorso.json)."
+          else
+            echo "::notice::Secret SHOP_STATISTICHE_CHIAVE assente: la pagina Percorso utenti non riceve le statistiche dello shop."
+          fi
           cd out && zip -qr ../admin.zip .
 
       - name: Verifica secret
