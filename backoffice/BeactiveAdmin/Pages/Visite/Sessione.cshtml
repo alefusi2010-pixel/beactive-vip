@@ -53,3 +53,9 @@
   }
   </tbody></table>
 }
+
+<h2>Elimina questa visita</h2>
+<form method="post" asp-page-handler="Elimina" asp-route-id="@s.Id" class="filtri">
+  <label><input type="checkbox" name="conferma" value="true" required> Confermo: cancella la visita e tutti i suoi passi (per esempio un ordine di prova). Non si può annullare.</label>
+  <button class="btn btn-rosso">Elimina visita</button>
+</form>
