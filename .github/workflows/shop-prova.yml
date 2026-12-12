@@ -1,0 +1,60 @@
+# SHOP DI PROVA (shop/BeactiveShop) su www.beactive.it/shop.
+# - Su ogni pull request che tocca shop/: controlla che il markup convertito (Generato/) sia aggiornato e che compili.
+# - Pubblicazione SOLO a mano (Actions > "Shop di prova" > Run workflow), in C:\BeactiveVIP-shop\app sulla VPS.
+# Prima volta: sul server va lanciato deploy/setup-shop-prova.ps1 (vedi shop/LEGGIMI.md).
+name: Shop di prova
+
+on:
+  pull_request:
+    paths: ['shop/**', 'deploy/setup-shop-prova.ps1', '.github/workflows/shop-prova.yml']
+  workflow_dispatch:
+
+concurrency:
+  group: shop-prova-${{ github.event_name }}
+  cancel-in-progress: false
+
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Markup convertito aggiornato
+        run: |
+          node shop/strumenti/aspx2cs.mjs
+          git diff --exit-code -- shop/BeactiveShop/Generato || { echo "::error::Generato/ non aggiornato: lancia node shop/strumenti/aspx2cs.mjs e fai commit"; exit 1; }
+
+      - name: Compila
+        run: |
+          dotnet publish shop/BeactiveShop/BeactiveShop.csproj -c Release -o out -nologo
+          test -f out/BeactiveShop.dll && test -f out/web.config && test -f out/wwwroot/Scripts/js_plus/ShopPlusJs.js
+          ! grep -ri 'Password=[^.;"]\+;' out/appsettings.json
+          cd out && zip -qr ../shop.zip .
+
+      - name: Pubblica su C:\BeactiveVIP-shop\app
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          if [ -z "$HOST" ] || [ "${{ vars.VPS_TARGET }}" != "iis" ]; then echo "Server Windows/IIS non configurato: pubblicazione saltata."; exit 0; fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          if ! $SSH powershell -NoProfile -Command "if (Test-Path C:\\BeactiveVIP-deploy\\publish-shop.ps1) { exit 0 } else { exit 3 }"; then
+            echo "::warning::Sul server manca C:\\BeactiveVIP-deploy\\publish-shop.ps1: lancia una volta deploy/setup-shop-prova.ps1 come amministratore, poi rilancia questo workflow."
+            exit 0
+          fi
+          scp -i ~/.ssh/deploy_key -P "$PORT" shop.zip "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/shop.zip"
+          $SSH powershell -NoProfile -ExecutionPolicy Bypass -File C:\\BeactiveVIP-deploy\\publish-shop.ps1

@@ -578,7 +578,7 @@ namespace ECommerce
 
                 if (!(Request["CodRiv"] is null))
                 {
-                    Session["CodRiv"] = Request["CodRiv"].ToString().ToUpper();
+                    Session["CodRiv"] = ShopProva.CodRiv; // SHOP PROVA: era Request["CodRiv"].ToString().ToUpper(), ora canale fisso degli ordini di prova
 
 
 
@@ -609,7 +609,7 @@ namespace ECommerce
                     }
                 } else
                 {
-                    Session["CodRiv"] = "GOOGLEORG";
+                    Session["CodRiv"] = ShopProva.CodRiv; // SHOP PROVA: era "GOOGLEORG"
                 }
 
                 if (Session["CodRiv"].ToString() == "<%=SCODICERIV %>")
@@ -619,7 +619,7 @@ namespace ECommerce
 
                 if (!(Request.QueryString["c"] is null) && Request.QueryString["c"] == "1")
                 {
-                    Session["CodRiv"] = "GOOGLEADV";
+                    Session["CodRiv"] = ShopProva.CodRiv; // SHOP PROVA: era "GOOGLEADV"
                     Session["ScontrinoCopertura"] = true;
                 }
 
@@ -906,6 +906,7 @@ namespace ECommerce
             string codRiv = PulisciCodice(Request.QueryString["CodRiv"])
                             ?? (ctx != null ? PulisciCodice(ctx["cr"]) : null)
                             ?? "GOOGLEORG";
+            codRiv = ShopProva.CodRiv; // SHOP PROVA: canale fisso degli ordini di prova
             string tipoOfferta = PulisciTipoOfferta(Request.QueryString["o"])
                             ?? (ctx != null ? PulisciTipoOfferta(ctx["o"]) : null);
 
@@ -963,7 +964,7 @@ namespace ECommerce
                 else if (Request["step"] != null && Request["step"].ToString() == "3") motivo = "verifica diretta step=3";
                 else if (rif != null && !rif.Host.Equals(Request.Url.Host, StringComparison.OrdinalIgnoreCase)) motivo = "arriva da " + rif.Host;
                 else if (Request["o"] != null && PulisciTipoOfferta(Request["o"]) != ordine.TipoOfferta) motivo = "offerta diversa";
-                else if (Request["CodRiv"] != null && PulisciCodice(Request["CodRiv"]) != Session["CodRiv"].ToString()) motivo = "CodRiv diverso";
+                // SHOP PROVA: il CodRiv dell'indirizzo non conta (canale fisso), quindi niente controllo "CodRiv diverso"
             } catch (Exception ex)
             {
                 motivo = "errore " + ex.Message;

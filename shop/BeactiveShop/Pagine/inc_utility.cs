@@ -1,10 +1,9 @@
-using Microsoft.Ajax.Utilities;
 using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using System.IO;
 using System.Net;
@@ -103,6 +102,9 @@ namespace ECommerce
 
         public static int SendSYSAdmin(string oggetto, string body)
         {
+            // SHOP PROVA: niente email a sysadmin@ e niente registro eventi di Windows, solo il log dello shop di prova
+            System.Diagnostics.Trace.TraceWarning("SendSYSAdmin " + oggetto + ": " + body);
+            if (!ShopProva.EmailSysAdmin) return 1;
             EventLog eventLog = new EventLog();
             eventLog.Source = "Application";
             eventLog.WriteEntry(body, EventLogEntryType.Information);
@@ -1611,6 +1613,8 @@ namespace ECommerce
 
         public static void InviaMailConfermaOrdineContratto(int iOrdineID)
         {
+            // SHOP PROVA: l'email di conferma al cliente parte solo con ShopProva:EmailConferma = true
+            if (!ShopProva.EmailConferma) { System.Diagnostics.Trace.TraceInformation("Shop di prova: email di conferma NON inviata per l'ordine " + iOrdineID); return; }
             int iRetValProc = 0;
             using (SqlConnection con = new SqlConnection(myConnectionString))
             {
@@ -2240,6 +2244,9 @@ namespace ECommerce
 
         public static void FunctionInsertNuovoOrdineStat(string CodRiv, string Dispositivo, string userAgent, ref int RetVal, ref int IdStat)
         {
+            // SHOP PROVA: niente statistiche in tblClienti_AccessiIP_Navigazione (ShopProva:Statistiche)
+            if (!ShopProva.Statistiche) { RetVal = 1; IdStat = 0; return; }
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2277,6 +2284,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_Prodotto(int IdStat, string TipoServizio)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2308,6 +2317,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_KOCopertura(int IdStat, string Errore)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2339,6 +2350,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_AggiornaDati(int IdStat, string Campo, string Valore)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
             {
@@ -2374,6 +2387,8 @@ namespace ECommerce
         // così il back office (Percorso utenti -> Copertura senza esito) può mostrarlo.
         public static void FunctionUpdateNuovoOrdineStat_IndirizzoAnomalia(int IdStat, string Comune, string Indirizzo, string Civico)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
             using (SqlConnection con = new SqlConnection(myConnectionString))
             {
                 con.Open();
@@ -2398,6 +2413,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_Copertura(int IdStat, string Comune, string Indirizzo, string Civico, string CoperturaEsito, string Tecnologia)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2439,6 +2456,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_PreDatiAnagrafici(int IdStat)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2469,6 +2488,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_DatiAnagrafici(int IdStat, int RifCliente)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2498,6 +2519,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_ErroreDatiAnagrafici(int IdStat, string ErroreDati)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2536,6 +2559,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_ErrorePagamento(int IdStat, string ErrorePagamento)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2574,6 +2599,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_Pagamento(int IdStat, string TipoPagamento)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2605,6 +2632,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_OrdineInserito(int IdStat, string CodiceOrdine)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2638,6 +2667,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_ContrattoFirmato(string CodiceOrdine)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))
@@ -2668,6 +2699,8 @@ namespace ECommerce
 
         public static void FunctionUpdateNuovoOrdineStat_Error(int IdStat, string ErrorePagina)
         {
+            if (!ShopProva.Statistiche) return; // SHOP PROVA: statistiche spente
+
 
 
             using (SqlConnection con = new SqlConnection(myConnectionString))

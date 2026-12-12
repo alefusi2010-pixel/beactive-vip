@@ -46,7 +46,8 @@ namespace ECommerce
 
                     if ( objOrdineFinale.iPagamentoID == 10 )//RID
                     {
-                        inc_utility.ControlloRidDati(objOrdineFinale.iClienteID, objOrdineFinale.IBAN, objOrdineFinale.CodiceFiscaleIBAN);
+                        // SHOP PROVA: il flusso RID/SDD (spRID_CreaFlussoEdInviaACliente) parte solo con ShopProva:FlussoRid = true
+                        if (ShopProva.FlussoRid) inc_utility.ControlloRidDati(objOrdineFinale.iClienteID, objOrdineFinale.IBAN, objOrdineFinale.CodiceFiscaleIBAN);
                     } 
                     else if ( objOrdineFinale.iPagamentoID == 2 )//bonifico
                       {

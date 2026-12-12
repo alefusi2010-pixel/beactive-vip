@@ -9,6 +9,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex" />
+    <%-- SHOP PROVA: senza tracciamento le chiamate a gtag/ga/oaiq/fbq delle pagine non fanno nulla (e la CSP di Program.cs blocca gli script esterni) --%>
+    <% if (!ECommerce.ShopProva.Tracciamento) { %><script>window.dataLayer = window.dataLayer || []; window.gtag = function () { }; window.ga = function () { }; window.oaiq = function () { }; window.fbq = function () { };</script><% } %>
 
     <title><%: Page.Title %> - Beactive.it</title>
 
@@ -48,6 +50,8 @@
     <!-- End TrustBox script -->--%>
 
 
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
     <!-- Google Tag Manager -->
 <script>(function (w, d, s, l, i) {
         w[l] = w[l] || []; w[l].push({
@@ -58,6 +62,7 @@
                 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
     })(window, document, 'script', 'dataLayer', 'GTM-MKSW3XG');</script>
 <!-- End Google Tag Manager -->
+    <% } %>
 
 </head>
 
@@ -215,6 +220,8 @@
     <script src="Scripts/traccia-shop.js?ver=1" defer></script>
     <% } %>
 
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-TFFFV7HC9J"></script>
     <script>
@@ -224,12 +231,16 @@
 
         gtag('config', 'G-TFFFV7HC9J');
     </script>
+    <% } %>
 
     
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
     <!-- Google Tag Manager (noscript) -->
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MKSW3XG"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
+    <% } %>
 
 </body>
 </html>

@@ -152,7 +152,7 @@
                     <input type="hidden" ID="Password" name="Password"  Value="<%=objOrdineFinale.PasswordContratto %>" />
                     
                             <input type="hidden" ID="co" name="co"  Value="<%=objOrdineFinale.guidCodiceOrdine %>" />
-                    <asp:Button runat="server" ID="Button1" PostBackUrl="~/PDA.aspx" ClientIDMode="Static" CssClass="btn btn-success" Text="  Accedi  " OnClientClick="document.forms[0].target='_blank';" />
+                    <%-- SHOP PROVA: il contratto (PDA.aspx) resta nello shop attuale --%><asp:Button runat="server" ID="Button1" PostBackUrl="https://shop.beactive.it/PDA.aspx" ClientIDMode="Static" CssClass="btn btn-success" Text="  Accedi  " OnClientClick="document.forms[0].target='_blank';" />
 
                             <%--<% if (Session["CodRiv"] != null && (Session["CodRiv"].ToString().Contains("FACILE") || Session["CodRiv"].ToString().EndsWith("MOL") ) ) { %>
                             <input type="hidden" ID="co" name="co"  Value="<%=objOrdineFinale.guidCodiceOrdine %>" />

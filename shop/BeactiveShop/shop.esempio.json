@@ -1,0 +1,16 @@
+{
+  "_nota": "Copia in C:\\BeactiveVIP-shop\\config\\shop.json sul server (la crea setup-shop-prova.ps1). Mai nel repository con i valori veri.",
+  "ShopProva": {
+    "Utente": "silvia",
+    "Password": "almeno-10-caratteri",
+    "CodRiv": "PROVAVIP",
+    "EmailConferma": false,
+    "Statistiche": false,
+    "FlussoRid": false,
+    "EmailSysAdmin": false,
+    "Tracciamento": false
+  },
+  "ConnectionStrings": {
+    "WooowConnectionString": "Data Source=INDIRIZZO-ACTDB009,1433;Initial Catalog=WooowEcomm;User ID=ShopProva;Password=PASSWORD-DI-ShopProva;TrustServerCertificate=True;Encrypt=True"
+  }
+}

@@ -2,7 +2,7 @@
 using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
-using System.Data.SqlClient;
+using Microsoft.Data.SqlClient;
 using System.Diagnostics;
 using System.Linq;
 using System.Net.Mail;
@@ -221,6 +221,9 @@ namespace ECommerce
 
         public static int SendSYSAdmin(string oggetto, string body)
         {
+            // SHOP PROVA: niente email a sysadmin@ e niente registro eventi di Windows, solo il log dello shop di prova
+            System.Diagnostics.Trace.TraceWarning("SendSYSAdmin " + oggetto + ": " + body);
+            if (!ShopProva.EmailSysAdmin) return 1;
             EventLog eventLog = new EventLog();
             eventLog.Source = "Application";
             eventLog.WriteEntry(body, EventLogEntryType.Information);
