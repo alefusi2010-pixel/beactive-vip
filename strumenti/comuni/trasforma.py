@@ -104,7 +104,7 @@ def css_per(stile):
 OFFERTE = [
     dict(nome='FiberEvolution Base', per='Per chi ha già un suo modem', prezzo='13,90', poi='20,90',
          velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('9,90', '29,90'),
-         punti=['Chiamate illimitate verso fissi e mobili', 'Assistenza: presa in carico in 4 ore', 'App dedicata Smart', 'Usi il tuo modem'],
+         punti=['Assistenza: presa in carico in 4 ore', 'App dedicata Smart', 'Usi il tuo modem'],  # 12/12/2026 (silvia): Base senza VoIP
          shop='f_1', url='/offerta-internet-casa-base/', classe='', tag=''),
     dict(nome='FiberEvolution Full', per='Con FRITZ!Box 4630 Wi-Fi 7 incluso', prezzo='15,90', poi='22,90',
          velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('9,90', '29,90'),
@@ -138,8 +138,9 @@ def scheda(o):
 
 
 SCHEDE = '\n        '.join(scheda(o) for o in OFFERTE)
-INTRO_OFF = ('Quattro offerte, tutte con chiamate illimitate e senza vincoli: Base e Full fino a 1 Giga simmetrico, '
+INTRO_OFF = ('Quattro offerte senza vincoli: Base e Full fino a 1 Giga simmetrico, '
              'IperFiber e IperFiber Mobile fino a 2,5 Giga con assistenza in 1 ora e servizio Flexy. '
+             'Chiamate illimitate incluse con Full, IperFiber e IperFiber Mobile. '
              'Essendo un comune in area bianca, il canone dopo la promo è più basso e Base e Full si attivano a 9,90 €.')
 NOTE_OFF = ('Prezzi IVA inclusa, riservati ai comuni in area bianca. Attivazione: Base e Full 9,90 € (anziché 29,90 €), IperFiber e IperFiber Mobile 29,90 €. '
             'Deposito cauzionale per il modem: 20 € con Full, IperFiber e IperFiber Mobile. '
