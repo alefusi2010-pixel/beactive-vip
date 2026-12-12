@@ -38,34 +38,35 @@
       <p>I cookie sono piccoli file di testo che il sito visitato salva nel browser e rilegge alle visite successive. Strumenti simili (identificatori, pixel, segnali inviati a servizi di terze parti) possono raccogliere informazioni sulla navigazione anche senza salvare file. I cookie possono essere di prima parte, cioè impostati da www.beactive.it, oppure di terze parti, impostati da altri soggetti (qui Google) i cui servizi sono usati dal sito.</p>
 
       <h2>3. Il banner e le sue scelte</h2>
-      <p>Alla prima visita un banner le chiede il consenso. Può:</p>
+      <p>Alla prima visita una finestra le chiede il consenso, con una casella per ogni categoria (necessari, sempre attivi; statistiche di Google Analytics e marketing, non selezionate). Può:</p>
       <ul>
         <li><b>Accetta tutti</b>: attiva i cookie di statistica e di marketing;</li>
-        <li><b>Rifiuta</b>: restano attivi solo i cookie tecnici; chiudere il banner ha lo stesso effetto del rifiuto;</li>
-        <li><b>Personalizza</b>: sceglie separatamente statistica e marketing.</li>
+        <li><b>Salva le mie scelte</b>: attiva solo le categorie che ha selezionato;</li>
+        <li><b>Rifiuta</b>: restano attivi solo i cookie tecnici; chiudere la finestra con la X o con il tasto Esc ha lo stesso effetto del rifiuto.</li>
       </ul>
       <p>La scelta viene ricordata per 6 mesi, poi il banner viene riproposto. Può cambiarla in qualsiasi momento dal link <b>«Preferenze cookie»</b> in fondo a ogni pagina: se revoca il consenso, i cookie di Google già presenti vengono cancellati.</p>
 
       <h2>4. Cookie e strumenti utilizzati</h2>
-      <p><b>a) Cookie tecnici (sempre attivi, non serve il consenso)</b><br>Servono al funzionamento del sito e a ricordare la sua scelta sui cookie. Non vengono usati per finalità commerciali.</p>
+      <p><b>a) Cookie tecnici e statistiche anonime del sito (sempre attivi, non serve il consenso)</b><br>Servono al funzionamento del sito e a ricordare la sua scelta sui cookie. Non vengono usati per finalità commerciali.</p>
+      <p>Rientrano tra questi anche le statistiche di prima parte di www.beactive.it, che le Linee guida del Garante equiparano ai cookie tecnici: il sito registra sui server di Active Network il percorso della visita (pagine viste, tempo trascorso e scorrimento della pagina, clic su link e pulsanti con il solo testo del pulsante, esito della verifica di copertura senza l'indirizzo, passaggio allo shop, uso dell'assistente Bea, canale di provenienza, tipo di dispositivo e browser). La visita è associata solo a un codice casuale che vale per la scheda aperta e sparisce quando la chiude: non permette di riconoscerla nelle visite successive. Non vengono registrati l'indirizzo IP, il nome o i testi scritti nei moduli; i dati sono usati solo per statistiche su questo sito, non sono incrociati con altre informazioni né ceduti a terzi, sono consultati solo dal personale autorizzato di Active Network e cancellati dopo 13 mesi.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Nome</th><th>Fornitore</th><th>Finalità</th><th>Durata</th></tr></thead>
         <tbody>
           <tr><td>be_consenso</td><td>Beactive (prima parte)</td><td>Ricorda le preferenze espresse nel banner (il sito conta inoltre, in forma anonima e senza alcun codice, quante volte il banner viene mostrato e quale scelta viene fatta)</td><td>6 mesi</td></tr>
           <tr><td>be-ingresso (memoria locale del browser)</td><td>Beactive (prima parte)</td><td>Ricorda il canale da cui è arrivato (es. campagna o sito partner) per passarlo allo shop al momento dell'ordine</td><td>24 ore</td></tr>
+          <tr><td>be-sessione (memoria di sessione)</td><td>Beactive (prima parte)</td><td>Codice casuale della visita in corso, per le statistiche anonime del sito</td><td>Fino alla chiusura della scheda</td></tr>
           <tr><td>Identificativo della conversazione con l'assistente Bea (memoria di sessione)</td><td>Beactive (prima parte)</td><td>Tiene insieme i messaggi di una stessa conversazione</td><td>Fino alla chiusura della scheda</td></tr>
         </tbody>
       </table></div>
 
-      <p><b>b) Cookie di statistica (solo con il suo consenso)</b><br>Google Analytics 4, fornito da Google Ireland Ltd., misura in forma aggregata le visite, le pagine viste e l'origine del traffico, per migliorare il sito. Gli indirizzi IP non vengono registrati da Google Analytics 4.</p>
-      <p>Con lo stesso consenso, il sito registra anche sui server di Active Network il percorso della visita: pagine viste, tempo trascorso e scorrimento della pagina, clic su link e pulsanti (solo il testo del pulsante), esito della verifica di copertura (senza l'indirizzo), passaggio allo shop, uso dell'assistente Bea, canale di provenienza, tipo di dispositivo e browser. La visita è associata solo a un codice casuale generato dal browser: non vengono registrati l'indirizzo IP, il nome o i testi scritti nei moduli. Questi dati sono consultati solo dal personale autorizzato di Active Network per migliorare il sito e sono cancellati dopo 13 mesi. Se revoca il consenso, i codici vengono cancellati dal browser.</p>
+      <p><b>b) Statistiche di Google Analytics (solo con il suo consenso)</b><br>Google Analytics 4, fornito da Google Ireland Ltd., misura in forma aggregata le visite, le pagine viste e l'origine del traffico, per migliorare il sito. Gli indirizzi IP non vengono registrati da Google Analytics 4.</p>
+      <p>Con lo stesso consenso, alle statistiche del sito descritte al punto a) si aggiunge un codice casuale salvato nel browser che permette di riconoscere le sue visite successive (per esempio per sapere se un visitatore torna a verificare la copertura). Se revoca il consenso, il codice viene cancellato dal browser.</p>
       <div class="tbl-wrap"><table>
         <thead><tr><th>Nome</th><th>Fornitore</th><th>Finalità</th><th>Durata</th></tr></thead>
         <tbody>
           <tr><td>_ga</td><td>Google (terza parte)</td><td>Distingue i visitatori per le statistiche</td><td>2 anni</td></tr>
           <tr><td>_ga_TFFFV7HC9J</td><td>Google (terza parte)</td><td>Mantiene lo stato della sessione per le statistiche</td><td>2 anni</td></tr>
           <tr><td>be-visitatore (memoria locale del browser)</td><td>Beactive (prima parte)</td><td>Codice casuale che riconosce il browser nelle visite successive, per le statistiche del sito</td><td>13 mesi</td></tr>
-          <tr><td>be-sessione (memoria di sessione)</td><td>Beactive (prima parte)</td><td>Codice casuale della visita in corso</td><td>Fino alla chiusura della scheda</td></tr>
         </tbody>
       </table></div>
 

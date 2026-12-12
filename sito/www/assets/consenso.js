@@ -85,13 +85,16 @@
     });
     window.dataLayer.push({ event: 'consenso_aggiornato', consenso_statistiche: !!c.s, consenso_marketing: !!c.m });
     if (!c.s && !c.m) pulisci();
-    if (c.s) visite.avvia(); else visite.ferma();
+    visite.riconosci(!!c.s);
   }
 
   // ---------- Visite del sito (back office → Visite) ----------
-  // Solo con il consenso alle statistiche: codice casuale del browser (13 mesi) e della sessione (scheda), pagine,
-  // scroll, tempo attivo, clic su link e pulsanti (solo il testo), verifica copertura (solo l'esito), shop, Bea, tasto indietro.
-  // Niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi anonimi (conta()).
+  // Statistiche del sito di prima parte, equiparate ai cookie tecnici (Linee guida del Garante del 10/6/2021): per tutti i visitatori,
+  // solo per statistiche di www.beactive.it, nessun incrocio né cessione a terzi, nessun IP, codice casuale della sola visita
+  // (memoria della scheda, sparisce alla chiusura). Pagine, scroll, tempo attivo, clic su link e pulsanti (solo il testo),
+  // verifica copertura (solo l'esito), shop, Bea, tasto indietro; niente testi digitati nei moduli.
+  // Solo con il consenso alle statistiche si aggiunge il codice del browser (13 mesi) che riconosce le visite successive.
+  // Le scelte sul banner sono solo conteggi anonimi (conta()).
   var API_VISITE = '/admin/api/visite';
   function conta(scelta) {
     try { navigator.sendBeacon(API_VISITE + '/consenso?scelta=' + scelta, ''); } catch (e) { }
@@ -172,13 +175,18 @@
         return push.apply(dl, arguments);
       };
     }
-    var agganciato = false;
+    var agganciato = false, riconosciuto = false;
     return {
+      riconosci: function (si) {
+        if (si) { if (S) V = leggiId(localStorage, 'be-visitatore', 395); }
+        else { try { localStorage.removeItem('be-visitatore'); } catch (x) { } if (S) V = S + '-a'; }
+        riconosciuto = si;
+      },
       avvia: function () {
         if (attivo || navigator.webdriver) return;
         attivo = true;
-        V = leggiId(localStorage, 'be-visitatore', 395);
         S = leggiId(sessionStorage, 'be-sessione', 0);
+        V = riconosciuto ? leggiId(localStorage, 'be-visitatore', 395) : S + '-a'; // "-a": visitatore non riconoscibile
         var nuova = false;
         try { if (!sessionStorage.getItem('be-sessione-meta')) { sessionStorage.setItem('be-sessione-meta', '1'); nuova = true; } } catch (x) { nuova = true; }
         if (nuova) {
@@ -203,50 +211,74 @@
         onScroll();
         timer = setInterval(function () { invia(); }, 10000);
       },
-      ferma: function () {
-        if (!attivo) return;
-        invia(true); attivo = false; clearInterval(timer);
-        try { localStorage.removeItem('be-visitatore'); sessionStorage.removeItem('be-sessione'); sessionStorage.removeItem('be-sessione-meta'); } catch (x) { }
-      }
+      fine: true
     };
   })();
 
-  var CSS = '.cc-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:10000;max-width:980px;margin:0 auto;background:#fff;color:#1f2d27;border-radius:18px;box-shadow:0 18px 50px rgba(11,61,46,.28);padding:20px 22px;font:400 15.5px/1.5 Barlow,system-ui,sans-serif;display:grid;grid-template-columns:1fr auto;gap:14px 22px;align-items:center;border:1px solid #dbe5e0}' +
-    '.cc-bar b.cc-t{display:block;font:700 19px/1.2 "Barlow Condensed",Barlow,sans-serif;color:#145a43;margin-bottom:4px}' +
-    '.cc-bar p{margin:0}.cc-bar a{color:#0f7a43;font-weight:600}' +
-    '.cc-btns{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}' +
-    '.cc-b{border:2px solid #145a43;background:#fff;color:#145a43;border-radius:999px;padding:9px 16px;font:600 15px Barlow,sans-serif;cursor:pointer}' +
-    '.cc-b.cc-ok{background:#ff5e13;border-color:#ff5e13;color:#fff}.cc-b:hover{filter:brightness(.95)}' +
-    '.cc-pan{grid-column:1/-1;display:grid;gap:10px;border-top:1px solid #dbe5e0;padding-top:12px}.cc-pan[hidden]{display:none}' +
-    '.cc-r{display:flex;gap:12px;align-items:flex-start;background:#eef4f1;border-radius:12px;padding:10px 12px}' +
-    '.cc-r input{width:20px;height:20px;margin-top:2px;accent-color:#145a43;flex:none}.cc-r b{display:block;color:#145a43}.cc-r small{color:#46564f}' +
-    '@media(max-width:700px){.cc-bar{grid-template-columns:1fr;left:10px;right:10px;bottom:10px;padding:16px}.cc-btns{justify-content:stretch}.cc-b{flex:1 1 auto}}';
+  var CSS = '.cc-ombra{position:fixed;inset:0;z-index:10000;background:rgba(6,32,24,.62);display:flex;align-items:center;justify-content:center;padding:16px;font:400 14px/1.5 Barlow,system-ui,sans-serif}' +
+    '.cc-bar{position:relative;background:#fff;color:#1f2d27;border-radius:20px;box-shadow:0 24px 70px rgba(0,0,0,.35);width:100%;max-width:504px;max-height:calc(100vh - 32px);overflow:auto;padding:23px 23px 20px}' +
+    '.cc-x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:0;border-radius:50%;background:#eef4f1;color:#145a43;font:600 20px/1 Barlow,sans-serif;cursor:pointer}.cc-x:hover{background:#dbe9e1}' +
+    '.cc-bar b.cc-t{display:block;font:700 21.5px/1.15 "Barlow Condensed",Barlow,sans-serif;color:#145a43;margin:0 40px 7px 0}' +
+    '.cc-bar p{margin:0 0 12px}.cc-bar a{color:#0f7a43;font-weight:600}' +
+    '.cc-pan{display:grid;gap:7px;margin:0 0 16px}' +
+    '.cc-r{display:flex;gap:11px;align-items:flex-start;background:#eef4f1;border-radius:11px;padding:9px 11px;cursor:pointer}' +
+    '.cc-r input{width:20px;height:20px;margin-top:1px;accent-color:#145a43;flex:none;cursor:pointer}.cc-r input:disabled{cursor:default}.cc-r b{display:block;color:#145a43}.cc-r small{display:block;color:#46564f;font-size:12.5px;line-height:1.4}' +
+    '.cc-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}' +
+    '.cc-b{border:2px solid #145a43;background:#fff;color:#145a43;border-radius:999px;padding:10px 14px;font:600 14px Barlow,sans-serif;cursor:pointer}' +
+    '.cc-b.cc-ok{grid-column:1/-1;background:#ff5e13;border-color:#ff5e13;color:#fff;font-size:16px;padding:12.5px 16px}.cc-b:hover{filter:brightness(.95)}' +
+    '.cc-b:focus-visible,.cc-x:focus-visible,.cc-r input:focus-visible{outline:3px solid #7ee2a8;outline-offset:2px}' +
+    'html.cc-aperto{overflow:hidden}' +
+    '@media(max-width:640px){.cc-ombra{align-items:flex-end;padding:0}.cc-bar{border-radius:20px 20px 0 0;max-height:88vh;padding:20px 16px calc(16px + env(safe-area-inset-bottom))}.cc-bar b.cc-t{font-size:20px}}';
 
-  var bar = null;
-  function mostra(dettagli) {
-    if (bar) bar.remove();
+  var bar = null, ombra = null;
+  function chiudi() {
+    if (ombra) ombra.remove();
+    ombra = bar = null;
+    document.documentElement.classList.remove('cc-aperto');
+    document.removeEventListener('keydown', tasto, true);
+  }
+  function tasto(e) {
+    if (!bar) return;
+    if (e.key === 'Escape') { e.preventDefault(); scegli('x'); return; }
+    if (e.key === 'Tab') { // il focus resta nella finestra
+      var f = bar.querySelectorAll('button,input:not([disabled]),a[href]'), a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+  }
+  function scegli(k) {
+    var scelta;
+    if (k === 'si') scelta = { s: true, m: true };
+    else if (k === 'no' || k === 'x') scelta = { s: false, m: false };
+    else scelta = { s: bar.querySelector('[data-cc-s]').checked, m: bar.querySelector('[data-cc-m]').checked };
+    conta(k === 'si' ? 'accetta' : k === 'salva' ? 'personalizza' : 'rifiuta');
+    salva(scelta); applica(scelta); chiudi();
+  }
+  function mostra() {
+    chiudi();
     if (!document.getElementById('cc-css')) { var st = document.createElement('style'); st.id = 'cc-css'; st.textContent = CSS; document.head.appendChild(st); }
     var c = leggi() || { s: false, m: false };
+    ombra = document.createElement('div'); ombra.className = 'cc-ombra';
     bar = document.createElement('section');
-    bar.className = 'cc-bar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-label', 'Preferenze sui cookie');
-    bar.innerHTML = '<div><b class="cc-t">Usiamo i cookie, con il tuo permesso</b><p>Usiamo cookie tecnici, necessari al sito, e, solo se accetti, cookie di statistica (Google Analytics) e di marketing per misurare le visite e mostrarti offerte più adatte. Puoi cambiare idea quando vuoi dal link "Preferenze cookie" in fondo alla pagina. <a href="/cookies/">Informativa cookie</a></p></div>' +
-      '<div class="cc-btns"><button type="button" class="cc-b" data-cc="no">Rifiuta</button><button type="button" class="cc-b" data-cc="pers">Personalizza</button><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button></div>' +
-      '<div class="cc-pan"' + (dettagli ? '' : ' hidden') + '>' +
-      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Servono al funzionamento del sito e a ricordare questa scelta. Sempre attivi.</small></span></label>' +
-      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche</b><small>Google Analytics e statistiche del sito: pagine viste, tempo sulla pagina, clic e verifiche di copertura, per migliorare il sito.</small></span></label>' +
-      '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e remarketing (Google Ads e simili) tramite Google Tag Manager.</small></span></label>' +
-      '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="salva">Salva le preferenze</button></div></div>';
-    document.body.appendChild(bar);
+    bar.className = 'cc-bar'; bar.setAttribute('role', 'dialog'); bar.setAttribute('aria-modal', 'true'); bar.setAttribute('aria-labelledby', 'cc-titolo');
+    bar.innerHTML = '<button type="button" class="cc-x" data-cc="x" aria-label="Chiudi e rifiuta i cookie facoltativi" title="Chiudi (rifiuta i cookie facoltativi)">×</button>' +
+      '<b class="cc-t" id="cc-titolo">Ci aiuti a migliorare Beactive?</b>' +
+      '<p>Usiamo cookie tecnici, necessari al sito, e, solo con il tuo permesso, cookie di statistica e di marketing: ci dicono quali pagine sono utili e ci permettono di mostrarti le offerte disponibili nel tuo comune. Puoi cambiare idea quando vuoi da «Preferenze cookie» in fondo alla pagina. <a href="/cookies/">Informativa cookie</a></p>' +
+      '<div class="cc-pan">' +
+      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Fanno funzionare il sito, ricordano questa scelta e producono statistiche anonime solo per il nostro sito. Sempre attivi.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche di Google Analytics</b><small>Google Analytics misura le visite e ci permette di riconoscere il tuo browser quando torni sul sito.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e misurazione delle campagne (Google Ads) tramite Google Tag Manager.</small></span></label>' +
+      '</div>' +
+      '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button>' +
+      '<button type="button" class="cc-b" data-cc="salva">Salva le mie scelte</button><button type="button" class="cc-b" data-cc="no">Rifiuta</button></div>';
+    ombra.appendChild(bar);
+    document.body.appendChild(ombra);
+    document.documentElement.classList.add('cc-aperto');
+    document.addEventListener('keydown', tasto, true);
     bar.addEventListener('click', function (e) {
-      var a = e.target.closest && e.target.closest('[data-cc]'); if (!a) return;
-      var k = a.getAttribute('data-cc'), scelta;
-      if (k === 'pers') { bar.querySelector('.cc-pan').hidden = false; return; }
-      if (k === 'si') scelta = { s: true, m: true };
-      else if (k === 'no') scelta = { s: false, m: false };
-      else scelta = { s: bar.querySelector('[data-cc-s]').checked, m: bar.querySelector('[data-cc-m]').checked };
-      conta(k === 'si' ? 'accetta' : k === 'no' ? 'rifiuta' : 'personalizza');
-      salva(scelta); applica(scelta); bar.remove(); bar = null;
+      var a = e.target.closest && e.target.closest('[data-cc]'); if (a) scegli(a.getAttribute('data-cc'));
     });
+    var ok = bar.querySelector('.cc-ok'); if (ok) { try { ok.focus({ preventScroll: true }); } catch (x) { ok.focus(); } }
   }
 
   function avvia() {
@@ -258,10 +290,10 @@
     }
     document.addEventListener('click', function (e) {
       var t = e.target.closest && e.target.closest('[data-preferenze-cookie]');
-      if (t) { e.preventDefault(); mostra(true); }
+      if (t) { e.preventDefault(); mostra(); }
     });
-    if (!leggi()) { mostra(false); conta('mostrato'); }
-    else if (salvato && salvato.s) visite.avvia();
+    if (!leggi()) { mostra(); conta('mostrato'); }
+    visite.avvia();
   }
   // scelta già salvata: lo stato aggiornato va nel dataLayer prima di caricare i tag, così la prima visita usa quello
   var salvato = leggi();

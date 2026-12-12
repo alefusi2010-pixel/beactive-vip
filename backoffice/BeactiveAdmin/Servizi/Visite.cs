@@ -5,8 +5,9 @@ using Microsoft.Data.SqlClient;
 namespace BeactiveAdmin.Servizi;
 
 /// <summary>Comportamento dei visitatori di www.beactive.it (back office → Visite).
-/// Il sito manda gli eventi solo se il visitatore ha accettato i cookie di statistica (assets/consenso.js):
-/// identificativi casuali del browser, niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.</summary>
+/// Statistiche di prima parte equiparate ai cookie tecnici (assets/consenso.js): tutte le visite con un codice casuale della
+/// sola visita; con il consenso alle statistiche anche il codice del browser che riconosce le visite successive.
+/// Niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.</summary>
 public sealed partial class Visite(Database database, ILogger<Visite> log)
 {
     public const int GiorniConservati = 395;
@@ -170,6 +171,8 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         int Verifiche, int Shop, int Bea, int Indietro, int ScrollMax, int SecondiAttivi, int VisitePrecedenti)
     {
         public TimeSpan Durata => Fine - Inizio;
+        /// <summary>false = visitatore senza consenso alle statistiche: codice della sola visita, non riconoscibile nelle visite successive.</summary>
+        public bool Riconoscibile => !Visitatore.EndsWith("-a", StringComparison.Ordinal);
         public string Origine => Mezzo is { Length: > 0 } || Sorgente is { Length: > 0 } ? $"{Sorgente ?? "?"} / {Mezzo ?? "?"}"
             : Gclid ? "google / cpc" : Referrer is { Length: > 0 } ? Referrer + " / referral" : "diretto";
     }
