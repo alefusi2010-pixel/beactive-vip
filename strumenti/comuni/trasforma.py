@@ -100,21 +100,22 @@ def css_per(stile):
 
 
 # ---------- offerte ----------
+# Prezzi dei comuni in area bianca = listino FTTH CD (schema prezzi FiberEvolution, dic 2026)
 OFFERTE = [
-    dict(nome='FiberEvolution Base', per='Per chi ha già un suo modem', prezzo='13,90', poi='24,90',
-         velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('19,90', '29'),
+    dict(nome='FiberEvolution Base', per='Per chi ha già un suo modem', prezzo='13,90', poi='20,90',
+         velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('9,90', '29,90'),
          punti=['Chiamate illimitate verso fissi e mobili', 'Assistenza: presa in carico in 4 ore', 'App dedicata Smart', 'Usi il tuo modem'],
          shop='f_1', url='/offerta-internet-casa-base/', classe='', tag=''),
-    dict(nome='FiberEvolution Full', per='Con FRITZ!Box 4630 Wi-Fi 7 incluso', prezzo='15,90', poi='25,90',
-         velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('19,90', '29'),
+    dict(nome='FiberEvolution Full', per='Con FRITZ!Box 4630 Wi-Fi 7 incluso', prezzo='15,90', poi='22,90',
+         velo=['1 Giga ↓', '1 Giga ↑', 'Simmetrica'], att=('9,90', '29,90'),
          punti=['FRITZ!Box 4630 Wi-Fi 7 incluso', 'Chiamate illimitate verso fissi e mobili', 'Assistenza: presa in carico in 4 ore', 'App dedicata Smart'],
          shop='f_2', url='/offerta-internet-casa-full/', classe=' consigliata', tag='La più scelta'),
-    dict(nome='IperFiber', per='La fibra premium, con Flexy', prezzo='17,90', poi='27,90',
-         velo=['2,5 Giga ↓', '1 Giga ↑', 'QoS prioritario'], att=('29,90', '39'),
+    dict(nome='IperFiber', per='La fibra premium, con Flexy', prezzo='17,90', poi='24,90',
+         velo=['2,5 Giga ↓', '1 Giga ↑', 'QoS prioritario'], att=('29,90', None),
          punti=['<strong>Assistenza in 1 ora</strong>, anche proattiva', '<strong>Flexy</strong>: fino a 40 giorni l\'anno senza canone', '<strong>App dedicata Evoluta</strong>', 'Chiamate illimitate e FRITZ!Box 4630 inclusi'],
          shop='f_4', url='/offerta-internet-casa-plus/', classe=' premium', tag='Premium'),
-    dict(nome='IperFiber Mobile', per='IperFiber con SIM o eSIM inclusa', prezzo='19,90', poi='29,90',
-         velo=['2,5 Giga ↓', '1 Giga ↑', '+ SIM 200 Giga'], att=('39,90', '49'),
+    dict(nome='IperFiber Mobile', per='IperFiber con SIM o eSIM inclusa', prezzo='19,90', poi='28,90',
+         velo=['2,5 Giga ↓', '1 Giga ↑', '+ SIM 200 Giga'], att=('29,90', None),
          punti=['Tutto IperFiber, Flexy compreso', '<strong>SIM o eSIM</strong>: 200 Giga al mese', 'Minuti illimitati e 100 SMS', 'Assistenza in 1 ora e App Evoluta'],
          shop='f_5', url='/offerta-internet-casa-plus/', classe=' premium', tag='Fibra + Mobile'),
 ]
@@ -129,7 +130,8 @@ def scheda(o):
             f'<ul class="velo" aria-label="Velocità">{velo}</ul>'
             f'<p class="prezzo">{o["prezzo"]}<small> €/mese</small></p>'
             f'<p class="prezzo-nota">per i primi 6 mesi, poi {o["poi"]} €/mese</p>'
-            f'<p class="att">Attivazione in area bianca: <b>{o["att"][0]} €</b> anziché {o["att"][1]} €</p>'
+            + (f'<p class="att">Attivazione in area bianca: <b>{o["att"][0]} €</b> anziché {o["att"][1]} €</p>' if o['att'][1]
+               else f'<p class="att">Attivazione: <b>{o["att"][0]} €</b></p>') +
             f'<ul class="punti">{punti}</ul>'
             f'<a class="btn btn-primario" href="https://shop.beactive.it/Shop_Plus.aspx?step=2&amp;o={o["shop"]}" rel="noopener" target="_blank">Scegli {o["nome"].replace("FiberEvolution ", "")}</a>'
             f'<a class="dettagli" href="{o["url"]}">Dettagli dell\'offerta</a></div>')
@@ -138,8 +140,9 @@ def scheda(o):
 SCHEDE = '\n        '.join(scheda(o) for o in OFFERTE)
 INTRO_OFF = ('Quattro offerte, tutte con chiamate illimitate e senza vincoli: Base e Full fino a 1 Giga simmetrico, '
              'IperFiber e IperFiber Mobile fino a 2,5 Giga con assistenza in 1 ora e servizio Flexy. '
-             'Essendo un comune in area bianca, paghi l\'attivazione a prezzo ridotto.')
-NOTE_OFF = ('Prezzi IVA inclusa. Attivazione in area bianca: Base e Full 19,90 €, IperFiber 29,90 €, IperFiber Mobile 39,90 €. '
+             'Essendo un comune in area bianca, il canone dopo la promo è più basso e Base e Full si attivano a 9,90 €.')
+NOTE_OFF = ('Prezzi IVA inclusa, riservati ai comuni in area bianca. Attivazione: Base e Full 9,90 € (anziché 29,90 €), IperFiber e IperFiber Mobile 29,90 €. '
+            'Deposito cauzionale per il modem: 20 € con Full, IperFiber e IperFiber Mobile. '
             'La velocità di 2,5 Giga è disponibile sui civici raggiunti dalla fibra FTTH Open Fiber. '
             'In caso di recesso entro 36 mesi si restituiscono gli sconti della promozione.')
 
