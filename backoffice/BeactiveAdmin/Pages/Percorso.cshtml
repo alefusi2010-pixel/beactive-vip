@@ -14,11 +14,22 @@
     <a href="@Model.Link("andamento")" class="@(Model.Scheda == "andamento" ? "attiva" : "")">Andamento</a>
     <a href="@Model.Link("funnel")" class="@(Model.Scheda == "funnel" ? "attiva" : "")">Funnel shop</a>
     <a href="@Model.Link("pagine")" class="@(Model.Scheda == "pagine" ? "attiva" : "")">Pagine perse</a>
+    <a href="@Model.Link("senzaesito")" class="@(Model.Scheda == "senzaesito" ? "attiva" : "")">Copertura senza esito</a>
   </nav>
 </div>
 
 <form method="get" class="filtri">
   <input type="hidden" name="scheda" value="@Model.Scheda">
+  @if (Model.Scheda == "senzaesito")
+  {
+    <label>Esito
+      <select name="tipo">
+        <option value="">Tutti</option>
+        <option value="ko" selected="@(Model.Tipo == "ko")">Non coperto</option>
+        <option value="anomalia" selected="@(Model.Tipo == "anomalia")">Anomalia della verifica</option>
+      </select>
+    </label>
+  }
   <label>Dal <input type="date" name="da" value="@Model.Da.ToString("yyyy-MM-dd")"></label>
   <label>al <input type="date" name="a" value="@Model.A.ToString("yyyy-MM-dd")"></label>
   @if (Model.Siti.Count > 1)
@@ -50,7 +61,7 @@ else
 {
   <p class="sub">Shop: @PercorsoModel.N(Model.StatoShop.Righe) ingressi ricevuti, ultimo invio @(Model.StatoShop.UltimaRicevuta?.ToLocalTime().ToString("d MMM HH:mm", PercorsoModel.It)), ultimo ingresso @(Model.StatoShop.UltimoIngresso?.ToString("d MMM HH:mm", PercorsoModel.It)).</p>
 }
-@if (Model.Siti.Count == 0 && Model.Scheda != "funnel")
+@if (Model.Siti.Count == 0 && Model.Scheda is "andamento" or "pagine")
 {
   <p class="avviso errore">Log di IIS non leggibili: il back office deve poter leggere <code>C:\inetpub\logs\LogFiles</code> (lanciare <code>deploy/setup-admin.ps1 -Database</code>).</p>
 }
@@ -195,4 +206,31 @@ else
     @foreach (var r in ingressi) { <tr><td class="url">@r.Percorso</td><td>@PercorsoModel.N(r.N)</td></tr> }
     </tbody>
   </table>
+}
+
+@if (Model.Scheda == "senzaesito")
+{
+  <h2>Indirizzi verificati nello shop senza esito positivo</h2>
+  <p class="sub">Indirizzi inseriti nello shop che non hanno avuto la copertura: <b>Non coperto</b> = la verifica non ha trovato servizi, <b>Anomalia</b> = la verifica non ha risposto. Lo stesso indirizzo provato più volte è su una riga sola; se poi la verifica va a buon fine, l'indirizzo sparisce da qui.</p>
+  @if (Model.ShopDisponibile && !Model.ConIndirizzo)
+  {
+    <p class="avviso errore">Manca la colonna Indirizzo nella tabella ShopNavigazione: lanciare <code>deploy/setup-admin.ps1 -Database</code> (aggiorna la tabella senza toccare i dati).</p>
+  }
+  else if (Model.SenzaEsito.Count == 0)
+  {
+    <p class="avviso">Nessun indirizzo senza esito nel periodo. Lo shop manda l'indirizzo solo dopo l'aggiornamento dell'invio automatico (InvioStatisticheVip.cs); le verifiche degli ultimi 2 giorni arrivano al primo invio.</p>
+  }
+  else
+  {
+    <p class="conta">@PercorsoModel.N(Model.SenzaEsito.Count) indirizzi, @PercorsoModel.N(Model.SenzaEsito.Sum(x => x.Volte)) verifiche (non coperti @PercorsoModel.N(Model.SenzaEsito.Count(x => x.Tipo == "Non coperto")), anomalie @PercorsoModel.N(Model.SenzaEsito.Count(x => x.Tipo == "Anomalia"))).</p>
+    <table class="elenco">
+      <thead><tr><th>Ultima prova</th><th>Comune</th><th>Indirizzo</th><th>Civico</th><th>Esito</th><th class="numeri">Volte</th><th>CodRiv</th><th>Dispositivo</th></tr></thead>
+      <tbody>
+      @foreach (var r in Model.SenzaEsito)
+      {
+        <tr><td class="nowrap">@r.Ultima.ToString("ddd d MMM HH:mm", PercorsoModel.It)</td><td>@r.Comune</td><td>@r.Indirizzo</td><td>@r.Civico</td><td>@r.Tipo</td><td class="numeri">@PercorsoModel.N(r.Volte)</td><td>@r.CodRiv</td><td>@(r.Mobile ? "Mobile" : "Desktop")</td></tr>
+      }
+      </tbody>
+    </table>
+  }
 }

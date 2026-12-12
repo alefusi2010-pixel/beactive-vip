@@ -179,6 +179,11 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopNavigazione_DataOra' AND object_id = OBJECT_ID(N'dbo.ShopNavigazione'))
 CREATE INDEX IX_ShopNavigazione_DataOra ON dbo.ShopNavigazione (DataOra) INCLUDE (CodRiv, Mobile, CoperturaInserita, CoperturaEsito, PaginaDatiAnagrafici, DatiAnagrafici, SceltaPagamento, Ordine, ContrattoFirmato);
 GO
+-- Indirizzo della verifica copertura: lo shop lo manda solo se la verifica non ha dato esito positivo
+-- (non coperto o anomalia), per la scheda "Copertura senza esito". Diventa NULL se poi la verifica va a buon fine.
+IF COL_LENGTH(N'dbo.ShopNavigazione', N'Indirizzo') IS NULL
+  ALTER TABLE dbo.ShopNavigazione ADD Indirizzo nvarchar(150) NULL, Civico nvarchar(30) NULL;
+GO
 
 -- Comportamento dei visitatori del sito (back office → Visite): statistiche anonime di prima parte (codice della sola visita;
 -- codice del browser solo con il consenso alle statistiche), niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.
