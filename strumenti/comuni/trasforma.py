@@ -144,7 +144,7 @@ INTRO_OFF = ('Quattro offerte, tutte con chiamate illimitate e senza vincoli: Ba
 NOTE_OFF = ('Prezzi IVA inclusa, riservati ai comuni in area bianca. Attivazione: Base e Full 9,90 € (anziché 29,90 €), IperFiber e IperFiber Mobile 29,90 €. '
             'Deposito cauzionale per il modem: 20 € con Full, IperFiber e IperFiber Mobile. '
             'La velocità di 2,5 Giga è disponibile sui civici raggiunti dalla fibra FTTH Open Fiber. '
-            'In caso di recesso entro 36 mesi si restituiscono gli sconti della promozione.')
+            'In caso di recesso entro 36 mesi si restituiscono il modem (se incluso nell'offerta), gli 80 € di sconto sull'attivazione e lo sconto sui canoni dei primi 6 mesi rispetto al prezzo a regime.')
 
 # ---------- menu ----------
 NAV = ('<nav aria-label="Menu principale">\n'
