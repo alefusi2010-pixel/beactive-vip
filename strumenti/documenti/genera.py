@@ -248,9 +248,9 @@ def sintesi_html(o):
 <p>I clienti non udenti o non vedenti, o con un familiare convivente in queste condizioni, possono chiedere le agevolazioni previste dalle delibere AGCOM in materia scrivendo dall'area riservata o al servizio clienti.</p>
 <h2>Altre informazioni pertinenti</h2><ul>
 <li>Pagamento con addebito diretto SEPA (SDD), carta di credito o PayPal; fatture mensili anticipate nell'area riservata {SOCIETA['area']}.</li>
-<li>Reclami e segnalazioni: area riservata, app MyBeactive o PEC {SOCIETA['pec_contratti']}; risposta entro 45 giorni. Indennizzi secondo l'art. 9.2 delle Condizioni generali e la Carta dei servizi.</li>
+<li>Reclami e segnalazioni: area riservata, app MyBeactive o PEC {SOCIETA['pec_contratti']}; obiettivo di soluzione 15 giorni, risposta entro 45 giorni. Indennizzi secondo la Carta dei servizi e l'art. 9.2 delle Condizioni generali (es. ritardo attivazione 7,50 € al giorno, 10 € per FTTH; interruzione 6 € al giorno; malfunzionamento 3 € al giorno).</li>
 <li>Controversie: tentativo obbligatorio di conciliazione gratuito sulla piattaforma ConciliaWeb di AGCOM (conciliaweb.agcom.it).</li>
-<li>Attivazione indicativa: 20 giorni per FTTC, 40 giorni per FTTH dalla conferma dell'ordine.</li>
+<li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per FTTC, 75 giorni per FTTH, 90 giorni per FTTH nei comuni in area bianca. Trasloco: 25 giorni FTTH, 40 giorni FTTC. Riparazione dei guasti entro il quarto giorno solare dalla segnalazione.</li>
 </ul>"""
     return pagina('Sintesi contrattuale ' + o['nome'], corpo)
 
@@ -295,6 +295,8 @@ def scheda_html(o):
         ('App', o['app']),
         ('Servizio Flexy', 'Incluso: fino a 40 giorni l\'anno a 5 Mbit/s, canone giornaliero scalato' if o['flexy'] else 'Non previsto'),
         ('Opzioni a pagamento', (f"Opzione Gaming {eur(c['gaming'])}/mese (FTTH); " if o['gaming'] else '') + f"IP pubblico dinamico {eur(c['ip_dinamico'])}/mese; IP pubblico statico {eur(c['ip_statico'])}/mese"),
+        ('Tempi massimi di attivazione', 'FTTC 20 giorni; FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)' if not o['solo_ftth'] else 'FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)'),
+        ('Riparazione guasti', 'Entro il quarto giorno solare dalla segnalazione; indennizzi secondo la Carta dei servizi'),
         ('Sostituzione modem guasto', f"{eur(c['sostituzione_modem'])} di contributo spedizione" if o['modem'] else 'n.d.'),
     ]
     tab = ''.join(f'<tr><th>{E(k)}</th><td>{E(v)}</td></tr>' for k, v in righe)
@@ -431,8 +433,10 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 <h2>Assistenza, reclami e indennizzi</h2>
 <ul>
 <li>Segnalazioni di guasto e reclami: dall'<a href="https://accedi.beactive.it/app">area riservata</a>, dall'app MyBeactive o via PEC a {s['pec_contratti']}. Presa in carico entro 4 ore con Base e Full, entro 1 ora con IperFiber e IperFiber Mobile.</li>
-<li>Rispondiamo ai reclami entro 45 giorni; se rispondiamo in ritardo ti riconosciamo {eur(2.5)} per ogni giorno, fino a {eur(300)}.</li>
-<li>Per i disservizi a noi imputabili riconosciamo gli indennizzi previsti dalle Condizioni generali (art. 9.2) e dalla Carta dei servizi, accreditati nella prima fattura utile.</li>
+<li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per la fibra misto rame (FTTC), 75 giorni per la fibra FTTH, 90 giorni per la FTTH nei comuni in area bianca. Trasloco: 25 giorni in FTTH, 40 giorni in FTTC. Portabilità del numero: di norma 20 giorni lavorativi.</li>
+<li>Ripariamo i guasti entro il quarto giorno solare dalla segnalazione.</li>
+<li>Puntiamo a risolvere i reclami entro 15 giorni e rispondiamo comunque entro 45 giorni; se rispondiamo in ritardo ti riconosciamo {eur(2.5)} per ogni giorno, fino a {eur(300)}.</li>
+<li>Per i disservizi a noi imputabili riconosciamo gli indennizzi della Carta dei servizi, ripresi nell'art. 9.2 delle Condizioni generali e accreditati nella prima fattura utile. Clienti privati, per giorno: ritardo nell'attivazione o nel trasloco 7,50 € (10 € in FTTH); sospensione senza preavviso 7,50 € (10 € in FTTH); interruzione completa 6 €; malfunzionamento 3 €; ritardo nella portabilità 5 €. Per le partite IVA gli importi sono di norma doppi.</li>
 </ul>
 
 <h2>Conciliazione delle controversie</h2>

@@ -3,6 +3,8 @@
 % Sintassi: "# " articolo, "## " sotto-articolo, "- " elenco, "> " riga in evidenza, riga vuota = nuovo paragrafo.
 % Versione del 12/12/2026: esempio di recesso dell'art. 3.2 riallineato ai prezzi in vigore (canone 21,90 €, attivazione 29,90 €),
 % foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
+% Allineamento alla Carta dei servizi 2026: tempi di attivazione (art. 5.10), trasloco e portabilità (art. 5.11),
+% assistenza tecnica e tempi di riparazione (art. 4.2), reclami (art. 4.3), indennizzi (art. 9.2).
 
 # 1. OGGETTO
 
@@ -137,6 +139,12 @@ In questa area è possibile:
 - effettuare verifiche sulle prestazioni della propria linea dati o della risorsa telefonica
 - seguire l'andamento degli stati di attivazione del proprio ordine
 
+## 4.2 Assistenza tecnica e tempi di riparazione
+Le segnalazioni di guasto sono prese in carico entro 4 ore con le offerte Base e Full ed entro 1 ora, anche in modo proattivo, con le offerte IperFiber e IperFiber Mobile. Il servizio clienti è raggiungibile dal lunedì al venerdì dalle 9.00 alle 18.00; l'area riservata e l'app sono sempre disponibili. Active Network Spa ripara i guasti a sé imputabili entro il quarto giorno solare successivo alla segnalazione (tempo massimo contrattuale); gli obiettivi annuali sui tempi di riparazione, sulla disponibilità del servizio e sul tasso di malfunzionamento sono pubblicati nella Carta dei servizi e negli Obiettivi di qualità sul sito www.beactive.it.
+
+## 4.3 Reclami
+Ogni reclamo apre un ticket nell'area riservata. Active Network Spa si impegna a risolverlo entro 15 giorni dall'apertura e ne comunica l'esito via email; in ogni caso risponde entro 45 giorni dal ricevimento, motivando l'eventuale rigetto.
+
 # 5 CORRISPETTIVI E FATTURAZIONE
 
 ## 5.1
@@ -167,7 +175,15 @@ Active si riserva inoltre il diritto di sospendere l'erogazione del servizio dec
 Il primo incasso avverrà in corrispondenza dell'attivazione amministrativa del contratto (allineamento SDD) ed è pari all'attivazione. All'attivazione della linea unitamente al primo canone in promozione verrà incassato un importo pari ad euro 20 (venti/00). Tale importo varrà da deposito cauzionale a garanzia di potenziali insolvenze o importi dovuti futuri. Il deposito cauzionale non è previsto per l'offerta Base, che non include l'apparato. Qualora Active Network Spa non riesca ad incassare tale spettanza la stessa sarà libera di recedere immediatamente dall'accordo.
 
 ## 5.10
-In caso di successo nell'incasso della prima spettanza verrà eseguito il provisioning del servizio che (a titolo puramente indicativo) avverrà entro i 20 giorni solari successivi in caso di VDSL e entro i 40 giorni solari successivi in caso di FTTH. Superati inutilmente i giorni previsti per l'attivazione, il servizio dovrà presumersi non erogabile tecnicamente. Active Network Spa evidenzierà la circostanza nell'area riservata del cliente al quale, a semplice richiesta, rimborserà entro 72 ore gli importi percepiti a mezzo bonifico bancario utilizzando le medesime coordinate desumibili dal documento SDD o contattando il cliente in caso di pagamento anticipato. In assenza di tale richiesta, che dovrà avvenire entro i 10 giorni successivi dalle date specificate in precedenza, si presumerà la volontà da parte del Cliente di proseguire nel processo di attivazione del servizio. In questo caso il Cliente rinuncia al diritto alle penali maturate e maturande previste dall'art. 9.2 del presente accordo.
+In caso di successo nell'incasso della prima spettanza verrà eseguito il provisioning del servizio. In linea con la Carta dei servizi, il servizio è attivato, previo esito positivo delle verifiche tecniche, entro i seguenti termini massimi decorrenti dalla conclusione del contratto:
+- 20 giorni solari in tecnologia VDSL/EVDSL (FTTC);
+- 75 giorni solari in tecnologia FTTH;
+- 90 giorni solari in tecnologia FTTH nei comuni in area bianca.
+
+In caso di ritardo Active Network Spa ne dà comunicazione al Cliente nell'area riservata e riconosce gli indennizzi previsti dall'art. 9.2. Superati i termini sopra indicati, se il servizio risulta non erogabile tecnicamente, Active Network Spa lo evidenzierà nell'area riservata e il Cliente potrà recedere senza costi, ottenendo entro 72 ore il rimborso degli importi versati a mezzo bonifico bancario sulle medesime coordinate desumibili dal documento SDD o, in caso di pagamento anticipato, previo contatto. In assenza di richiesta di recesso il processo di attivazione prosegue, fermo restando il diritto del Cliente agli indennizzi maturati.
+
+## 5.11 Trasloco e portabilità
+Il trasloco della linea richiesto dall'area riservata è eseguito, previa verifica della copertura al nuovo indirizzo, entro 25 giorni solari in tecnologia FTTH ed entro 40 giorni solari in tecnologia VDSL/EVDSL (FTTC). La portabilità del numero fisso è completata di norma entro 20 giorni lavorativi dalla richiesta. In caso di ritardo si applicano gli indennizzi dell'art. 9.2.
 
 # 6 MODIFICHE IN CORSO DI EROGAZIONE
 
@@ -219,7 +235,20 @@ Il Cliente acconsente preventivamente alla cessione del presente contratto a nor
 Active Network Spa non risponderà di malfunzionamento, ritardi nell'erogazione del servizio o sospensioni del servizio nei seguenti casi: a) forza maggiore o caso fortuito; b) manomissioni sugli apparati forniti; c) utilizzazione errata del Servizio da parte del Cliente; d) malfunzionamento della linea di accesso (FTTH o VDSL) o degli apparati elettronici utilizzati dal Cliente; e) interruzione totale o parziale del Servizio per cause imputabili ad altro operatore telefonico.
 
 ## 9.2
-Qualora il disservizio sia imputabile ad Active Network S.p.a., la stessa riconosce al Cliente, a partire dal quinto giorno solare successivo alla segnalazione effettuata con le modalità dell'art. 4.1 e fino alla risoluzione, i seguenti indennizzi, pari a quelli previsti dal Regolamento indennizzi AGCOM (delibera 347/18/CONS, allegato A) maggiorati di un terzo per i servizi a banda ultralarga: euro 8,00 per ogni giorno di interruzione completa del servizio; euro 4,00 per ogni giorno di erogazione irregolare o discontinua. In caso di ritardo nell'attivazione oltre i termini indicati all'art. 5.10 è riconosciuto un indennizzo di euro 10,00 per ogni giorno di ritardo. In caso di mancata o ritardata risposta a un reclamo oltre 45 giorni è riconosciuto un indennizzo di euro 2,50 per ogni giorno di ritardo, fino a un massimo di euro 300,00. Per le utenze con partita IVA gli importi sono raddoppiati. Gli indennizzi sono accreditati nella prima fattura utile.
+Per i disservizi imputabili ad Active Network S.p.a. sono riconosciuti al Cliente gli indennizzi previsti dalla Carta dei servizi, nel rispetto del Regolamento indennizzi AGCOM (delibera 347/18/CONS). Gli importi sono per giorno, salvo diversa indicazione; il primo valore si applica ai clienti privati, quello tra parentesi alle utenze con partita IVA:
+- ritardo nell'attivazione del servizio oltre i termini dell'art. 5.10 o nel trasloco oltre i termini dell'art. 5.11: euro 7,50 (15,00); euro 10,00 (20,00) per i servizi in tecnologia FTTH;
+- sospensione o cessazione del servizio senza motivo o senza preavviso: euro 7,50 (15,00); euro 10,00 (20,00) per i servizi in tecnologia FTTH;
+- mancata comunicazione al Cliente del ritardo nell'attivazione o nel trasloco: euro 2,50, fino a un massimo di euro 300,00;
+- completa interruzione del servizio oltre il tempo massimo di riparazione dell'art. 4.2: euro 6,00 (12,00) per ogni giorno di interruzione;
+- irregolare o discontinua erogazione del servizio (malfunzionamento) oltre il tempo massimo di riparazione dell'art. 4.2: euro 3,00 (6,00);
+- ritardo nella portabilità del numero: euro 5,00 (10,00);
+- attivazione di servizi non richiesti: euro 5,00;
+- attivazione di profili tariffari non richiesti: euro 2,50;
+- perdita della numerazione: euro 100,00 per ogni anno di precedente utilizzo, fino a euro 1.500,00 (euro 400,00 per anno, fino a euro 6.000,00);
+- omessa o errata indicazione negli elenchi telefonici: euro 200,00 (800,00) per ogni anno;
+- mancata o ritardata risposta a un reclamo oltre 45 giorni (art. 4.3): euro 2,50, fino a un massimo di euro 300,00.
+
+Gli indennizzi per interruzione e malfunzionamento decorrono dal giorno successivo alla scadenza del tempo massimo di riparazione e fino alla risoluzione del guasto. Non spettano indennizzi per i disservizi legati a un utilizzo anomalo del servizio da parte del Cliente. Gli indennizzi sono accreditati nella prima fattura utile.
 
 # 10 PROCEDURA DI CONCILIAZIONE EXTRAGIUDIZIALE
 
@@ -231,4 +260,4 @@ In caso di qualsiasi controversia intercorrente tra Active ed il Cliente varrann
 ## 11.1
 Salvo quanto previsto nei precedenti articoli, per le controversie che dovessero insorgere nell'esecuzione del Contratto sarà esclusivamente competente il Foro di Milano. Se il Cliente è un consumatore resta competente il foro del luogo di sua residenza o domicilio, ai sensi dell'art. 66-bis del Codice del consumo.
 
-Ai sensi degli articoli 1341 e 1342 e ss. del codice civile la parte dichiara di aver letto, compreso ed esplicitamente approvare i seguenti articoli del contratto: 2.1 (Perfezionamento del contratto) - 2.2 (Comunicazioni al precedente operatore) - 3.2 (Oneri di recesso anticipato) - 5.4 (Oneri imputabili al Cliente in caso di ritardato pagamento) - 5.6 e 5.7 (Affidamento del credito vantato a società terze) - 5.9 (Deposito cauzionale) - 5.10 (Processi di attivazione) - 6.1 (Variazione modalità condizioni economiche) - 8.1 e 8.2 (Ipotesi di risoluzione contrattuale: clausole risolutive espresse) - 9.1 e 9.2 (Penali e Limitazioni di responsabilità)
+Ai sensi degli articoli 1341 e 1342 e ss. del codice civile la parte dichiara di aver letto, compreso ed esplicitamente approvare i seguenti articoli del contratto: 2.1 (Perfezionamento del contratto) - 2.2 (Comunicazioni al precedente operatore) - 3.2 (Oneri di recesso anticipato) - 5.4 (Oneri imputabili al Cliente in caso di ritardato pagamento) - 5.6 e 5.7 (Affidamento del credito vantato a società terze) - 5.9 (Deposito cauzionale) - 5.10 e 5.11 (Processi di attivazione, trasloco e portabilità) - 6.1 (Variazione modalità condizioni economiche) - 8.1 e 8.2 (Ipotesi di risoluzione contrattuale: clausole risolutive espresse) - 9.1 e 9.2 (Penali e Limitazioni di responsabilità)
