@@ -19,7 +19,7 @@ Opzionale in `admin.json`: `"Percorso": { "SitiLog": [ { "Nome": "www.beactive.i
 Il back office non raggiunge WooowEcomm: è lo shop a inviare, ogni 10 minuti, le righe di `tblClienti_AccessiIP_Navigazione` su
 
 ```
-POST https://www.beactive.vip/admin/api/shop/statistiche
+POST https://www.beactive.it/admin/api/shop/statistiche   (www.beactive.vip passa da Cloudflare e dallo shop dà 404)
 X-Chiave-Shop: <chiave>
 { "righe": [ { "id": 123, "dataOra": "2026-12-10T10:00:00", "codRiv": "GOOGLEMEGA", "dispositivo": "Mobile | Os: ...", "coperturaInserita": true, "coperturaEsito": "OK", "ordine": false, ... } ] }
 ```
