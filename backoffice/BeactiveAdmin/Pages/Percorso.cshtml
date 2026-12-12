@@ -1,0 +1,194 @@
+@page
+@model PercorsoModel
+@using BeactiveAdmin.Servizi
+@{
+    ViewData["Titolo"] = "Percorso utenti";
+    var lg = Model.LogGiorni;
+    var lgp = Model.LogGiorniPrima;
+    var st = Model.ShopTot;
+    var sp = Model.ShopTotPrima;
+}
+<div class="intesta">
+  <h1>Percorso utenti: sito → shop</h1>
+  <nav class="schede" aria-label="Schede">
+    <a href="@Model.Link("andamento")" class="@(Model.Scheda == "andamento" ? "attiva" : "")">Andamento</a>
+    <a href="@Model.Link("funnel")" class="@(Model.Scheda == "funnel" ? "attiva" : "")">Funnel shop</a>
+    <a href="@Model.Link("pagine")" class="@(Model.Scheda == "pagine" ? "attiva" : "")">Pagine perse</a>
+  </nav>
+</div>
+
+<form method="get" class="filtri">
+  <input type="hidden" name="scheda" value="@Model.Scheda">
+  <label>Dal <input type="date" name="da" value="@Model.Da.ToString("yyyy-MM-dd")"></label>
+  <label>al <input type="date" name="a" value="@Model.A.ToString("yyyy-MM-dd")"></label>
+  @if (Model.Siti.Count > 1)
+  {
+    <label>Sito
+      <select name="sito">
+        <option value="">Tutti</option>
+        @foreach (var s in Model.Siti) { <option value="@s.Nome" selected="@(s.Nome == Model.Sito)">@s.Nome</option> }
+      </select>
+    </label>
+  }
+  <button class="btn btn-piccolo">Mostra</button>
+  <span class="conta">Confronto con @Model.DaPrima.ToString("d MMM", PercorsoModel.It) – @Model.APrima.ToString("d MMM yyyy", PercorsoModel.It) (@Model.Giorni giorni prima)</span>
+</form>
+
+@if (!Model.ShopDisponibile)
+{
+  <p class="avviso errore">Statistiche dello shop non disponibili: manca la tabella ShopNavigazione (lanciare <code>deploy/setup-admin.ps1 -Database</code>).</p>
+}
+else if (Model.StatoShop.Righe == 0)
+{
+  <p class="avviso errore">Lo shop non ha ancora inviato statistiche. Serve l'invio automatico dallo shop e la chiave <code>Percorso:ChiaveShop</code> in admin.json.</p>
+}
+else
+{
+  <p class="sub">Shop: @PercorsoModel.N(Model.StatoShop.Righe) ingressi ricevuti, ultimo invio @(Model.StatoShop.UltimaRicevuta?.ToLocalTime().ToString("d MMM HH:mm", PercorsoModel.It)), ultimo ingresso @(Model.StatoShop.UltimoIngresso?.ToString("d MMM HH:mm", PercorsoModel.It)).</p>
+}
+@if (Model.Siti.Count == 0 && Model.Scheda != "funnel")
+{
+  <p class="avviso errore">Log di IIS non leggibili: il back office deve poter leggere <code>C:\inetpub\logs\LogFiles</code> (lanciare <code>deploy/setup-admin.ps1 -Database</code>).</p>
+}
+
+@if (Model.Scheda == "andamento")
+{
+  <div class="riquadri">
+    <div class="riquadro"><span>Visitatori sito</span><b>@PercorsoModel.N(lg.Sum(g => g.Visitatori))</b>@PercorsoModel.Var(lg.Sum(g => g.Visitatori), lgp.Sum(g => g.Visitatori))</div>
+    <div class="riquadro"><span>Arrivi da motori di ricerca</span><b>@PercorsoModel.N(lg.Sum(g => g.DaMotori))</b>@PercorsoModel.Var(lg.Sum(g => g.DaMotori), lgp.Sum(g => g.DaMotori))</div>
+    <div class="riquadro"><span>Pagine viste</span><b>@PercorsoModel.N(lg.Sum(g => g.Pagine))</b>@PercorsoModel.Var(lg.Sum(g => g.Pagine), lgp.Sum(g => g.Pagine))</div>
+    <div class="riquadro"><span>Ingressi nello shop</span><b>@PercorsoModel.N(st.Ingressi)</b>@PercorsoModel.Var(st.Ingressi, sp.Ingressi)</div>
+    <div class="riquadro"><span>Copertura OK</span><b>@PercorsoModel.N(st.CoperturaOk)</b>@PercorsoModel.Var(st.CoperturaOk, sp.CoperturaOk)</div>
+    <div class="riquadro"><span>Ordini</span><b>@PercorsoModel.N(st.Ordini)</b>@PercorsoModel.Var(st.Ordini, sp.Ordini)</div>
+  </div>
+
+  @Model.Barre("Visitatori del sito per giorno (log IIS, giorni UTC)", lg.Select(g => (g.Giorno, g.Visitatori)))
+  @Model.Barre("Arrivi da motori di ricerca per giorno", lg.Select(g => (g.Giorno, g.DaMotori)), "#2f7d5b")
+  @Model.Barre("Ingressi nello shop per giorno", Model.ShopGiorni.Select(c => (DateOnly.Parse(c.Chiave), c.Ingressi)), "#ff5e13")
+  @Model.Barre("Ordini nello shop per giorno", Model.ShopGiorni.Select(c => (DateOnly.Parse(c.Chiave), c.Ordini)), "#c2410c")
+
+  <h2>Giorno per giorno</h2>
+  <table class="elenco numeri">
+    <thead><tr><th>Giorno</th><th>Visitatori sito</th><th>Da motori</th><th>Da altri siti</th><th>Diretti</th><th>Pagine viste</th><th>Ingressi shop</th><th>Copertura OK</th><th>Dati anagrafici</th><th>Ordini</th><th>Firmati</th></tr></thead>
+    <tbody>
+    @for (var d = Model.A; d >= Model.Da; d = d.AddDays(-1))
+    {
+      var l = lg.FirstOrDefault(x => x.Giorno == d);
+      var s = Model.ShopGiorni.FirstOrDefault(x => x.Chiave == d.ToString("yyyy-MM-dd"));
+      <tr class="@(d == Model.Passaggio ? "evidenza" : "")">
+        <td class="nowrap">@d.ToString("ddd d MMM", PercorsoModel.It)</td>
+        <td>@PercorsoModel.N(l?.Visitatori ?? 0)</td><td>@PercorsoModel.N(l?.DaMotori ?? 0)</td><td>@PercorsoModel.N(l?.DaAltriSiti ?? 0)</td><td>@PercorsoModel.N(l?.Diretti ?? 0)</td><td>@PercorsoModel.N(l?.Pagine ?? 0)</td>
+        <td>@PercorsoModel.N(s?.Ingressi ?? 0)</td><td>@PercorsoModel.N(s?.CoperturaOk ?? 0)</td><td>@PercorsoModel.N(s?.DatiAnagrafici ?? 0)</td><td>@PercorsoModel.N(s?.Ordini ?? 0)</td><td>@PercorsoModel.N(s?.Firmati ?? 0)</td>
+      </tr>
+    }
+    </tbody>
+  </table>
+
+  var referer = lg.SelectMany(g => g.Referer).GroupBy(x => x.Key).Select(x => (Host: x.Key, N: x.Sum(y => y.Value))).OrderByDescending(x => x.N).Take(15).ToList();
+  var refererPrima = lgp.SelectMany(g => g.Referer).GroupBy(x => x.Key).ToDictionary(x => x.Key, x => x.Sum(y => y.Value));
+  <h2>Da dove arrivano (siti esterni e motori)</h2>
+  <table class="elenco numeri">
+    <thead><tr><th>Provenienza</th><th>Arrivi</th><th>Periodo prima</th><th>Variazione</th></tr></thead>
+    <tbody>
+    @foreach (var r in referer)
+    {
+      var p = refererPrima.GetValueOrDefault(r.Host);
+      <tr><td>@r.Host</td><td>@PercorsoModel.N(r.N)</td><td>@PercorsoModel.N(p)</td><td>@PercorsoModel.Var(r.N, p)</td></tr>
+    }
+    </tbody>
+  </table>
+  <p class="meta">Visitatori stimati da indirizzo e browser (senza cookie), bot esclusi. I log di IIS contano tutti, anche chi rifiuta i cookie: Google Analytics invece conta solo chi accetta, quindi sul nuovo sito mostra meno visite.</p>
+}
+
+@if (Model.Scheda == "funnel")
+{
+  (string Nome, Func<ConteggioShop, int> F)[] passi =
+  [
+    ("Ingressi nello shop", c => c.Ingressi),
+    ("Offerta scelta / modulo copertura", c => c.OffertaScelta),
+    ("Copertura verificata", c => c.CoperturaVerificata),
+    ("Copertura OK", c => c.CoperturaOk),
+    ("Pagina dati anagrafici", c => c.DatiAnagrafici),
+    ("Dati salvati, scelta pagamento", c => c.Pagamento),
+    ("Ordine inserito", c => c.Ordini),
+    ("Contratto firmato", c => c.Firmati),
+  ];
+  <h2>Funnel: @Model.Da.ToString("d MMM", PercorsoModel.It) – @Model.A.ToString("d MMM", PercorsoModel.It) contro i @Model.Giorni giorni prima</h2>
+  <table class="elenco numeri funnel">
+    <thead><tr><th>Passaggio</th><th>Periodo</th><th></th><th>% sugli ingressi</th><th>% dal passaggio prima</th><th>Periodo prima</th><th>% sugli ingressi</th><th>Variazione</th></tr></thead>
+    <tbody>
+    @for (var i = 0; i < passi.Length; i++)
+    {
+      var (nome, f) = passi[i];
+      var v = f(st); var vp = f(sp);
+      var prec = i == 0 ? v : passi[i - 1].F(st);
+      var w = st.Ingressi == 0 ? 0 : Math.Round(200.0 * v / st.Ingressi);
+      <tr>
+        <td>@nome</td><td>@PercorsoModel.N(v)</td>
+        <td><svg width="204" height="14" aria-hidden="true"><rect x="0" y="1" width="@w" height="12" rx="3" fill="#145a43"/></svg></td>
+        <td>@PercorsoModel.Pct(v, st.Ingressi)</td><td>@(i == 0 ? "" : PercorsoModel.Pct(v, prec))</td>
+        <td>@PercorsoModel.N(vp)</td><td>@PercorsoModel.Pct(vp, sp.Ingressi)</td><td>@PercorsoModel.Var(v, vp)</td>
+      </tr>
+    }
+    </tbody>
+  </table>
+
+  <h2>Per dispositivo</h2>
+  <table class="elenco numeri">
+    <thead><tr><th>Dispositivo</th><th>Ingressi</th><th>Copertura OK</th><th>Ordini</th><th>Conversione</th><th>Ingressi prima</th><th>Ordini prima</th><th>Conversione prima</th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.PerDispositivo)
+    {
+      var p = Model.PerDispositivoPrima.FirstOrDefault(x => x.Chiave == c.Chiave) ?? new ConteggioShop();
+      <tr><td>@c.Chiave</td><td>@PercorsoModel.N(c.Ingressi)</td><td>@PercorsoModel.N(c.CoperturaOk)</td><td>@PercorsoModel.N(c.Ordini)</td><td>@PercorsoModel.Pct(c.Ordini, c.Ingressi)</td><td>@PercorsoModel.N(p.Ingressi)</td><td>@PercorsoModel.N(p.Ordini)</td><td>@PercorsoModel.Pct(p.Ordini, p.Ingressi)</td></tr>
+    }
+    </tbody>
+  </table>
+
+  <h2>Per codice di provenienza (CodRiv)</h2>
+  <p class="sub">I link del nuovo sito portano CodRiv solo dalla home (GOOGLEMEGA) o con i parametri d'ingresso; dalle altre pagine lo shop usa GOOGLEORG.</p>
+  <table class="elenco numeri">
+    <thead><tr><th>CodRiv</th><th>Ingressi</th><th>Variazione</th><th>Copertura OK</th><th>Dati anagrafici</th><th>Ordini</th><th>Conversione</th><th>Ingressi prima</th><th>Ordini prima</th></tr></thead>
+    <tbody>
+    @foreach (var c in Model.PerCodRiv.Concat(Model.PerCodRivPrima.Where(p => Model.PerCodRiv.All(x => x.Chiave != p.Chiave)).Select(p => new ConteggioShop { Chiave = p.Chiave })).Take(40))
+    {
+      var p = Model.PerCodRivPrima.FirstOrDefault(x => x.Chiave == c.Chiave) ?? new ConteggioShop();
+      <tr><td>@c.Chiave</td><td>@PercorsoModel.N(c.Ingressi)</td><td>@PercorsoModel.Var(c.Ingressi, p.Ingressi)</td><td>@PercorsoModel.N(c.CoperturaOk)</td><td>@PercorsoModel.N(c.DatiAnagrafici)</td><td>@PercorsoModel.N(c.Ordini)</td><td>@PercorsoModel.Pct(c.Ordini, c.Ingressi)</td><td>@PercorsoModel.N(p.Ingressi)</td><td>@PercorsoModel.N(p.Ordini)</td></tr>
+    }
+    </tbody>
+  </table>
+
+  <h2>Errori e copertura negativa nel periodo</h2>
+  <table class="elenco numeri">
+    <thead><tr><th>Tipo</th><th>Dettaglio</th><th>Volte</th></tr></thead>
+    <tbody>
+    @foreach (var e in Model.Errori) { <tr><td>@e.Tipo</td><td>@e.Valore</td><td>@PercorsoModel.N(e.Volte)</td></tr> }
+    </tbody>
+  </table>
+  <p class="meta">Dati dalla tabella delle statistiche dello shop: un ingresso per apertura dello shop, con i passaggi raggiunti. I tempi per passaggio e il percorso sul sito arriveranno con il nuovo tracciamento.</p>
+}
+
+@if (Model.Scheda == "pagine")
+{
+  var nt = lg.SelectMany(g => g.NonTrovati).GroupBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+      .Select(x => (Percorso: x.Key, Persone: x.Sum(y => y.Value.Persone), Google: x.Sum(y => y.Value.Google), Esito: x.Last().Value.Esito))
+      .OrderByDescending(x => x.Persone + x.Google).Take(150).ToList();
+  var ingressi = lg.SelectMany(g => g.IngressiMotori).GroupBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
+      .Select(x => (Percorso: x.Key, N: x.Sum(y => y.Value))).OrderByDescending(x => x.N).Take(40).ToList();
+  <h2>Indirizzi non trovati o in errore</h2>
+  <p class="sub">Pagine richieste nel periodo che rispondono 404, 410 o errore del server. Se Googlebot le chiede ancora, sono pagine del vecchio sito che Google conosce: vanno ripristinate o reindirizzate.</p>
+  <table class="elenco numeri">
+    <thead><tr><th>Indirizzo</th><th>Esito</th><th>Visite di persone</th><th>Richieste di Googlebot</th></tr></thead>
+    <tbody>
+    @foreach (var r in nt) { <tr><td class="url">@r.Percorso</td><td>@r.Esito</td><td>@PercorsoModel.N(r.Persone)</td><td>@PercorsoModel.N(r.Google)</td></tr> }
+    </tbody>
+  </table>
+
+  <h2>Pagine d'ingresso dai motori di ricerca</h2>
+  <table class="elenco numeri">
+    <thead><tr><th>Pagina</th><th>Arrivi</th></tr></thead>
+    <tbody>
+    @foreach (var r in ingressi) { <tr><td class="url">@r.Percorso</td><td>@PercorsoModel.N(r.N)</td></tr> }
+    </tbody>
+  </table>
+}

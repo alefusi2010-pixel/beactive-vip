@@ -13,12 +13,14 @@
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -Database                   (news nel database BeactiveVIP + avvio rapido)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveShop                 (chiave con cui lo shop invia le statistiche alla pagina Percorso utenti)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -AvvioRapido                (il back office si avvia subito dopo ogni pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -SenzaPassword              (toglie la password del sito: resta noindex, /admin resta col suo login)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ConPassword                (rimette la password del sito, utente "anteprima")
 param(
   [string] $CreaAmministratore,
   [switch] $ChiaveAssistente,
+  [switch] $ChiaveShop,
   [switch] $Database,
   [switch] $AvvioRapido,
   [switch] $SenzaPassword,
@@ -121,6 +123,24 @@ if ($AvvioRapido) {
   exit 0
 }
 
+# 0a. Chiave dello shop per la pagina Percorso utenti: la stessa di InvioVip_Chiave nel Web.config dello shop
+if ($ChiaveShop) {
+  $adminJson = "$ConfigDir\admin.json"
+  if (-not (Test-Path $adminJson)) { throw 'Manca admin.json: lancia prima setup-admin.ps1 senza opzioni.' }
+  $sec = Read-Host 'Incolla la chiave InvioVip_Chiave del Web.config dello shop (non viene mostrata)' -AsSecureString
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  if (-not $key -or $key.Length -lt 20) { throw 'Chiave vuota o troppo corta: nessuna modifica.' }
+  $cfg = Get-Content -Raw -Encoding UTF8 $adminJson | ConvertFrom-Json
+  if ($cfg.PSObject.Properties['Percorso']) {
+    if ($cfg.Percorso.PSObject.Properties['ChiaveShop']) { $cfg.Percorso.ChiaveShop = $key } else { $cfg.Percorso | Add-Member -NotePropertyName ChiaveShop -NotePropertyValue $key }
+  } else { $cfg | Add-Member -NotePropertyName Percorso -NotePropertyValue ([pscustomobject]@{ ChiaveShop = $key }) }
+  $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $adminJson
+  Remove-Variable key, sec
+  Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+  Write-Output 'Chiave dello shop salvata in admin.json e back office riavviato: lo shop puo'' inviare le statistiche.'
+  exit 0
+}
+
 # 0b. Chiave API Anthropic dell'assistente virtuale: salvata solo in config\admin.json (mai nel repository)
 if ($ChiaveAssistente) {
   $adminJson = "$ConfigDir\admin.json"
@@ -168,7 +188,7 @@ ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
     $sql = [Text.Encoding]::UTF8.GetString((Invoke-WebRequest -UseBasicParsing $url).RawContentStream.ToArray())
   }
   Esegui-Sql 'BeactiveVIP' $sql
-  Write-Output 'Tabelle News, NewsImpostazioni, NewsImmagini e Bea* pronte.'
+  Write-Output 'Tabelle News, NewsImpostazioni, NewsImmagini, Bea* e ShopNavigazione pronte.'
 
   # Cartelle in cui il back office scrive le pagine news e le immagini (sito e pacchetto di produzione)
   foreach ($d in "$SiteDir\news", "$SiteDir\img_news", "$DeployDir\pacchetto\news-produzione") {
@@ -187,6 +207,10 @@ ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
       Write-Output 'publish.ps1: le cartelle news e img_news restano quelle generate dal back office.'
     }
   }
+
+  # Pagina Percorso: il back office legge i log di IIS (visite al sito, pagine non trovate)
+  $logIis = 'C:\inetpub\logs\LogFiles'
+  if (Test-Path $logIis) { icacls $logIis /grant "${PoolUser}:(OI)(CI)RX" | Out-Null; Write-Output "Log IIS leggibili dal back office ($logIis)." }
 
   # Back office sempre acceso: niente spegnimento dopo 20 minuti e precaricamento dopo ogni riavvio
   Set-ItemProperty "IIS:\AppPools\$PoolName" -Name processModel.idleTimeout -Value ([TimeSpan]::Zero)
