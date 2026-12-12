@@ -26,5 +26,5 @@ X-Chiave-Shop: <chiave>
 
 Risposta `{ "ricevute": n, "ultimoId": id }`. Le righe esistenti vengono aggiornate (tabella `ShopNavigazione`). Non arrivano IP, user agent, indirizzo, cliente né codice ordine.
 
-- Back office: chiave in `admin.json` → `"Percorso": { "ChiaveShop": "<chiave lunga casuale>" }`; tabella con `setup-admin.ps1 -Database`.
+- Back office (sulla VPS, PowerShell come amministratore, in `C:\BeactiveVIP-deploy`): `setup-admin.ps1 -Database` (tabella e lettura dei log), poi `setup-admin.ps1 -ChiaveShop` e incollare la chiave `InvioVip_Chiave` del Web.config dello shop (finisce in `admin.json` → `Percorso:ChiaveShop`).
 - Shop: classe `InvioStatisticheVip` (timer nell'applicazione), tabella `tblShop_InvioVip` su WooowEcomm, `appSettings` `InvioVip_Url`, `InvioVip_Chiave`, `InvioVip_DaData`. Il primo invio manda lo storico dalla data indicata.

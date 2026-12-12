@@ -13,12 +13,14 @@
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -CreaAmministratore paolo   (dopo la prima pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveAssistente           (attiva l'assistente virtuale del sito)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -Database                   (news nel database BeactiveVIP + avvio rapido)
+#   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ChiaveShop                 (chiave con cui lo shop invia le statistiche alla pagina Percorso utenti)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -AvvioRapido                (il back office si avvia subito dopo ogni pubblicazione)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -SenzaPassword              (toglie la password del sito: resta noindex, /admin resta col suo login)
 #   powershell -ExecutionPolicy Bypass -File setup-admin.ps1 -ConPassword                (rimette la password del sito, utente "anteprima")
 param(
   [string] $CreaAmministratore,
   [switch] $ChiaveAssistente,
+  [switch] $ChiaveShop,
   [switch] $Database,
   [switch] $AvvioRapido,
   [switch] $SenzaPassword,
@@ -118,6 +120,24 @@ if ($SenzaPassword -or $ConPassword) {
 if ($AvvioRapido) {
   Scrivi-PublishAdmin
   Write-Output 'publish-admin.ps1 aggiornato: dopo ogni pubblicazione il back office si avvia subito.'
+  exit 0
+}
+
+# 0a. Chiave dello shop per la pagina Percorso utenti: la stessa di InvioVip_Chiave nel Web.config dello shop
+if ($ChiaveShop) {
+  $adminJson = "$ConfigDir\admin.json"
+  if (-not (Test-Path $adminJson)) { throw 'Manca admin.json: lancia prima setup-admin.ps1 senza opzioni.' }
+  $sec = Read-Host 'Incolla la chiave InvioVip_Chiave del Web.config dello shop (non viene mostrata)' -AsSecureString
+  $key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+  if (-not $key -or $key.Length -lt 20) { throw 'Chiave vuota o troppo corta: nessuna modifica.' }
+  $cfg = Get-Content -Raw -Encoding UTF8 $adminJson | ConvertFrom-Json
+  if ($cfg.PSObject.Properties['Percorso']) {
+    if ($cfg.Percorso.PSObject.Properties['ChiaveShop']) { $cfg.Percorso.ChiaveShop = $key } else { $cfg.Percorso | Add-Member -NotePropertyName ChiaveShop -NotePropertyValue $key }
+  } else { $cfg | Add-Member -NotePropertyName Percorso -NotePropertyValue ([pscustomobject]@{ ChiaveShop = $key }) }
+  $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $adminJson
+  Remove-Variable key, sec
+  Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
+  Write-Output 'Chiave dello shop salvata in admin.json e back office riavviato: lo shop puo'' inviare le statistiche.'
   exit 0
 }
 
