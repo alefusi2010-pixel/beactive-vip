@@ -12,10 +12,11 @@
      l'indirizzo. Un codice tolto da questa lista va allo shop senza offerta (stessa lista in site.js e assistente.js). */
   var OFFERTE_SHOP = ['f_1', 'f_2', 'f_4', 'f_5'];
   var OFFERTE = {
-    base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
-    full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
-    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
-    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
+  /* prezzi dalla griglia FiberEvolution 12/12/2026: poi = canone dopo i 6 mesi (FTTC/FTTH), poiAB = area bianca (FTTH CD) */
+    base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '21,90', poiAB: '20,90', att: '29,90', attAB: '9,90', cod: 'f_1', extra: 'Usi il tuo modem' },
+    full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '23,90', poiAB: '22,90', att: '29,90', attAB: '9,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
+    iper:   { nome: 'IperFiber', mese: '17,90', poi: '25,90', poiAB: '24,90', att: '29,90', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
+    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', poiAB: '28,90', att: '29,90', attAB: '29,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
   };
 
   /* ---------- lettura delle risposte del servizio (stesse regole di CoperturaFissaInterprete in tariffe.it) ---------- */
@@ -272,10 +273,10 @@
 
     function cardOfferta(k, ab, nota) {
       var o = OFFERTE[k];
-      var att = ab ? '<s>' + o.att + ' €</s> <b>' + o.attAB + ' €</b>' : '<b>' + o.att + ' €</b>';
+      var att = ab && o.attAB !== o.att ? '<s>' + o.att + ' €</s> <b>' + o.attAB + ' €</b>' : '<b>' + o.att + ' €</b>';
       return '<li class="cr-off"><p class="cr-nome">' + o.nome + '</p><p class="cr-extra">' + o.extra + '</p>' +
         (nota ? '<p class="cr-nota">' + nota + '</p>' : '') +
-        '<p class="cr-prezzo"><b>' + o.mese + ' €</b><span>/mese</span></p><p class="cr-poi">per 6 mesi, poi ' + o.poi + ' €</p>' +
+        '<p class="cr-prezzo"><b>' + o.mese + ' €</b><span>/mese</span></p><p class="cr-poi">per 6 mesi, poi ' + (ab ? o.poiAB : o.poi) + ' €</p>' +
         '<p class="cr-att">Attivazione ' + att + '</p>' +
         '<a class="btn" href="' + esc(linkShop(o.cod)) + '" target="_blank" rel="noopener" aria-label="Scegli ' + o.nome + '">Scegli</a></li>';
     }

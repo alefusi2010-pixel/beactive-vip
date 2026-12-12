@@ -8,10 +8,10 @@
 
   var SHOP = 'https://shop.beactive.it/Shop_Plus.aspx?step=2&o=';
   var OFFERTE = {
-    base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '24,90', att: '29', attAB: '19,90', cod: 'f_1', extra: 'Usi il tuo modem' },
-    full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '25,90', att: '29', attAB: '19,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
-    iper:   { nome: 'IperFiber', mese: '17,90', poi: '27,90', att: '39', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
-    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', att: '49', attAB: '39,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
+    base:   { nome: 'FiberEvolution Base', mese: '13,90', poi: '21,90', poiAB: '20,90', att: '29,90', attAB: '9,90', cod: 'f_1', extra: 'Usi il tuo modem' },
+    full:   { nome: 'FiberEvolution Full', mese: '15,90', poi: '23,90', poiAB: '22,90', att: '29,90', attAB: '9,90', cod: 'f_2', extra: 'FRITZ!Box 4630 Wi-Fi 7 incluso' },
+    iper:   { nome: 'IperFiber', mese: '17,90', poi: '25,90', poiAB: '24,90', att: '29,90', attAB: '29,90', cod: 'f_4', extra: '2,5 Giga, QoS e assistenza in 1 ora' },
+    mobile: { nome: 'IperFiber Mobile', mese: '19,90', poi: '29,90', poiAB: '28,90', att: '29,90', attAB: '29,90', cod: 'f_5', extra: 'IperFiber + SIM 200 Giga' }
   };
 
   /* ---------- lettura delle risposte del servizio (stesse regole di CoperturaFissaInterprete in tariffe.it) ---------- */
@@ -220,7 +220,7 @@
     function cardOfferta(k, ab, nota) {
       var o = OFFERTE[k];
       return '<li class="cov-off"><div><b>' + o.nome + '</b><span>' + o.extra + (nota ? ' · ' + nota : '') + '</span></div>' +
-        '<div class="cov-pr"><b>' + o.mese + ' €</b><small>/mese per 6 mesi, poi ' + o.poi + ' €</small><small>Attivazione ' + (ab ? o.attAB : o.att) + ' €</small></div>' +
+        '<div class="cov-pr"><b>' + o.mese + ' €</b><small>/mese per 6 mesi, poi ' + (ab ? o.poiAB : o.poi) + ' €</small><small>Attivazione ' + (ab ? o.attAB : o.att) + ' €</small></div>' +
         '<a class="btn btn-sm" href="' + SHOP + o.cod + '" target="_blank" rel="noopener">Scegli</a></li>';
     }
 
