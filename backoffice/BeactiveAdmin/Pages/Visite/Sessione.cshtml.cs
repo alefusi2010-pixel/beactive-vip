@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace BeactiveAdmin.Pages.Visite;
 
 /// <summary>Visite → dettaglio di una visita: cosa ha fatto il visitatore, pagina per pagina.</summary>
-public class SessioneModel(Servizi.Visite visite) : PageModel
+public class SessioneModel(Servizi.Visite visite, Servizi.Registro registro) : PageModel
 {
     public Servizi.Visite.Sessione? S { get; private set; }
     public List<Servizi.Visite.Evento> Eventi { get; private set; } = [];
@@ -18,6 +18,17 @@ public class SessioneModel(Servizi.Visite visite) : PageModel
         Eventi = visite.Eventi(id);
         Altre = visite.AltreSessioni(S.Visitatore, S.Id);
         return Page();
+    }
+
+    /// <summary>Cancella la visita (ordini di prova, visite interne) e torna all'elenco del giorno.</summary>
+    public async Task<IActionResult> OnPostElimina(string id, bool conferma, CancellationToken ct)
+    {
+        var s = visite.Leggi(id);
+        if (s is null) return NotFound();
+        var giorno = DateOnly.FromDateTime(Servizi.Visite.Locale(s.Inizio)).ToString("yyyy-MM-dd");
+        if (!conferma) return RedirectToPage("/Visite/Sessione", new { id });
+        if (await visite.Elimina(id, ct)) registro.Scrivi(User.Identity?.Name ?? "?", $"visita cancellata: {id[..8]}… del {giorno}");
+        return RedirectToPage("/Visite/Index", new { giorno });
     }
 
     public static string Descrivi(Servizi.Visite.Evento e) => e.Tipo switch

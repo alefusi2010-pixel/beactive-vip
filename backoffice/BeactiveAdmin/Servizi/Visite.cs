@@ -136,6 +136,17 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         catch (SqlException e) { log.LogWarning(e, "Visite: lotto non salvato"); return false; }
     }
 
+    /// <summary>Cancella una visita con tutti i suoi eventi (per esempio un ordine di prova). true = cancellata.</summary>
+    public async Task<bool> Elimina(string id, CancellationToken ct)
+    {
+        if (!Disponibile || !Id(id)) return false;
+        await using var cn = await database.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = "DELETE FROM dbo.VisiteEventi WHERE Sessione = @s; DELETE FROM dbo.VisiteSessioni WHERE Sessione = @s;";
+        cmd.Parameters.AddWithValue("@s", id);
+        return await cmd.ExecuteNonQueryAsync(ct) > 0;
+    }
+
     /// <summary>Conteggio anonimo delle scelte sul banner (nessun identificativo).</summary>
     public async Task Consenso(string? scelta, CancellationToken ct)
     {
