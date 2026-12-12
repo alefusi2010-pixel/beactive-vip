@@ -3,8 +3,10 @@
    - Necessari: sempre attivi (questo cookie di preferenza "be_consenso", 6 mesi).
    - Statistiche: Google Analytics (analytics_storage).
    - Marketing: annunci e remarketing tramite Tag Manager (ad_storage, ad_user_data, ad_personalization).
-   Consent Mode v2: tutto "denied" di default; Tag Manager si carica solo se c'è almeno un consenso,
-   con gli stati aggiornati, così i tag del contenitore rispettano la scelta.
+   Consent Mode v2 avanzato: tutto "denied" di default, ma Tag Manager e Analytics si caricano sempre.
+   Finché non c'è il consenso non scrivono cookie e mandano a Google solo segnali anonimi (senza identificativi),
+   usati da GA4 e Google Ads per stimare visite e conversioni di chi non accetta; url_passthrough tiene il gclid
+   nei link interni e ads_data_redaction toglie i dati pubblicitari dalle richieste senza consenso marketing.
    Per riaprire le preferenze: qualunque elemento con data-preferenze-cookie (nel footer il link viene aggiunto da qui). */
 (function () {
   if (window.__beConsenso) return; window.__beConsenso = true;
@@ -39,6 +41,8 @@
     return d;
   })();
   window.dataLayer.push(pagina);
+  gtag('set', 'url_passthrough', true);
+  gtag('set', 'ads_data_redaction', true);
 
   function leggi() {
     var m = document.cookie.match(new RegExp('(?:^|; )' + COOKIE + '=([^;]*)'));
@@ -63,7 +67,15 @@
     });
   }
 
-  var caricati = false;
+  // Tag Manager e GA4 si caricano subito; lo stato del consenso (default "denied", poi quello scelto) è già nel dataLayer
+  function carica() {
+    window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+    var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM;
+    document.head.appendChild(g);
+    var a = document.createElement('script'); a.async = true; a.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
+    document.head.appendChild(a);
+    gtag('js', new Date()); gtag('config', GA, pagina);
+  }
   function applica(c) {
     gtag('consent', 'update', {
       analytics_storage: c.s ? 'granted' : 'denied',
@@ -72,17 +84,6 @@
       ad_personalization: c.m ? 'granted' : 'denied'
     });
     window.dataLayer.push({ event: 'consenso_aggiornato', consenso_statistiche: !!c.s, consenso_marketing: !!c.m });
-    if ((c.s || c.m) && !caricati) {
-      caricati = true;
-      window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-      var g = document.createElement('script'); g.async = true; g.src = 'https://www.googletagmanager.com/gtm.js?id=' + GTM;
-      document.head.appendChild(g);
-      if (c.s) {
-        var a = document.createElement('script'); a.async = true; a.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA;
-        document.head.appendChild(a);
-        gtag('js', new Date()); gtag('config', GA, pagina);
-      }
-    }
     if (!c.s && !c.m) pulisci();
   }
 
@@ -134,8 +135,11 @@
       var t = e.target.closest && e.target.closest('[data-preferenze-cookie]');
       if (t) { e.preventDefault(); mostra(true); }
     });
-    var c = leggi();
-    if (c) applica(c); else mostra(false);
+    if (!leggi()) mostra(false);
   }
+  // scelta già salvata: lo stato aggiornato va nel dataLayer prima di caricare i tag, così la prima visita usa quello
+  var salvato = leggi();
+  if (salvato) applica(salvato);
+  carica();
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
 })();
