@@ -265,11 +265,11 @@
       '<b class="cc-t" id="cc-titolo">Ci aiuti a migliorare Beactive?</b>' +
       '<p>Usiamo cookie tecnici, necessari al sito, e, solo con il tuo permesso, cookie di statistica e di marketing: ci dicono quali pagine sono utili e ci permettono di mostrarti le offerte disponibili nel tuo comune. Puoi cambiare idea quando vuoi da «Preferenze cookie» in fondo alla pagina. <a href="/cookies/">Informativa cookie</a></p>' +
       '<div class="cc-pan">' +
-      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Fanno funzionare il sito, ricordano questa scelta e producono statistiche anonime solo per il nostro sito. Sempre attivi.</small></span></label>' +
+      '<label class="cc-r"><input type="checkbox" checked disabled><span><b>Necessari</b><small>Necessari per concludere l\'ordine: fanno funzionare il sito, ricordano questa scelta e producono statistiche anonime solo per il nostro sito. Sempre attivi.</small></span></label>' +
       '<label class="cc-r"><input type="checkbox" data-cc-s' + (c.s ? ' checked' : '') + '><span><b>Statistiche di Google Analytics</b><small>Google Analytics misura le visite e ci permette di riconoscere il tuo browser quando torni sul sito.</small></span></label>' +
       '<label class="cc-r"><input type="checkbox" data-cc-m' + (c.m ? ' checked' : '') + '><span><b>Marketing</b><small>Annunci e misurazione delle campagne (Google Ads) tramite Google Tag Manager.</small></span></label>' +
       '</div>' +
-      '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="si">Accetta tutti</button>' +
+      '<div class="cc-btns"><button type="button" class="cc-b cc-ok" data-cc="si">Accetta</button>' +
       '<button type="button" class="cc-b" data-cc="salva">Salva le mie scelte</button><button type="button" class="cc-b" data-cc="no">Rifiuta</button></div>';
     ombra.appendChild(bar);
     document.body.appendChild(ombra);
