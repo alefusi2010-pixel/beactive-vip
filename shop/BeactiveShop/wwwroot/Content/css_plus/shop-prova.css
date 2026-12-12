@@ -1,0 +1,49 @@
+/* SHOP DI PROVA: migliorie grafiche sopra tema-vip.css (solo tema vip). Chiarezza dei passaggi e uso da telefono. */
+
+/* etichetta "Shop di prova" nell'intestazione: mai scambiarlo con lo shop vero */
+body.tema-vip .sp-badge{display:inline-flex;align-items:center;gap:6px;margin-left:auto;margin-right:10px;padding:5px 11px;border-radius:999px;background:#fff1e6;color:#b4470b;font-weight:700;font-size:13px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
+body.tema-vip .sp-badge::before{content:"";width:8px;height:8px;border-radius:50%;background:#ff6a13}
+
+/* passaggi dell'ordine */
+body.tema-vip .sp-passi{background:#fff;border-bottom:1px solid #e3ece7;position:sticky;top:0;z-index:20}
+body.tema-vip .sp-passi ol{display:flex;justify-content:center;gap:4px;max-width:1100px;margin:0 auto;padding:12px 16px;list-style:none;counter-reset:passo}
+body.tema-vip .sp-passi li{display:flex;align-items:center;gap:8px;flex:1 1 0;min-width:0;color:#6b8378;font-weight:600;font-size:15px;counter-increment:passo}
+body.tema-vip .sp-passi li::before{content:counter(passo);flex:0 0 28px;height:28px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid #c9d9d0;background:#fff;font-size:14px;font-weight:700}
+body.tema-vip .sp-passi li:not(:last-child)::after{content:"";flex:1 1 auto;height:2px;background:#e3ece7;margin:0 4px;min-width:10px}
+body.tema-vip .sp-passi li.fatto{color:#145a43}
+body.tema-vip .sp-passi li.fatto::before{content:"\2713";background:#145a43;border-color:#145a43;color:#fff}
+body.tema-vip .sp-passi li.fatto::after{background:#145a43}
+body.tema-vip .sp-passi li.attuale{color:#0f3d2e}
+body.tema-vip .sp-passi li.attuale::before{border-color:#ff6a13;background:#ff6a13;color:#fff;box-shadow:0 0 0 4px rgba(255,106,19,.18)}
+body.tema-vip .sp-passi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* campi più chiari: etichetta sopra, bordo evidente al focus, errore visibile */
+body.tema-vip .form-control{min-height:48px;border-radius:10px;border:1.5px solid #c9d9d0}
+body.tema-vip .form-control:focus{border-color:#145a43;box-shadow:0 0 0 3px rgba(20,90,67,.15)}
+body.tema-vip label{font-weight:600;color:#0f3d2e}
+body.tema-vip input[type=checkbox],body.tema-vip input[type=radio]{width:20px;height:20px;accent-color:#145a43;vertical-align:-4px}
+
+@media (max-width:767.98px){
+  /* 16px: iPhone non ingrandisce la pagina quando si tocca un campo */
+  body.tema-vip input,body.tema-vip select,body.tema-vip textarea,body.tema-vip .form-control{font-size:16px!important}
+  body.tema-vip .btn{min-height:48px}
+  body.tema-vip .btn-lg{width:100%}
+  body.tema-vip .sp-passi ol{padding:10px 12px;gap:2px}
+  body.tema-vip .sp-passi li{font-size:13px;gap:6px}
+  body.tema-vip .sp-passi li::before{flex-basis:26px;height:26px}
+  /* su telefono il nome solo del passaggio attuale, gli altri col numero */
+  body.tema-vip .sp-passi li:not(.attuale) span{display:none}
+  body.tema-vip .sp-passi li.attuale{flex:2 1 0}
+  body.tema-vip .sp-badge{font-size:11px;padding:4px 9px;margin-right:6px}
+  body.tema-vip .vip-header .vip-secure{display:none}
+  body.tema-vip .vip-intro{padding-top:18px;padding-bottom:18px}
+  body.tema-vip .vip-intro h1{font-size:26px}
+  body.tema-vip .vip-intro .vip-chips{display:none}
+  /* offerte su telefono: pallini sotto la scheda e frecce più grandi */
+  body.tema-vip #carouselExampleIndicators{padding-bottom:34px}
+  body.tema-vip #carouselExampleIndicators .carousel-indicators{bottom:0;margin-bottom:6px}
+  body.tema-vip #carouselExampleIndicators .carousel-indicators li{width:10px;height:10px;border-radius:50%;margin:0 5px;text-indent:-999px;overflow:hidden;opacity:1;border:0}
+  body.tema-vip #carouselExampleIndicators .carousel-control-prev,body.tema-vip #carouselExampleIndicators .carousel-control-next{width:44px}
+  body.tema-vip .sp-scorri{display:block;text-align:center;color:#6b8378;font-size:14px;margin:4px 0 0}
+}
+@media (min-width:768px){ body.tema-vip .sp-scorri{display:none} }

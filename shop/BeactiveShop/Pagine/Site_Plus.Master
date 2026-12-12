@@ -1,0 +1,249 @@
+﻿<%@ Master Language="C#" AutoEventWireup="true" CodeBehind="Site_Plus.master.cs" Inherits="ECommerce.Site_Plus" %>
+
+<!DOCTYPE html>
+
+<html lang="it">
+<head runat="server">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" /> 
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="robots" content="noindex" />
+    <%-- SHOP PROVA: senza tracciamento le chiamate a gtag/ga/oaiq/fbq delle pagine non fanno nulla (e la CSP di Program.cs blocca gli script esterni) --%>
+    <% if (!ECommerce.ShopProva.Tracciamento) { %><script>window.dataLayer = window.dataLayer || []; window.gtag = function () { }; window.ga = function () { }; window.oaiq = function () { }; window.fbq = function () { };</script><% } %>
+
+    <title><%: Page.Title %> - Beactive.it</title>
+
+
+    
+    <script src="Scripts/jquery-3.3.1.min.js" ></script>
+    <script src="Scripts/jquery-ui.min.js" ></script>
+
+    <script src="Scripts/js_plus/popper.min.js" ></script>
+
+    <script src="Scripts/js_plus/bootstrap.min.js" ></script>
+    <script src="Scripts/fontawesome.min.js" defer></script>
+    <script src="Scripts/js_plus/easypiechart.js" ></script>
+    
+    <link href="Content/css_plus/bootstrap-grid.min.css" rel="stylesheet" />
+    <link href="Content/css_plus/bootstrap.min.css" rel="stylesheet" />
+    
+    
+    <%--<link href="Content/Site.css" rel="stylesheet" />--%>
+    <%--<link href="Content/jquery-ui.css" rel="stylesheet" />--%>
+    <link href="Content/jquery-ui.min.css" rel="stylesheet" />
+    <link href="Content/css_plus/custom2.css?ver=1" rel="stylesheet" />
+
+    <link href="Content/css_plus/Site_plus.css?ver=1" rel="stylesheet" />
+    <%-- tema grafico del nuovo sito per chi arriva da beactive.vip (vedi Site_Plus.Master.cs) --%>
+    <% if (TemaVip) { %>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="Content/css_plus/tema-vip.css?ver=7" rel="stylesheet" />
+    <%-- SHOP PROVA: passaggi dell'ordine, etichetta "Shop di prova", campi e offerte più comodi da telefono --%>
+    <link href="Content/css_plus/shop-prova.css?ver=1" rel="stylesheet" />
+    <script src="Scripts/shop-prova.js?ver=1" defer></script>
+    <meta name="theme-color" content="#145a43" />
+    <% } %>
+    <link href="~/Content/img/favicon.ico" rel="shortcut icon" type="image/x-icon" />
+
+    <%--<!-- TrustBox script -->
+    <script type="text/javascript" src="//widget.trustpilot.com/bootstrap/v5/tp.widget.bootstrap.min.js" async></script>
+    <!-- End TrustBox script -->--%>
+
+
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
+    <!-- Google Tag Manager -->
+<script>(function (w, d, s, l, i) {
+        w[l] = w[l] || []; w[l].push({
+            'gtm.start':
+                new Date().getTime(), event: 'gtm.js'
+        }); var f = d.getElementsByTagName(s)[0],
+            j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src =
+                'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f);
+    })(window, document, 'script', 'dataLayer', 'GTM-MKSW3XG');</script>
+<!-- End Google Tag Manager -->
+    <% } %>
+
+</head>
+
+<body class="<%= TemaVip ? "tema-vip" : "" %>">
+
+   
+    <% if (TemaVip) { %>
+    <%-- header come sul sito beactive.vip (solo tema vip) --%>
+    <header class="vip-header">
+        <div class="vip-wrap">
+            <%-- 10/12/2026 (silvia): logo senza link al sito, per non far uscire l'utente dalla vendita --%>
+            <span class="vip-logo">
+                <img src="Content/img/logo-beactive.png" alt="" class="vip-logo-b" />
+                <img src="Content/img/logo-beactive-scritta.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="vip-logo-w" />
+            </span>
+            <span class="vip-secure"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M12 1a5 5 0 0 0-5 5v3H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V11a2 2 0 0 0-2-2h-1V6a5 5 0 0 0-5-5zm-3 8V6a3 3 0 0 1 6 0v3H9z"/></svg> Acquisto sicuro</span>
+        </div>
+    </header>
+    <% if (MostraIntroVip) { var bannerOfferta = ((ECommerce.Shop_Plus)Page).BannerOfferta; %>
+    <section class="vip-intro">
+        <div class="vip-wrap">
+            <div class="vip-intro-text">
+                <% if (bannerOfferta != null) { %>
+                <%-- 12/12/2026 (silvia): caratteristiche dell'offerta scelta (testi in Shop_Plus.aspx.cs, BannerOfferta) --%>
+                <p class="vip-eyebrow">La tua offerta</p>
+                <h1>Attiva <%: bannerOfferta.Titolo %></h1>
+                <p class="vip-intro-sub">Pochi passaggi, tutto online. Contratto a tempo indeterminato: puoi recedere quando vuoi.</p>
+                <div class="vip-chips">
+                    <% foreach (string chip in bannerOfferta.Chips) { %><span><%= chip %></span>
+                    <% } %>
+                </div>
+                <% } else { %>
+                <p class="vip-eyebrow">Attivazione online</p>
+                <h1>Attiva la tua fibra Beactive</h1>
+                <p class="vip-intro-sub">Pochi passaggi, tutto online. Contratto a tempo indeterminato: puoi recedere quando vuoi.</p>
+                <div class="vip-chips">
+                    <span><i aria-hidden="true">&darr;</i> Fino a 2,5 Giga con IperFiber</span>
+                    <span>FRITZ!Box 4630 Wi-Fi 7 incluso con Full e IperFiber</span>
+                    <span>Assistenza proattiva</span>
+                </div>
+                <% } %>
+            </div>
+        </div>
+    </section>
+    <% } %>
+    <% } else { %>
+    <nav class="navbar sticky-top nav_plus text-center" style="background: white; box-shadow: 0px 2px 14px 0px #0000008f;">
+
+        <%if (HttpContext.Current.Session["CodRiv"] != null &&  (HttpContext.Current.Session["CodRiv"].ToString().Contains("FACILE") || HttpContext.Current.Session["CodRiv"].ToString().EndsWith("MOL")))
+            { %>
+            <div class="navbar-brand">
+
+                <form action="Shop_Plus.aspx" method="POST" class="d-inline">
+                    <input type="hidden" name="codriv" value="<%=Session["CodRiv"].ToString() %>" />
+                    <input type="hidden" name="codprod" value="PLUS" />
+                    <a href="#" onclick="this.parentNode.submit();">
+                        <img src="Content/img/logo-beactive.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:52px;display:inline-block;">
+                        <img src="Content/img/logo-beactive-scritta.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;display:inline-block;">
+                    </a>
+                </form> 
+               <%-- <a   href="https://it.trustpilot.com/review/beactive.it" target="_blank">
+                    <img src="https://beactive.it/img/trustpilotWidget.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;margin-left:5px;">
+                </a>--%>
+
+            </div>
+                <%}else if ( Session["CodRiv"] != null ){  %>
+            <div class="navbar-brand">
+                <form action="Shop_Plus.aspx" method="POST" class="d-inline" >
+                    <input type="hidden" name="codriv" value="<%=Session["CodRiv"].ToString() %>" />
+                    <input type="hidden" name="codprod" value="PLUS" />
+                    <a href="#" onclick="this.parentNode.submit();">
+                        <img src="Content/img/logo-beactive.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:52px;display:inline-block;">
+                        <img src="Content/img/logo-beactive-scritta.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;display:inline-block;">
+                    </a>
+                </form>         
+                <%--<img src="https://beactive.it/img/trustpilotWidget.png" loading="lazy" fetchpriority="low" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;margin-left:5px;">--%>
+
+            </div>
+        <%} else { %>
+        <div class="navbar-brand">
+            <form action="Shop_Plus.aspx" method="POST" class="d-inline" > 
+                <input type="hidden" name="codprod" value="PLUS" />
+                <a href="#" onclick="this.parentNode.submit();">
+                    <img src="Content/img/logo-beactive.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:52px;display:inline-block;">
+                    <img src="Content/img/logo-beactive-scritta.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;display:inline-block;">
+                </a>
+            </form>           
+                <%--<img src="https://beactive.it/img/trustpilotWidget.png" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:42px;margin-left:5px;">--%>
+
+            </div>
+         <%   }%>
+      
+    </nav>
+    <% } %>
+
+    
+
+
+    <form id="form1" runat="server">
+        <div>
+            <asp:ContentPlaceHolder ID="ContentPlaceHolder1" runat="server">
+            </asp:ContentPlaceHolder>
+        </div>
+    </form>
+
+    <div class="container-fluid ">
+        <div class="row  justify-content-center border-bottom pt-4 pb-4 mb-4">
+            <div class="col-12 text-center">
+               <%-- <a   href="https://it.trustpilot.com/review/beactive.it" target="_blank">
+                    <img src="https://beactive.it/img/trustpilotWidget.png" loading="lazy" fetchpriority="low" alt="beactive.it - le migliori offerte internet casa e offerte fibra business" class="img-fluid" style="max-height:62px;margin-left:5px;">
+
+                </a>     
+                <!-- TrustBox widget - Micro Star -->
+                <div class="trustpilot-widget" data-locale="it-IT" data-template-id="5419b732fbfb950b10de65e5" data-businessunit-id="59ca6c6e0000ff0005ac1910" data-style-height="24px" data-style-width="100%" data-theme="light" data-font-family="Heebo">
+                    <a href="https://it.trustpilot.com/review/beactive.it" target="_blank" rel="noopener">Trustpilot</a>
+                </div>
+                <!-- End TrustBox widget -->--%>
+            </div>
+               
+        </div>
+    </div>
+
+    <% if (TemaVip) { %>
+    <%-- footer come sul sito beactive.vip (solo tema vip) --%>
+    <footer class="vip-footer">
+        <%-- 10/12/2026 (silvia): tolte le colonne di link al sito (Offerte, Copertura, Assistenza, Beactive), facevano uscire l'utente dalla vendita --%>
+        <div class="vip-wrap vip-legal">ACTIVENETWORK S.p.A. &middot; P. IVA 01599530563 &middot; Via Caldera 21, 20153 Milano &middot; &copy; 2007 - <%: DateTime.Now.Year %> Beactive.it &middot; <a href="<%= UrlSitoVip %>/privacy" target="_blank" rel="noopener">Privacy e trasparenza</a> &middot; <a href="<%= UrlSitoVip %>/cookies/" target="_blank" rel="noopener">Policy cookies</a> &middot; <a href="https://www.beactive.it/informativa-consumatori/" rel="noopener" target="_blank">Informativa per i consumatori</a></div>
+    </footer>
+    <% } else { %>
+    <footer  class="bg-default text-center">
+            <p>
+                ACTIVENETWORK S.p.a. - P. IVA 01599530563 - Via Caldera, 21 - 20153 Milano
+                <br />
+                &copy; Copyright 2007 - <%: DateTime.Now.Year %> Beactive.it. All Rights Reserved. 
+                <%if (HttpContext.Current.Session["CodRiv"] != null && HttpContext.Current.Session["CodRiv"].ToString().Contains("FACILE"))  { %>
+                <br />
+                <a href="https://www.beactive.it/informativa-consumatori/" target="_blank">Informativa per i consumatori </a> -
+                <a href="//www.beactive.it/privacy" target="_blank" >Privacy e trasparenza</a> - 
+			    <a href="//www.beactive.it/cookies" target="_blank" >Cookie Policy</a> 
+               <%}%>
+                <% if (TemaVip) { %>
+                <br />
+                <a href="https://www.beactive.it/privacy" target="_blank" rel="noopener">Privacy e trasparenza</a> &middot;
+                <a href="https://www.beactive.it/cookies/" target="_blank" rel="noopener">Policy cookies</a> &middot;
+                <a href="https://www.beactive.it/informativa-consumatori/" target="_blank" rel="noopener">Informativa per i consumatori</a>
+                <% } %>
+            </p>
+        </footer>
+    <% } %>
+
+
+    <%-- Visite (dic 2026): passi dello shop nella stessa visita del sito, vedi ConfigVisita in Site_Plus.Master.cs --%>
+    <% string cfgVisita = ConfigVisita; if (cfgVisita.Length > 0) { %>
+    <script>window.__beVisita = <%= cfgVisita %>;</script>
+    <script src="Scripts/traccia-shop.js?ver=1" defer></script>
+    <% } %>
+
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-TFFFV7HC9J"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+
+        gtag('config', 'G-TFFFV7HC9J');
+    </script>
+    <% } %>
+
+    
+    <%-- SHOP PROVA: Google Tag Manager / Analytics spenti (ShopProva:Tracciamento), gli ordini di prova non sono conversioni --%>
+    <% if (ECommerce.ShopProva.Tracciamento) { %>
+    <!-- Google Tag Manager (noscript) -->
+    <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-MKSW3XG"
+    height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+    <!-- End Google Tag Manager (noscript) -->
+    <% } %>
+
+</body>
+</html>
