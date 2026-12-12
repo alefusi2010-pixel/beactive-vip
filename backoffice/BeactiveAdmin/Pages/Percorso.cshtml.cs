@@ -9,8 +9,22 @@ namespace BeactiveAdmin.Pages;
 
 /// <summary>Percorso utenti sito -> shop: andamento giornaliero, funnel dello shop, pagine perse.
 /// Periodo scelto confrontato con il periodo precedente della stessa lunghezza.</summary>
-public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<OpzioniPercorso> opzioni) : PageModel
+public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<OpzioniPercorso> opzioni, ILogger<PercorsoModel> log) : PageModel
 {
+    /// <summary>Parti della pagina non caricate (la pagina si mostra lo stesso, con il motivo).</summary>
+    public List<string> Problemi { get; } = new();
+
+    T Prova<T>(string cosa, Func<T> f, T vuoto)
+    {
+        try { return f(); }
+        catch (Exception e)
+        {
+            log.LogError(e, "Percorso utenti: {Cosa} non caricato", cosa);
+            Problemi.Add($"{cosa}: {e.GetType().Name}: {e.Message}");
+            return vuoto;
+        }
+    }
+
     public static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
 
     public string Scheda { get; private set; } = "andamento";
@@ -51,37 +65,38 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
         DaPrima = APrima.AddDays(-(Giorni - 1));
         Passaggio = DateOnly.TryParse(opzioni.CurrentValue.DataPassaggio, CultureInfo.InvariantCulture, out var p) ? p : null;
 
-        Siti = logIis.Siti();
+        Siti = Prova("Siti di IIS", () => logIis.Siti(), new List<SitoLog>());
         Sito = sito ?? "";
         var scelti = Sito == "" ? Siti : Siti.Where(s => s.Nome == Sito).ToList();
 
-        ShopDisponibile = shop.Disponibile;
-        if (ShopDisponibile) StatoShop = shop.Stato();
+        ShopDisponibile = Prova("Tabella dello shop", () => shop.Disponibile, false);
+        if (ShopDisponibile) StatoShop = Prova("Stato dello shop", () => shop.Stato(), default((int, DateTime?, DateTime?)));
 
         var fine = A.AddDays(1);
         var finePrima = APrima.AddDays(1);
         if (Scheda == "andamento")
         {
-            LogGiorni = logIis.Giorni(Da, fine, scelti);
-            LogGiorniPrima = logIis.Giorni(DaPrima, finePrima, scelti);
-            ShopGiorni = shop.Conta(Da, fine, "giorno");
+            LogGiorni = Prova("Log di IIS", () => logIis.Giorni(Da, fine, scelti), new List<GiornoLog>());
+            LogGiorniPrima = Prova("Log di IIS (periodo precedente)", () => logIis.Giorni(DaPrima, finePrima, scelti), new List<GiornoLog>());
+            ShopGiorni = Prova("Shop per giorno", () => shop.Conta(Da, fine, "giorno"), new List<ConteggioShop>());
         }
         if (Scheda == "pagine")
         {
-            LogGiorni = logIis.Giorni(Da, fine, scelti);
+            LogGiorni = Prova("Log di IIS", () => logIis.Giorni(Da, fine, scelti), new List<GiornoLog>());
         }
         if (Scheda is "andamento" or "funnel")
         {
-            ShopTot = shop.Conta(Da, fine, "tutto").FirstOrDefault() ?? new();
-            ShopTotPrima = shop.Conta(DaPrima, finePrima, "tutto").FirstOrDefault() ?? new();
+            ShopTot = Prova("Totali dello shop", () => shop.Conta(Da, fine, "tutto"), new List<ConteggioShop>()).FirstOrDefault() ?? new();
+            ShopTotPrima = Prova("Totali dello shop (periodo precedente)", () => shop.Conta(DaPrima, finePrima, "tutto"), new List<ConteggioShop>()).FirstOrDefault() ?? new();
         }
         if (Scheda == "funnel")
         {
-            PerCodRiv = shop.Conta(Da, fine, "codriv");
-            PerCodRivPrima = shop.Conta(DaPrima, finePrima, "codriv");
-            PerDispositivo = shop.Conta(Da, fine, "dispositivo");
-            PerDispositivoPrima = shop.Conta(DaPrima, finePrima, "dispositivo");
-            Errori = shop.Errori(Da, fine);
+            var vuota = new List<ConteggioShop>();
+            PerCodRiv = Prova("Shop per codice", () => shop.Conta(Da, fine, "codriv"), vuota);
+            PerCodRivPrima = Prova("Shop per codice (periodo precedente)", () => shop.Conta(DaPrima, finePrima, "codriv"), vuota);
+            PerDispositivo = Prova("Shop per dispositivo", () => shop.Conta(Da, fine, "dispositivo"), vuota);
+            PerDispositivoPrima = Prova("Shop per dispositivo (periodo precedente)", () => shop.Conta(DaPrima, finePrima, "dispositivo"), vuota);
+            Errori = Prova("Errori dello shop", () => shop.Errori(Da, fine), new List<(string, string, int)>());
         }
     }
 

@@ -34,6 +34,10 @@
   <span class="conta">Confronto con @Model.DaPrima.ToString("d MMM", PercorsoModel.It) – @Model.APrima.ToString("d MMM yyyy", PercorsoModel.It) (@Model.Giorni giorni prima)</span>
 </form>
 
+@foreach (var pr in Model.Problemi)
+{
+  <p class="avviso errore">Parte della pagina non caricata. @pr</p>
+}
 @if (!Model.ShopDisponibile)
 {
   <p class="avviso errore">Statistiche dello shop non disponibili: manca la tabella ShopNavigazione (lanciare <code>deploy/setup-admin.ps1 -Database</code>).</p>
