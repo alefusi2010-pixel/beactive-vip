@@ -74,6 +74,10 @@ __w.Write(@"
     <link rel=""preconnect"" href=""https://fonts.gstatic.com"" crossorigin />
     <link href=""https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap"" rel=""stylesheet"" />
     <link href=""Content/css_plus/tema-vip.css?ver=7"" rel=""stylesheet"" />
+    ");
+__w.Write(@"
+    <link href=""Content/css_plus/shop-prova.css?ver=1"" rel=""stylesheet"" />
+    <script src=""Scripts/shop-prova.js?ver=1"" defer></script>
     <meta name=""theme-color"" content=""#145a43"" />
     ");
  } 
