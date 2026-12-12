@@ -11,7 +11,7 @@ Aggiornata a dicembre 2026. Fonte: le pagine del sito. Se un'informazione non è
 ## Le 4 offerte internet casa (prezzi IVA inclusa)
 Tutte: contratto a tempo indeterminato, puoi recedere quando vuoi; chiamate illimitate verso fissi e mobili nazionali (scatto alla risposta 0,20 €).
 Il canone dopo i primi 6 mesi è lo stesso con FTTC e FTTH; nei comuni in area bianca (FTTH CD) è 1 € più basso.
-In caso di recesso entro 36 mesi si restituiscono gli sconti ricevuti con la promozione (sul canone e gli 80 € di sconto sull'attivazione).
+In caso di recesso entro 36 mesi si restituiscono il modem (se incluso nell'offerta), gli 80 € di sconto sull'attivazione e lo sconto sui canoni dei primi 6 mesi rispetto al prezzo a regime.
 
 1. **FiberEvolution Base**: 13,90 €/mese per i primi 6 mesi, poi 21,90 €/mese (20,90 € nei comuni in area bianca, con fibra FTTH CD). Fibra 1 Giga in download e 1 Giga in upload (simmetrica). Senza modem: usi il tuo. Assistenza con presa in carico entro 4 ore. App dedicata Smart. Attivazione 29,90 € (9,90 € in area bianca). Nessun deposito cauzionale. Pagina: /offerta-internet-casa-base/
 2. **FiberEvolution Full** (la più scelta): 15,90 €/mese per i primi 6 mesi, poi 23,90 €/mese (22,90 € in area bianca). Fibra 1 Giga / 1 Giga simmetrica. Modem FRITZ!Box 4630 Wi-Fi 7 incluso, già configurato da noi. Assistenza con presa in carico entro 4 ore. App dedicata Smart. Attivazione 29,90 € (9,90 € in area bianca). Deposito cauzionale per il modem 20 €. Pagina: /offerta-internet-casa-full/
