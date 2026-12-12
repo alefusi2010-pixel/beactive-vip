@@ -11,7 +11,14 @@ namespace BeactiveAdmin.Servizi;
 public sealed partial class Visite(Database database, ILogger<Visite> log)
 {
     public const int GiorniConservati = 395;
-    static readonly string[] Tipi = ["pagina", "scroll", "tempo", "clic", "copertura", "shop", "bea", "indietro"];
+    static readonly string[] Tipi = ["pagina", "scroll", "tempo", "clic", "copertura", "shop", "bea", "indietro",
+        // dallo shop (shop.beactive.it, Scripts/traccia-shop.js), con lo stesso codice visita passato dal sito (?bv=)
+        "shop-passo", "shop-tempo", "shop-campo", "shop-errore"];
+
+    /// <summary>Passi dello shop, nell'ordine (Valore di "shop-passo").</summary>
+    public static readonly string[] PassiShop = ["", "Offerte", "Indirizzo", "Esito copertura", "Dati personali", "Migrazione", "Pagamento", "Riepilogo", "Ordine fatto"];
+    public const int PassoOrdine = 8;
+    public static string PassoShop(int? n) => n is > 0 and < 9 ? PassiShop[n.Value] : "";
     static readonly string[] Scelte = ["mostrato", "accetta", "rifiuta", "personalizza"];
 
     bool? _ok;
@@ -60,7 +67,7 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
             if (!Tipi.Contains(tipo)) continue;
             var quando = e.O is { } ms && ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(ms, 0, 253402300799000)).UtcDateTime : ora;
             if (quando > ora.AddMinutes(2) || quando < ora.AddHours(-6)) quando = ora;
-            int? val = e.X is { } x ? Math.Clamp(x, 0, tipo == "tempo" ? 7200 : 100000) : null;
+            int? val = e.X is { } x ? Math.Clamp(x, 0, tipo is "tempo" or "shop-tempo" ? 7200 : 100000) : null;
             eventi.Add((quando, tipo, Percorso(e.P), Pulisci(e.D, 300), val));
         }
         if (eventi.Count == 0) return false;
@@ -88,7 +95,11 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
                       Pagine = Pagine + @pagine, Verifiche = Verifiche + @verifiche, Shop = Shop + @shop, Bea = Bea + @bea,
                       Indietro = Indietro + @indietro, SecondiAttivi = SecondiAttivi + @attivi,
                       ScrollMax = CASE WHEN @scroll > ScrollMax THEN @scroll ELSE ScrollMax END,
-                      Copertura = COALESCE(@copertura, Copertura)
+                      Copertura = COALESCE(@copertura, Copertura),
+                      -- lotto dello shop arrivato prima di quello del sito: i dati d'ingresso si completano dopo
+                      Ingresso = COALESCE(Ingresso, @ingresso), Referrer = COALESCE(Referrer, @ref), Sorgente = COALESCE(Sorgente, @sorgente),
+                      Mezzo = COALESCE(Mezzo, @mezzo), Campagna = COALESCE(Campagna, @campagna), CodRiv = COALESCE(CodRiv, @codriv),
+                      Gclid = CASE WHEN @gclid = 1 THEN 1 ELSE Gclid END
                     WHERE Sessione = @s;
                     IF @@ROWCOUNT = 0
                       INSERT dbo.VisiteSessioni (Sessione, Visitatore, Giorno, Inizio, Fine, Pagine, Ingresso, Referrer, Sorgente, Mezzo, Campagna, CodRiv, Gclid,
@@ -168,8 +179,11 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
     public sealed record Consensi(int Mostrato, int Accetta, int Rifiuta, int Personalizza);
     public sealed record Sessione(string Id, string Visitatore, DateTime Inizio, DateTime Fine, int Pagine, string? Ingresso, string? Referrer,
         string? Sorgente, string? Mezzo, string? Campagna, string? CodRiv, bool Gclid, string? Dispositivo, string? Browser, string? Copertura,
-        int Verifiche, int Shop, int Bea, int Indietro, int ScrollMax, int SecondiAttivi, int VisitePrecedenti)
+        int Verifiche, int Shop, int Bea, int Indietro, int ScrollMax, int SecondiAttivi, int VisitePrecedenti, int ShopPasso, int ShopSecondi)
     {
+        /// <summary>true = la visita è arrivata nello shop (shop.beactive.it), non solo un clic verso lo shop.</summary>
+        public bool NelloShop => ShopPasso > 0;
+        public bool Ordine => ShopPasso >= PassoOrdine;
         public TimeSpan Durata => Fine - Inizio;
         /// <summary>false = visitatore senza consenso alle statistiche: codice della sola visita, non riconoscibile nelle visite successive.</summary>
         public bool Riconoscibile => !Visitatore.EndsWith("-a", StringComparison.Ordinal);
@@ -195,14 +209,17 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
     const string ColonneSessione = """
         s.Sessione, s.Visitatore, s.Inizio, s.Fine, s.Pagine, s.Ingresso, s.Referrer, s.Sorgente, s.Mezzo, s.Campagna, s.CodRiv, s.Gclid,
         s.Dispositivo, s.Browser, s.Copertura, s.Verifiche, s.Shop, s.Bea, s.Indietro, s.ScrollMax, s.SecondiAttivi,
-        (SELECT COUNT(*) FROM dbo.VisiteSessioni p WHERE p.Visitatore = s.Visitatore AND p.Inizio < s.Inizio)
+        (SELECT COUNT(*) FROM dbo.VisiteSessioni p WHERE p.Visitatore = s.Visitatore AND p.Inizio < s.Inizio),
+        COALESCE((SELECT MAX(Valore) FROM dbo.VisiteEventi e WHERE e.Sessione = s.Sessione AND e.Tipo = 'shop-passo'), 0),
+        COALESCE((SELECT SUM(Valore) FROM dbo.VisiteEventi e WHERE e.Sessione = s.Sessione AND e.Tipo = 'shop-tempo'), 0)
         """;
 
     static Sessione RigaSessione(SqlDataReader r)
     {
         string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
         return new(r.GetString(0), r.GetString(1), r.GetDateTime(2), r.GetDateTime(3), r.GetInt32(4), S(5), S(6), S(7), S(8), S(9), S(10), r.GetBoolean(11),
-            S(12), S(13), S(14), r.GetInt32(15), r.GetInt32(16), r.GetInt32(17), r.GetInt32(18), r.GetInt32(19), r.GetInt32(20), r.GetInt32(21));
+            S(12), S(13), S(14), r.GetInt32(15), r.GetInt32(16), r.GetInt32(17), r.GetInt32(18), r.GetInt32(19), r.GetInt32(20), r.GetInt32(21),
+            r.GetInt32(22), r.GetInt32(23));
     }
 
     public List<Sessione> SessioniGiorno(DateOnly g) => !Disponibile ? [] : Leggi($"""
@@ -230,6 +247,24 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         WHERE s.Giorno = @g AND e.Pagina IS NOT NULL AND e.Tipo IN ('pagina', 'tempo')
         GROUP BY e.Pagina ORDER BY 2 DESC
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetString(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)));
+
+    /// <summary>Shop nel giorno, passo per passo: visite arrivate fin lì (passo massimo raggiunto) e tempo medio passato nel passo.</summary>
+    public List<(int Passo, int Visite, int SecondiMedi)> ShopGiorno(DateOnly g) => !Disponibile ? [] : Leggi("""
+        SELECT e.Valore, COUNT(DISTINCT e.Sessione),
+          COALESCE((SELECT AVG(t.Sec) FROM (SELECT SUM(te.Valore) AS Sec FROM dbo.VisiteEventi te JOIN dbo.VisiteSessioni ts ON ts.Sessione = te.Sessione
+             WHERE ts.Giorno = @g AND te.Tipo = 'shop-tempo' AND TRY_CAST(LEFT(te.Dettaglio, 1) AS int) = e.Valore GROUP BY te.Sessione) t), 0)
+        FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni s ON s.Sessione = e.Sessione
+        WHERE s.Giorno = @g AND e.Tipo = 'shop-passo' AND e.Valore BETWEEN 1 AND 8
+        GROUP BY e.Valore ORDER BY e.Valore
+        """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2)));
+
+    /// <summary>Errori mostrati nello shop nel giorno (messaggi, mai dati del cliente).</summary>
+    public List<(string Errore, int Volte, int Visite)> ErroriShopGiorno(DateOnly g) => !Disponibile ? [] : Leggi("""
+        SELECT TOP (20) e.Dettaglio, COUNT(*), COUNT(DISTINCT e.Sessione)
+        FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni s ON s.Sessione = e.Sessione
+        WHERE s.Giorno = @g AND e.Tipo = 'shop-errore' AND e.Dettaglio IS NOT NULL
+        GROUP BY e.Dettaglio ORDER BY 2 DESC
+        """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetString(0), r.GetInt32(1), r.GetInt32(2)));
 
     List<T> Leggi<T>(string sql, (string Nome, object? Valore)[] par, Func<SqlDataReader, T> riga)
     {

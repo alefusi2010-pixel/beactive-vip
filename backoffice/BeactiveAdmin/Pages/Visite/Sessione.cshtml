@@ -13,6 +13,10 @@
   <div><small>Dispositivo</small><b class="piccolo">@s.Dispositivo</b><span>@s.Browser</span></div>
   <div><small>Durata</small><b>@M.Durata((int)s.Durata.TotalSeconds)</b><span>@M.Durata(s.SecondiAttivi) di tempo attivo</span></div>
   <div><small>Pagine</small><b>@s.Pagine</b><span>scroll massimo @s.ScrollMax%</span></div>
+  @if (s.NelloShop)
+  {
+    <div><small>Shop</small><b class="piccolo">@(s.Ordine ? "ordine completato" : $"fino a «{BeactiveAdmin.Servizi.Visite.PassoShop(s.ShopPasso)}»")</b><span>@M.Durata(s.ShopSecondi) nello shop</span></div>
+  }
   @if (s.Riconoscibile)
   {
     <div><small>Visitatore</small><b>@(s.VisitePrecedenti == 0 ? "nuovo" : $"{s.VisitePrecedenti + 1}ª visita")</b><span>codice @s.Visitatore[..8]…</span></div>
@@ -43,7 +47,7 @@
   {
     <tr>
       <td>@BeactiveAdmin.Servizi.Visite.Locale(a.Inizio).ToString("dd/MM/yyyy HH:mm")</td><td>@a.Origine</td><td>@a.Pagine</td><td>@M.Durata(a.SecondiAttivi)</td>
-      <td>@(a.Verifiche > 0 ? "copertura " : "")@(a.Shop > 0 ? "shop " : "")@(a.Bea > 0 ? "Bea" : "")</td>
+      <td>@(a.Verifiche > 0 ? "copertura " : "")@(a.Ordine ? "ordine " : a.NelloShop ? $"shop: {BeactiveAdmin.Servizi.Visite.PassoShop(a.ShopPasso)} " : a.Shop > 0 ? "shop " : "")@(a.Bea > 0 ? "Bea" : "")</td>
       <td><a asp-page="/Visite/Sessione" asp-route-id="@a.Id">Dettaglio</a></td>
     </tr>
   }
