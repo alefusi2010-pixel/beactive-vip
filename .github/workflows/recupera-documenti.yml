@@ -37,6 +37,11 @@ jobs:
           pdf() { [ -s "$1" ] && head -c 5 "$1" | grep -q '%PDF-'; }
           while read -r p; do
             case "$p" in ''|\#*) continue;; esac
+            case "$p" in http*)
+              mkdir -p strumenti/documenti/originali; d="strumenti/documenti/originali/$(basename "${p%%\?*}")"
+              if curl -fsSL --max-time 60 -A 'BeactiveSito/1.0' -o "$d" "$p" && pdf "$d"; then ok=$((ok+1)); echo "OK   $p"; else ko=$((ko+1)); rm -f "$d"; echo "KO   $p"; fi
+              continue;;
+            esac
             dest="sito/www${p}"
             if pdf "$dest"; then echo "già presente $p"; continue; fi
             mkdir -p "$(dirname "$dest")"; preso=""
@@ -63,5 +68,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add sito/www
+          [ -d strumenti/documenti/originali ] && git add strumenti/documenti/originali
           git diff --cached --quiet || git commit -m "Documenti di trasparenza recuperati dal vecchio server"
           git pull --rebase -q && git push
