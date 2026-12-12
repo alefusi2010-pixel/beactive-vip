@@ -213,3 +213,6 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .elenco tr.evidenza td{background:#fff0e6}
 .elenco td.url{word-break:break-all;font-size:14px}
 .filtri label{display:flex;align-items:center;gap:6px}
+.vis-grafico{width:100%;height:auto;background:#fff;border-radius:14px;padding:8px 4px;box-shadow:0 1px 0 var(--linea);margin-bottom:18px}
+.vis-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin:6px 0 8px}
+.vis-legenda svg{margin-right:6px;vertical-align:-1px}
