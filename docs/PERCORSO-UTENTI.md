@@ -28,3 +28,17 @@ Risposta `{ "ricevute": n, "ultimoId": id }`. Le righe esistenti vengono aggiorn
 
 - Back office: la chiave sta nel secret GitHub `SHOP_STATISTICHE_CHIAVE` (valore = `InvioVip_Chiave` del Web.config dello shop); la pubblicazione la scrive in `percorso.json` accanto al programma. Sulla VPS, una volta, PowerShell come amministratore: `setup-admin.ps1 -Database` (tabella e lettura dei log). In alternativa al secret: `setup-admin.ps1 -ChiaveShop` (la salva in `admin.json`, che vince su percorso.json).
 - Shop: classe `InvioStatisticheVip` (timer nell'applicazione), tabella `tblShop_InvioVip` su WooowEcomm, `appSettings` `InvioVip_Url`, `InvioVip_Chiave`, `InvioVip_DaData`. Il primo invio manda lo storico dalla data indicata.
+
+## Sito e shop nella stessa visita (Visite → dettaglio)
+
+Il sito (`assets/provenienza.js`) aggiunge a ogni link e modulo verso `shop.beactive.it/Shop_Plus.aspx` il codice casuale della visita (`bv`, da `sessionStorage` `be-sessione`) e, solo con il consenso alle statistiche, quello del browser (`bvv`, `be-visitatore`). Lo shop li tiene in sessione (`Site_Plus.Master.cs`, `LeggiCodiceVisita`/`ConfigVisita`) e `Scripts/traccia-shop.js` manda a `/admin/api/visite` (stesso endpoint e stesse tabelle del sito, `appSettings` `VisiteVip_Url`) questi eventi:
+
+| Tipo | Dettaglio | Valore |
+|---|---|---|
+| `shop-passo` | nome del passo, offerta, metodo di pagamento | 1 Offerte, 2 Indirizzo, 3 Esito copertura, 4 Dati personali, 5 Migrazione, 6 Pagamento, 7 Riepilogo, 8 Ordine fatto |
+| `shop-tempo` | `<passo> <nome> · ultimo campo: <campo>` | secondi attivi sul passo |
+| `shop-campo` | nome del campo (per le scelte: `campo = opzione`), mai il testo digitato | 1 compilato, 0 vuoto |
+| `shop-errore` | messaggio mostrato (alert o riquadro di errore) | |
+| `clic` | testo del pulsante | |
+
+Chi entra direttamente nello shop riceve un codice nuovo (`sh…`) e una visita con ingresso `shop.beactive.it/Shop_Plus.aspx`. In Visite: colonna/filtri «Arrivate nello shop», «Nello shop senza ordine», «Con ordine completato», tabella del giorno «Nello shop, passo per passo» (visite arrivate e tempo medio per passo) e «Messaggi di errore nello shop». Nessuna modifica alle tabelle: il passo massimo e il tempo nello shop si calcolano da `VisiteEventi`.

@@ -193,6 +193,12 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .vis-linea li.vis-pagina::before{background:var(--verde)}.vis-linea li.vis-copertura::before,.vis-linea li.vis-shop::before{background:#ff5e13}
 .vis-linea li.vis-pagina{font-weight:600;margin-top:8px}
 .vis-linea time{font-variant-numeric:tabular-nums}.vis-linea small{opacity:.7}
+/* passi dello shop nella stessa linea del tempo */
+.vis-linea li.vis-shop-passo{font-weight:600;margin-top:8px;background:#fff4ec;border-radius:8px}.vis-linea li.vis-shop-passo::before{background:#ff5e13;width:13px;height:13px;left:-8px}
+.vis-linea li.vis-shop-errore{color:#b3261e}.vis-linea li.vis-shop-errore::before{background:#b3261e}
+.vis-linea li.vis-shop-campo,.vis-linea li.vis-shop-tempo{font-size:13.5px}
+.vis-azioni .pill.ordine{background:#ff5e13;color:#fff}
+.vis-imbuto td.barra{width:40%}.vis-imbuto progress{width:100%;height:12px;accent-color:#ff5e13}
 @media (max-width:900px){.vis-due{grid-template-columns:1fr}}
 /* Percorso utenti */
 .riquadri{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:8px 0 20px}

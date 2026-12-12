@@ -5,7 +5,7 @@
 <div class="intesta">
   <h1>Visite del sito</h1>
 </div>
-<p class="sub">Il comportamento dei visitatori di www.beactive.it, giorno per giorno (ora italiana). Tutte le visite sono registrate in forma anonima, con un codice casuale della sola visita; chi accetta le statistiche di Google Analytics viene anche riconosciuto quando torna. Niente IP, niente nomi, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi. I dati si cancellano dopo 13 mesi.</p>
+<p class="sub">Il comportamento dei visitatori di www.beactive.it e poi nello shop (shop.beactive.it), giorno per giorno (ora italiana): il sito passa allo shop lo stesso codice della visita, quindi sito e shop sono un'unica sequenza. Tutte le visite sono registrate in forma anonima, con un codice casuale della sola visita; chi accetta le statistiche di Google Analytics viene anche riconosciuto quando torna. Niente IP, niente nomi, niente testi digitati nei moduli. Le scelte sul banner sono solo conteggi. I dati si cancellano dopo 13 mesi.</p>
 
 @if (!Model.Disponibile)
 {
@@ -54,6 +54,7 @@ else
       <div><small>Rimbalzi</small><b>@M.Perc(rimbalzi, t.Count)</b><span>1 pagina e meno di 10 s</span></div>
       <div><small>Verifiche copertura</small><b>@t.Sum(s => s.Verifiche)</b><span>@t.Count(s => s.Verifiche > 0) visite</span></div>
       <div><small>Clic verso lo shop</small><b>@t.Sum(s => s.Shop)</b><span>@t.Count(s => s.Shop > 0) visite</span></div>
+      <div><small>Arrivate nello shop</small><b>@t.Count(s => s.NelloShop)</b><span>@t.Count(s => s.Ordine) con ordine completato</span></div>
       <div><small>Bea aperta</small><b>@t.Sum(s => s.Bea)</b><span>@t.Count(s => s.Bea > 0) visite</span></div>
       <div><small>Tasto indietro</small><b>@t.Sum(s => s.Indietro)</b><span>@t.Count(s => s.Indietro > 0) visite</span></div>
     </div>
@@ -85,6 +86,29 @@ else
         </div>
       </div>
 
+      @if (t.Any(s => s.NelloShop))
+      {
+        var nShop = t.Count(s => s.NelloShop);
+        <h3>Nello shop, passo per passo</h3>
+        <p class="nota">Quante visite sono arrivate almeno fino a ogni passo, e quanto tempo attivo ci hanno passato in media. Le visite entrate direttamente nello shop, senza passare dal sito, hanno l'ingresso «shop.beactive.it».</p>
+        <table class="elenco vis-imbuto"><thead><tr><th>Passo</th><th>Visite arrivate</th><th>sul totale nello shop</th><th class="barra"></th><th>Tempo medio nel passo</th></tr></thead><tbody>
+        @for (var p = 1; p <= BeactiveAdmin.Servizi.Visite.PassoOrdine; p++)
+        {
+          var arrivate = t.Count(s => s.ShopPasso >= p); // passo più avanzato raggiunto dalla visita
+          var riga = Model.Shop.FirstOrDefault(x => x.Passo == p);
+          <tr><td>@BeactiveAdmin.Servizi.Visite.PassoShop(p)</td><td>@arrivate</td><td>@M.Perc(arrivate, nShop)</td>
+            <td class="barra"><progress max="@Math.Max(nShop, 1)" value="@arrivate"></progress></td><td>@(riga.Passo == p ? M.Durata(riga.SecondiMedi) : "–")</td></tr>
+        }
+        </tbody></table>
+        @if (Model.ErroriShop.Count > 0)
+        {
+          <h3>Messaggi di errore nello shop</h3>
+          <table class="elenco"><thead><tr><th>Messaggio</th><th>Volte</th><th>Visite</th></tr></thead><tbody>
+          @foreach (var er in Model.ErroriShop) { <tr><td>@er.Errore</td><td>@er.Volte</td><td>@er.Visite</td></tr> }
+          </tbody></table>
+        }
+      }
+
       <h3>Pagine più viste</h3>
       <table class="elenco"><thead><tr><th>Pagina</th><th>Viste</th><th>Tempo medio</th><th>Scroll medio</th></tr></thead><tbody>
       @foreach (var p in Model.Pagine)
@@ -100,6 +124,9 @@ else
           <option value="">Tutte le visite</option>
           <option value="copertura" selected="@(Model.Filtro == "copertura")">Con verifica copertura</option>
           <option value="shop" selected="@(Model.Filtro == "shop")">Andate allo shop</option>
+          <option value="nelloshop" selected="@(Model.Filtro == "nelloshop")">Arrivate nello shop</option>
+          <option value="persi" selected="@(Model.Filtro == "persi")">Nello shop senza ordine</option>
+          <option value="ordine" selected="@(Model.Filtro == "ordine")">Con ordine completato</option>
           <option value="bea" selected="@(Model.Filtro == "bea")">Con Bea</option>
           <option value="ads" selected="@(Model.Filtro == "ads")">Da Google Ads</option>
           <option value="ritorno" selected="@(Model.Filtro == "ritorno")">Visitatori di ritorno</option>
@@ -123,7 +150,9 @@ else
             <td>@s.ScrollMax%</td>
             <td class="vis-azioni">
               @if (s.Verifiche > 0) { <span class="pill">copertura: @M.Esito(s.Copertura)</span> }
-              @if (s.Shop > 0) { <span class="pill ok">shop</span> }
+              @if (s.Ordine) { <span class="pill ordine">ordine</span> }
+              else if (s.NelloShop) { <span class="pill ok">shop: @BeactiveAdmin.Servizi.Visite.PassoShop(s.ShopPasso)</span> }
+              else if (s.Shop > 0) { <span class="pill ok">clic verso lo shop</span> }
               @if (s.Bea > 0) { <span class="pill">Bea</span> }
               @if (s.Indietro > 0) { <span class="pill">indietro ×@s.Indietro</span> }
             </td>

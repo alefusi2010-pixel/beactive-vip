@@ -5,6 +5,9 @@
    Se ce n'è più di uno vince l'ultimo nell'indirizzo, come nel vecchio sito. In più:
      CodRiv=XXX → passato così com'è (vince sui codici sopra); codoff=XXX → passato allo shop;
      oppref=... → codice del clic OpenAI Ads, aggiunto all'indirizzo dello shop per il pixel.
+   Codice della visita (consenso.js, back office → Visite): bv = codice casuale della sola visita (sessionStorage 'be-sessione'),
+   bvv = codice del browser solo se c'è il consenso alle statistiche ('be-visitatore'). Lo shop li usa per mettere i suoi passi
+   nella stessa visita (Scripts/traccia-shop.js): nessun dato personale, solo codici casuali.
    Il sito li ricorda per 24 ore (localStorage 'be-ingresso'; un nuovo ingresso con parametri sostituisce il precedente)
    e li aggiunge a ogni link e modulo verso shop.beactive.it/Shop_Plus.aspx. Senza parametri: dalla home GOOGLEMEGA
    (come il vecchio index), dalle altre pagine niente (lo shop usa GOOGLEORG, o il CodRiv nascosto dei comuni, GOOGLECOM). */
@@ -51,13 +54,25 @@
     return u + (u.indexOf('?') < 0 ? '?' : '&') + n + '=' + (n === 'oppref' ? v : encodeURIComponent(v)) + hash;
   }
 
+  function idSalvato(store, k) {
+    try { var d = JSON.parse(store.getItem(k) || 'null'); return d && /^[A-Za-z0-9_-]{10,24}$/.test(d.i) ? d.i : ''; } catch (x) { return ''; }
+  }
+  // codici della visita per lo shop (vedi in cima); vuoto se le visite non sono partite
+  function visita() {
+    var s = idSalvato(sessionStorage, 'be-sessione');
+    if (!s) return null;
+    var v = {}; v.bv = s;
+    var b = idSalvato(localStorage, 'be-visitatore'); if (b) v.bvv = b;
+    return v;
+  }
+
   // 2. link verso lo shop: il CodRiv dell'ingresso sostituisce quello già nel link
   function completaLink(a) {
-    var d = ingresso();
-    if (!d || !SHOP.test(a.href)) return;
-    var h = a.href;
+    if (!SHOP.test(a.href)) return;
+    var d = ingresso() || {}, w = visita() || {}, h = a.href;
     ['CodRiv', 'codoff', 'oppref'].forEach(function (n) { if (d[n]) h = conParametro(h, n, d[n]); });
-    a.href = h;
+    ['bv', 'bvv'].forEach(function (n) { if (w[n]) h = conParametro(h, n, w[n]); });
+    if (h !== a.href) a.href = h;
   }
   function suLink(e) { var a = e.target.closest && e.target.closest('a[href]'); if (a) completaLink(a); }
   document.addEventListener('click', suLink, true);
@@ -66,9 +81,10 @@
 
   // 3. moduli verso lo shop (pagine dei comuni, in POST con CodRiv nascosto): come il vecchio sito, cambia il campo
   document.addEventListener('submit', function (e) {
-    var f = e.target, d = ingresso();
-    if (!d || !f || !f.action || !SHOP.test(f.action)) return;
-    ['CodRiv', 'codoff'].forEach(function (n) {
+    var f = e.target, d = ingresso() || {}, w = visita() || {};
+    if (!f || !f.action || !SHOP.test(f.action)) return;
+    ['CodRiv', 'codoff', 'bv', 'bvv'].forEach(function (n) {
+      if (n === 'bv' || n === 'bvv') { if (!w[n]) return; d[n] = w[n]; }
       if (!d[n]) return;
       var campo = [].filter.call(f.elements, function (el) { return el.name && el.name.toLowerCase() === n.toLowerCase(); })[0];
       if (!campo) { campo = document.createElement('input'); campo.type = 'hidden'; campo.name = n; f.appendChild(campo); }

@@ -20,6 +20,8 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     public List<Servizi.Visite.Sessione> Tutte { get; private set; } = [];
     public List<Servizi.Visite.Sessione> Elenco { get; private set; } = [];
     public List<(string Pagina, int Viste, int SecondiMedi, int ScrollMedio)> Pagine { get; private set; } = [];
+    public List<(int Passo, int Visite, int SecondiMedi)> Shop { get; private set; } = [];
+    public List<(string Errore, int Volte, int Visite)> ErroriShop { get; private set; } = [];
 
     public void OnGet()
     {
@@ -31,11 +33,16 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         Consensi = visite.ConsensiGiorno(Scelto);
         Tutte = visite.SessioniGiorno(Scelto);
         Pagine = visite.PagineGiorno(Scelto);
+        Shop = visite.ShopGiorno(Scelto);
+        ErroriShop = visite.ErroriShopGiorno(Scelto);
         IEnumerable<Servizi.Visite.Sessione> e = Tutte;
         e = Filtro switch
         {
             "copertura" => e.Where(s => s.Verifiche > 0),
-            "shop" => e.Where(s => s.Shop > 0),
+            "shop" => e.Where(s => s.Shop > 0 || s.NelloShop),
+            "nelloshop" => e.Where(s => s.NelloShop),
+            "ordine" => e.Where(s => s.Ordine),
+            "persi" => e.Where(s => s.NelloShop && !s.Ordine),
             "bea" => e.Where(s => s.Bea > 0),
             "ads" => e.Where(s => s.Gclid || (s.Mezzo ?? "").Contains("cpc", StringComparison.OrdinalIgnoreCase)),
             "ritorno" => e.Where(s => s.VisitePrecedenti > 0),
