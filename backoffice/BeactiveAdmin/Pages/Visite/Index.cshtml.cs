@@ -12,6 +12,16 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     [BindProperty(SupportsGet = true)] public string? Giorno { get; set; }
     [BindProperty(SupportsGet = true)] public string? Filtro { get; set; }
     [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+    // tabella "Pagine viste": ricerca, righe per pagina, numero di pagina
+    [BindProperty(SupportsGet = true)] public string? Pq { get; set; }
+    [BindProperty(SupportsGet = true)] public int? Pn { get; set; }
+    [BindProperty(SupportsGet = true)] public int? Pp { get; set; }
+    public static readonly int[] RighePossibili = [10, 50, 100, 200, 500];
+    public int Righe => Pn is { } n && RighePossibili.Contains(n) ? n : 50;
+    public int PagineTotali { get; private set; }
+    public int PagineTrovate { get; private set; }
+    public int PaginaCorrente { get; private set; } = 1;
+    public int PaginaUltima => Math.Max(1, (PagineTrovate + Righe - 1) / Righe);
 
     public bool Disponibile { get; private set; }
     public List<Servizi.Visite.GiornoVisite> Giorni { get; private set; } = [];
@@ -32,7 +42,13 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         Scelto = DateOnly.TryParseExact(Giorno, "yyyy-MM-dd", out var g) ? g : oggi;
         Consensi = visite.ConsensiGiorno(Scelto);
         Tutte = visite.SessioniGiorno(Scelto);
-        Pagine = visite.PagineGiorno(Scelto);
+        var pagine = visite.PagineGiorno(Scelto);
+        PagineTotali = pagine.Count;
+        if (!string.IsNullOrWhiteSpace(Pq))
+            pagine = pagine.Where(p => p.Pagina.Contains(Pq.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
+        PagineTrovate = pagine.Count;
+        PaginaCorrente = Math.Clamp(Pp ?? 1, 1, PaginaUltima);
+        Pagine = pagine.Skip((PaginaCorrente - 1) * Righe).Take(Righe).ToList();
         Fasce = CalcolaFasce(Tutte);
         Shop = visite.ShopGiorno(Scelto);
         ErroriShop = visite.ErroriShopGiorno(Scelto);
@@ -71,6 +87,15 @@ public class IndexModel(Servizi.Visite visite) : PageModel
             ? new Fascia(i, l.Count, l.Count(s => s.Verifiche > 0), l.Count(s => s.Shop > 0), l.Count(s => s.Bea > 0), l.Count(s => s.Riconoscibile))
             : new Fascia(i, 0, 0, 0, 0, 0)).ToList();
     }
+
+    /// <summary>Indirizzo cliccabile di una pagina registrata (percorso di www.beactive.it o host + percorso, es. shop).</summary>
+    public static string Link(string pagina) => pagina.StartsWith('/') ? "https://www.beactive.it" + pagina : "https://" + pagina;
+
+    /// <summary>Parametri della pagina corrente, per i link della tabella "Pagine viste".</summary>
+    public Dictionary<string, string> Parametri(int pagina) => new()
+    {
+        ["giorno"] = Scelto.ToString("yyyy-MM-dd"), ["filtro"] = Filtro ?? "", ["q"] = Q ?? "", ["pq"] = Pq ?? "", ["pn"] = Righe.ToString(), ["pp"] = pagina.ToString(),
+    };
 
     public static string Durata(int secondi) => secondi < 60 ? $"{secondi} s" : secondi < 3600 ? $"{secondi / 60} min {secondi % 60:00} s" : $"{secondi / 3600} h {secondi % 3600 / 60} min";
     public static string Perc(int n, int tot) => tot == 0 ? "–" : (100.0 * n / tot).ToString("0", It) + "%";

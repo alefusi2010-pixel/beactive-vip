@@ -250,13 +250,13 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         """, [("@s", id)], r => new Evento(r.GetDateTime(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2),
             r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetInt32(4)));
 
-    /// <summary>Pagine più viste nel giorno, con tempo medio e scroll medio.</summary>
+    /// <summary>Tutte le pagine viste nel giorno, dalla più vista, con tempo medio e scroll medio.</summary>
     public List<(string Pagina, int Viste, int SecondiMedi, int ScrollMedio)> PagineGiorno(DateOnly g) => !Disponibile ? [] : Leggi("""
-        SELECT TOP (30) e.Pagina, SUM(CASE WHEN e.Tipo = 'pagina' THEN 1 ELSE 0 END),
+        SELECT e.Pagina, SUM(CASE WHEN e.Tipo = 'pagina' THEN 1 ELSE 0 END),
           COALESCE(AVG(CASE WHEN e.Tipo = 'tempo' THEN e.Valore END), 0), COALESCE(AVG(CASE WHEN e.Tipo = 'tempo' THEN TRY_CAST(e.Dettaglio AS int) END), 0)
         FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni s ON s.Sessione = e.Sessione
         WHERE s.Giorno = @g AND e.Pagina IS NOT NULL AND e.Tipo IN ('pagina', 'tempo')
-        GROUP BY e.Pagina ORDER BY 2 DESC
+        GROUP BY e.Pagina ORDER BY 2 DESC, e.Pagina
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetString(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)));
 
     /// <summary>Shop nel giorno, passo per passo: visite arrivate fin lì (passo massimo raggiunto) e tempo medio passato nel passo.</summary>
