@@ -74,6 +74,10 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("assistente", ctx => RateLimitPartition.GetSlidingWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
         _ => new SlidingWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(10), SegmentsPerWindow = 5 }));
+    // Visite del sito: un lotto ogni ~10 secondi per scheda aperta e al cambio pagina (l'IP serve solo al limite, non si salva)
+    o.AddPolicy("visite", ctx => RateLimitPartition.GetSlidingWindowLimiter(
+        ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
+        _ => new SlidingWindowRateLimiterOptions { PermitLimit = 300, Window = TimeSpan.FromMinutes(5), SegmentsPerWindow = 5 }));
     // Autocomplete indirizzi della verifica copertura: una richiesta per tasto (con attesa di 220 ms), quindi limite largo
     o.AddPolicy("indirizzi", ctx => RateLimitPartition.GetSlidingWindowLimiter(
         ctx.Connection.RemoteIpAddress?.ToString() ?? "x",
@@ -86,6 +90,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizePage("/Utenti", "Amministratore");
     o.Conventions.AuthorizePage("/Registro", "Amministratore");
     o.Conventions.AuthorizeFolder("/Bea", "Amministratore");
+    o.Conventions.AuthorizeFolder("/Visite", "Amministratore");
 });
 builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
@@ -99,6 +104,8 @@ builder.Services.AddSingleton<ImportazioneNews>();
 builder.Services.AddSingleton<BeaDb>();
 builder.Services.AddSingleton<AddestramentoBea>();
 builder.Services.AddSingleton<ConversazioniBea>();
+builder.Services.AddSingleton<Visite>();
+builder.Services.AddHostedService<PuliziaVisite>();
 builder.Services.AddHttpClient<Assistente>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
 builder.Services.AddHttpClient<Indirizzi>();
@@ -114,6 +121,7 @@ app.Use(async (ctx, next) =>
 {
     if (ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value.SoloPubblico
         && !ctx.Request.Path.StartsWithSegments("/api/assistente", StringComparison.OrdinalIgnoreCase)
+        && !ctx.Request.Path.StartsWithSegments("/api/visite", StringComparison.OrdinalIgnoreCase)
         && !ctx.Request.Path.StartsWithSegments("/api/indirizzo", StringComparison.OrdinalIgnoreCase)
         && !ctx.Request.Path.StartsWithSegments("/indirizzo", StringComparison.OrdinalIgnoreCase)
         && !ctx.Request.Path.StartsWithSegments("/avvio", StringComparison.OrdinalIgnoreCase))
@@ -139,7 +147,7 @@ app.Use(async (ctx, next) =>
 {
     var opz = ctx.RequestServices.GetRequiredService<IOptions<Opzioni>>().Value;
     if (opz.ForzaHttps && !ctx.Request.IsHttps && !ctx.Request.Host.Host.Equals("localhost", StringComparison.OrdinalIgnoreCase)
-        && !ctx.Request.Path.StartsWithSegments("/api/assistente") && !ctx.Request.Path.StartsWithSegments("/avvio")
+        && !ctx.Request.Path.StartsWithSegments("/api/assistente") && !ctx.Request.Path.StartsWithSegments("/api/visite") && !ctx.Request.Path.StartsWithSegments("/avvio")
         && !ctx.Request.Path.StartsWithSegments("/indirizzo") && !ctx.Request.Path.StartsWithSegments("/api/indirizzo"))
     {
         ctx.Response.Redirect($"https://{ctx.Request.Host}{ctx.Request.PathBase}{ctx.Request.Path}{ctx.Request.QueryString}", permanent: false);
@@ -198,6 +206,23 @@ app.MapPost("/api/assistente", async (HttpContext ctx, Assistente assistente, Ca
     var esito = await assistente.RispondiAsync(chat, ct, conv);
     return Results.Json(new { testo = esito.Testo, errore = esito.Errore, indirizzo = esito.Indirizzo });
 }).AllowAnonymous().RequireRateLimiting("assistente").DisableAntiforgery();
+
+// Visite del sito (assets/consenso.js, solo con il consenso alle statistiche): eventi della sessione e conteggio anonimo
+// delle scelte sul banner. Il corpo arriva da navigator.sendBeacon come testo JSON (niente preflight CORS).
+app.MapPost("/api/visite", async (HttpContext ctx, Visite visite, CancellationToken ct) =>
+{
+    if (ctx.Request.ContentLength is > 32_768) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+    Visite.LottoIn? lotto;
+    try { lotto = await System.Text.Json.JsonSerializer.DeserializeAsync<Visite.LottoIn>(ctx.Request.Body, OpzioniVisite.Json, ct); }
+    catch (System.Text.Json.JsonException) { return Results.BadRequest(); }
+    if (lotto is null) return Results.BadRequest();
+    return await visite.Registra(lotto, ctx.Request.Headers.UserAgent.ToString(), ct) ? Results.NoContent() : Results.BadRequest();
+}).AllowAnonymous().RequireRateLimiting("visite").DisableAntiforgery();
+app.MapPost("/api/visite/consenso", async (HttpContext ctx, Visite visite, string? scelta, CancellationToken ct) =>
+{
+    await visite.Consenso(scelta, ct);
+    return Results.NoContent();
+}).AllowAnonymous().RequireRateLimiting("visite").DisableAntiforgery();
 
 // Autocomplete indirizzi della verifica copertura (pubblico, senza login). Il sito chiama /api/indirizzo/...
 // (applicazione IIS /api); sotto /admin restano raggiungibili anche come /admin/api/indirizzo/...
@@ -295,4 +320,9 @@ static class Console_
         Console.WriteLine();
         return sb.ToString();
     }
+}
+
+static class OpzioniVisite
+{
+    public static readonly System.Text.Json.JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true, MaxDepth = 8 };
 }

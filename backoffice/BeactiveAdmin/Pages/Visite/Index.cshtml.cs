@@ -1,0 +1,58 @@
+using System.Globalization;
+using BeactiveAdmin.Servizi;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+namespace BeactiveAdmin.Pages.Visite;
+
+/// <summary>Visite → il comportamento dei visitatori del sito, giorno per giorno.</summary>
+public class IndexModel(Servizi.Visite visite) : PageModel
+{
+    public static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
+    [BindProperty(SupportsGet = true)] public string? Giorno { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Filtro { get; set; }
+    [BindProperty(SupportsGet = true)] public string? Q { get; set; }
+
+    public bool Disponibile { get; private set; }
+    public List<Servizi.Visite.GiornoVisite> Giorni { get; private set; } = [];
+    public DateOnly Scelto { get; private set; }
+    public Servizi.Visite.Consensi Consensi { get; private set; } = new(0, 0, 0, 0);
+    public List<Servizi.Visite.Sessione> Tutte { get; private set; } = [];
+    public List<Servizi.Visite.Sessione> Elenco { get; private set; } = [];
+    public List<(string Pagina, int Viste, int SecondiMedi, int ScrollMedio)> Pagine { get; private set; } = [];
+
+    public void OnGet()
+    {
+        Disponibile = visite.Disponibile;
+        if (!Disponibile) return;
+        Giorni = visite.Giorni();
+        var oggi = DateOnly.FromDateTime(Servizi.Visite.Locale(DateTime.UtcNow));
+        Scelto = DateOnly.TryParseExact(Giorno, "yyyy-MM-dd", out var g) ? g : oggi;
+        Consensi = visite.ConsensiGiorno(Scelto);
+        Tutte = visite.SessioniGiorno(Scelto);
+        Pagine = visite.PagineGiorno(Scelto);
+        IEnumerable<Servizi.Visite.Sessione> e = Tutte;
+        e = Filtro switch
+        {
+            "copertura" => e.Where(s => s.Verifiche > 0),
+            "shop" => e.Where(s => s.Shop > 0),
+            "bea" => e.Where(s => s.Bea > 0),
+            "ads" => e.Where(s => s.Gclid || (s.Mezzo ?? "").Contains("cpc", StringComparison.OrdinalIgnoreCase)),
+            "ritorno" => e.Where(s => s.VisitePrecedenti > 0),
+            "rimbalzo" => e.Where(s => s.Pagine <= 1 && s.SecondiAttivi < 10),
+            _ => e,
+        };
+        if (!string.IsNullOrWhiteSpace(Q))
+            e = e.Where(s => $"{s.Origine} {s.Ingresso} {s.CodRiv} {s.Campagna} {s.Dispositivo} {s.Browser}".Contains(Q.Trim(), StringComparison.OrdinalIgnoreCase));
+        Elenco = e.ToList();
+    }
+
+    public static string Durata(int secondi) => secondi < 60 ? $"{secondi} s" : secondi < 3600 ? $"{secondi / 60} min {secondi % 60:00} s" : $"{secondi / 3600} h {secondi % 3600 / 60} min";
+    public static string Perc(int n, int tot) => tot == 0 ? "–" : (100.0 * n / tot).ToString("0", It) + "%";
+    public static string Ora(DateTime utc) => Servizi.Visite.Locale(utc).ToString("HH:mm", It);
+    public static string GiornoLungo(DateOnly g) { var s = g.ToString("dddd d MMMM yyyy", It); return char.ToUpper(s[0]) + s[1..]; }
+    public static string Esito(string? e) => e switch
+    {
+        "ftth_of" => "FTTH 2,5 Giga", "ftth" => "FTTH", "fttc" => "FTTC", "adsl" => "solo ADSL", "nessuna" => "non coperto", null or "" => "", _ => e,
+    };
+}
