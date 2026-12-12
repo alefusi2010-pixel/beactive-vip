@@ -155,13 +155,35 @@ else
         }
       }
 
-      <h3>Pagine più viste</h3>
+      <h3 id="pagine">Pagine viste</h3>
+      <form method="get" action="#pagine" class="filtri">
+        <input type="hidden" name="giorno" value="@Model.Scelto.ToString("yyyy-MM-dd")">
+        <input type="hidden" name="filtro" value="@Model.Filtro">
+        <input type="hidden" name="q" value="@Model.Q">
+        <input type="search" name="pq" value="@Model.Pq" placeholder="Cerca pagina…" aria-label="Cerca pagina">
+        <label>Mostra
+          <select name="pn" onchange="this.form.submit()">
+          @foreach (var n in M.RighePossibili) { <option value="@n" selected="@(n == Model.Righe)">@n</option> }
+          </select>
+        </label>
+        <button class="btn">Cerca</button>
+      </form>
+      <p class="nota">@(Model.PagineTrovate == Model.PagineTotali ? $"{Model.PagineTotali} pagine viste nel giorno" : $"{Model.PagineTrovate} pagine trovate su {Model.PagineTotali}")@(Model.PagineTrovate > 0 ? $" · righe {(Model.PaginaCorrente - 1) * Model.Righe + 1}–{Math.Min(Model.PaginaCorrente * Model.Righe, Model.PagineTrovate)}" : "")</p>
       <table class="elenco"><thead><tr><th>Pagina</th><th>Viste</th><th>Tempo medio</th><th>Scroll medio</th></tr></thead><tbody>
       @foreach (var p in Model.Pagine)
       {
-        <tr><td><a href="https://www.beactive.it@(p.Pagina)" target="_blank" rel="noopener">@p.Pagina</a></td><td>@p.Viste</td><td>@M.Durata(p.SecondiMedi)</td><td>@p.ScrollMedio%</td></tr>
+        <tr><td><a href="@M.Link(p.Pagina)" target="_blank" rel="noopener">@p.Pagina</a></td><td>@p.Viste</td><td>@M.Durata(p.SecondiMedi)</td><td>@p.ScrollMedio%</td></tr>
       }
       </tbody></table>
+      @if (Model.Pagine.Count == 0) { <p class="nota">Nessuna pagina trovata.</p> }
+      @if (Model.PaginaUltima > 1)
+      {
+        <nav class="filtri" aria-label="Pagine della tabella">
+          @if (Model.PaginaCorrente > 1) { <a class="btn" asp-page="/Visite/Index" asp-all-route-data="Model.Parametri(Model.PaginaCorrente - 1)" asp-fragment="pagine">‹ Precedenti</a> }
+          <span>Pagina @Model.PaginaCorrente di @Model.PaginaUltima</span>
+          @if (Model.PaginaCorrente < Model.PaginaUltima) { <a class="btn" asp-page="/Visite/Index" asp-all-route-data="Model.Parametri(Model.PaginaCorrente + 1)" asp-fragment="pagine">Successive ›</a> }
+        </nav>
+      }
 
       <h3>Visite una per una</h3>
       <form method="get" class="filtri">
@@ -178,6 +200,8 @@ else
           <option value="ritorno" selected="@(Model.Filtro == "ritorno")">Visitatori di ritorno</option>
           <option value="rimbalzo" selected="@(Model.Filtro == "rimbalzo")">Rimbalzi</option>
         </select>
+        <input type="hidden" name="pq" value="@Model.Pq">
+        <input type="hidden" name="pn" value="@Model.Righe">
         <input type="search" name="q" value="@Model.Q" placeholder="Cerca origine, pagina, codice rivenditore…">
         <button class="btn">Filtra</button>
       </form>
