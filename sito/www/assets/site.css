@@ -875,3 +875,4 @@ main#main:has(> .pro-band.pg-band){display:block}
 
 /* Bea non c'è sul telefono (vedi assistente.js): via anche i collegamenti che la aprono */
 @media (max-width:768px){[data-apri-bea]{display:none !important}}
+.fine.fine-pagina{margin:36px 0 28px;font-size:13px;line-height:1.5}
