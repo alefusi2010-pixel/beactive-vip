@@ -1,0 +1,328 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Microsoft.Data.SqlClient;
+
+namespace BeactiveAdmin.Servizi;
+
+/// <summary>Comportamento dei visitatori di www.beactive.it (back office → Visite).
+/// Statistiche di prima parte equiparate ai cookie tecnici (assets/consenso.js): tutte le visite con un codice casuale della
+/// sola visita; con il consenso alle statistiche anche il codice del browser che riconosce le visite successive.
+/// Niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.</summary>
+public sealed partial class Visite(Database database, ILogger<Visite> log)
+{
+    public const int GiorniConservati = 395;
+    static readonly string[] Tipi = ["pagina", "scroll", "tempo", "clic", "copertura", "shop", "bea", "indietro"];
+    static readonly string[] Scelte = ["mostrato", "accetta", "rifiuta", "personalizza"];
+
+    bool? _ok;
+    DateTime _controllo;
+
+    public bool Disponibile
+    {
+        get
+        {
+            if (_ok == true) return true;
+            if (_ok == false && DateTime.UtcNow < _controllo) return false;
+            _controllo = DateTime.UtcNow.AddMinutes(5);
+            if (!database.Configurato) return (_ok = false).Value;
+            try
+            {
+                using var cn = new SqlConnection(database.Stringa);
+                cn.Open();
+                using var cmd = cn.CreateCommand();
+                cmd.CommandText = "SELECT CASE WHEN OBJECT_ID(N'dbo.VisiteSessioni', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.VisiteEventi', N'U') IS NOT NULL AND OBJECT_ID(N'dbo.VisiteConsensi', N'U') IS NOT NULL THEN 1 ELSE 0 END";
+                _ok = (int)cmd.ExecuteScalar()! == 1;
+                if (_ok == false) log.LogWarning("Tabelle delle visite assenti: lanciare database/beactive-vip.sql");
+            }
+            catch (SqlException e) { log.LogWarning(e, "Database non raggiungibile per le visite"); _ok = false; }
+            return _ok.Value;
+        }
+    }
+
+    // ---------- raccolta ----------
+
+    public sealed record EventoIn(string? T, long? O, string? P, string? D, int? X);
+    public sealed record MetaIn(string? Ref, string? Ing, string? Us, string? Um, string? Uc, string? Cr, bool? G, int? W);
+    public sealed record LottoIn(string? S, string? V, MetaIn? M, List<EventoIn>? E);
+
+    /// <summary>Salva un lotto di eventi di una sessione. false = lotto non valido (scartato).</summary>
+    public async Task<bool> Registra(LottoIn l, string? userAgent, CancellationToken ct)
+    {
+        if (!Disponibile) return false;
+        if (!Id(l.S) || !Id(l.V) || l.E is not { Count: > 0 and <= 60 }) return false;
+        if (Bot(userAgent)) return true; // accettato ma non salvato
+
+        var ora = DateTime.UtcNow;
+        var eventi = new List<(DateTime Ora, string Tipo, string? Pagina, string? Det, int? Val)>();
+        foreach (var e in l.E)
+        {
+            var tipo = (e.T ?? "").ToLowerInvariant();
+            if (!Tipi.Contains(tipo)) continue;
+            var quando = e.O is { } ms && ms > 0 ? DateTimeOffset.FromUnixTimeMilliseconds(Math.Clamp(ms, 0, 253402300799000)).UtcDateTime : ora;
+            if (quando > ora.AddMinutes(2) || quando < ora.AddHours(-6)) quando = ora;
+            int? val = e.X is { } x ? Math.Clamp(x, 0, tipo == "tempo" ? 7200 : 100000) : null;
+            eventi.Add((quando, tipo, Percorso(e.P), Pulisci(e.D, 300), val));
+        }
+        if (eventi.Count == 0) return false;
+
+        var m = l.M;
+        var primo = eventi.Min(e => e.Ora);
+        var ultimo = eventi.Max(e => e.Ora);
+        int Conta(string t) => eventi.Count(e => e.Tipo == t);
+        var copertura = eventi.LastOrDefault(e => e.Tipo == "copertura").Det;
+        var scroll = eventi.Where(e => e.Tipo is "scroll" or "tempo").Select(e => e.Tipo == "scroll" ? e.Val ?? 0 : 0).DefaultIfEmpty(0).Max();
+        var attivi = eventi.Where(e => e.Tipo == "tempo").Sum(e => e.Val ?? 0);
+        var (disp, browser) = Dispositivo(userAgent, m?.W);
+
+        try
+        {
+            await using var cn = await database.Apri(ct);
+            await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);
+            await using (var cmd = cn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = """
+                    UPDATE dbo.VisiteSessioni WITH (UPDLOCK, HOLDLOCK) SET
+                      Fine = CASE WHEN @fine > Fine THEN @fine ELSE Fine END,
+                      Inizio = CASE WHEN @inizio < Inizio THEN @inizio ELSE Inizio END,
+                      Pagine = Pagine + @pagine, Verifiche = Verifiche + @verifiche, Shop = Shop + @shop, Bea = Bea + @bea,
+                      Indietro = Indietro + @indietro, SecondiAttivi = SecondiAttivi + @attivi,
+                      ScrollMax = CASE WHEN @scroll > ScrollMax THEN @scroll ELSE ScrollMax END,
+                      Copertura = COALESCE(@copertura, Copertura)
+                    WHERE Sessione = @s;
+                    IF @@ROWCOUNT = 0
+                      INSERT dbo.VisiteSessioni (Sessione, Visitatore, Giorno, Inizio, Fine, Pagine, Ingresso, Referrer, Sorgente, Mezzo, Campagna, CodRiv, Gclid,
+                        Dispositivo, Browser, Copertura, Verifiche, Shop, Bea, Indietro, ScrollMax, SecondiAttivi)
+                      VALUES (@s, @v, @giorno, @inizio, @fine, @pagine, @ingresso, @ref, @sorgente, @mezzo, @campagna, @codriv, @gclid,
+                        @disp, @browser, @copertura, @verifiche, @shop, @bea, @indietro, @scroll, @attivi);
+                    """;
+                void P(string n, object? v) { var p = cmd.Parameters.AddWithValue(n, v ?? DBNull.Value); if (v is string) p.SqlDbType = System.Data.SqlDbType.NVarChar; }
+                P("@s", l.S); P("@v", l.V); P("@giorno", DateOnly.FromDateTime(Locale(primo)).ToDateTime(TimeOnly.MinValue));
+                P("@inizio", primo); P("@fine", ultimo);
+                P("@pagine", Conta("pagina")); P("@verifiche", Conta("copertura")); P("@shop", Conta("shop")); P("@bea", Conta("bea"));
+                P("@indietro", Conta("indietro")); P("@attivi", attivi); P("@scroll", scroll); P("@copertura", copertura);
+                P("@ingresso", Percorso(m?.Ing)); P("@ref", Host(m?.Ref)); P("@sorgente", Pulisci(m?.Us, 100)); P("@mezzo", Pulisci(m?.Um, 60));
+                P("@campagna", Pulisci(m?.Uc, 150)); P("@codriv", Pulisci(m?.Cr, 40)); P("@gclid", m?.G == true);
+                P("@disp", disp); P("@browser", browser);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+            foreach (var e in eventi)
+            {
+                await using var cmd = cn.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = "INSERT dbo.VisiteEventi (Sessione, Ora, Tipo, Pagina, Dettaglio, Valore) VALUES (@s, @o, @t, @p, @d, @x)";
+                cmd.Parameters.AddWithValue("@s", l.S);
+                cmd.Parameters.AddWithValue("@o", e.Ora);
+                cmd.Parameters.AddWithValue("@t", e.Tipo);
+                cmd.Parameters.AddWithValue("@p", (object?)e.Pagina ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@d", (object?)e.Det ?? DBNull.Value);
+                cmd.Parameters.AddWithValue("@x", (object?)e.Val ?? DBNull.Value);
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+            await tx.CommitAsync(ct);
+            return true;
+        }
+        catch (SqlException e) { log.LogWarning(e, "Visite: lotto non salvato"); return false; }
+    }
+
+    /// <summary>Conteggio anonimo delle scelte sul banner (nessun identificativo).</summary>
+    public async Task Consenso(string? scelta, CancellationToken ct)
+    {
+        scelta = (scelta ?? "").ToLowerInvariant();
+        if (!Scelte.Contains(scelta) || !Disponibile) return;
+        try
+        {
+            await using var cn = await database.Apri(ct);
+            await using var cmd = cn.CreateCommand();
+            cmd.CommandText = """
+                UPDATE dbo.VisiteConsensi WITH (UPDLOCK, HOLDLOCK) SET Numero = Numero + 1 WHERE Giorno = @g AND Scelta = @s;
+                IF @@ROWCOUNT = 0 INSERT dbo.VisiteConsensi (Giorno, Scelta, Numero) VALUES (@g, @s, 1);
+                """;
+            cmd.Parameters.AddWithValue("@g", DateOnly.FromDateTime(Locale(DateTime.UtcNow)).ToDateTime(TimeOnly.MinValue));
+            cmd.Parameters.AddWithValue("@s", scelta);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+        catch (SqlException e) { log.LogWarning(e, "Visite: consenso non contato"); }
+    }
+
+    /// <summary>Cancella i dati più vecchi di <see cref="GiorniConservati"/> giorni.</summary>
+    public async Task Pulizia(CancellationToken ct)
+    {
+        if (!Disponibile) return;
+        await using var cn = await database.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandTimeout = 300;
+        cmd.CommandText = """
+            DECLARE @limite datetime2(0) = DATEADD(day, -@giorni, SYSUTCDATETIME());
+            DELETE TOP (50000) FROM dbo.VisiteEventi WHERE Ora < @limite;
+            DELETE FROM dbo.VisiteSessioni WHERE Fine < @limite;
+            DELETE FROM dbo.VisiteConsensi WHERE Giorno < CAST(@limite AS date);
+            """;
+        cmd.Parameters.AddWithValue("@giorni", GiorniConservati);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
+    // ---------- lettura per il back office ----------
+
+    public sealed record GiornoVisite(DateOnly Giorno, int Sessioni, int Visitatori, int Verifiche, int Shop);
+    public sealed record Consensi(int Mostrato, int Accetta, int Rifiuta, int Personalizza);
+    public sealed record Sessione(string Id, string Visitatore, DateTime Inizio, DateTime Fine, int Pagine, string? Ingresso, string? Referrer,
+        string? Sorgente, string? Mezzo, string? Campagna, string? CodRiv, bool Gclid, string? Dispositivo, string? Browser, string? Copertura,
+        int Verifiche, int Shop, int Bea, int Indietro, int ScrollMax, int SecondiAttivi, int VisitePrecedenti)
+    {
+        public TimeSpan Durata => Fine - Inizio;
+        /// <summary>false = visitatore senza consenso alle statistiche: codice della sola visita, non riconoscibile nelle visite successive.</summary>
+        public bool Riconoscibile => !Visitatore.EndsWith("-a", StringComparison.Ordinal);
+        public string Origine => Mezzo is { Length: > 0 } || Sorgente is { Length: > 0 } ? $"{Sorgente ?? "?"} / {Mezzo ?? "?"}"
+            : Gclid ? "google / cpc" : Referrer is { Length: > 0 } ? Referrer + " / referral" : "diretto";
+    }
+    public sealed record Evento(DateTime Ora, string Tipo, string? Pagina, string? Dettaglio, int? Valore);
+
+    public List<GiornoVisite> Giorni(int quanti = 120) => !Disponibile ? [] : Leggi($"""
+        SELECT TOP ({quanti}) Giorno, COUNT(*), COUNT(DISTINCT Visitatore), SUM(CASE WHEN Verifiche > 0 THEN 1 ELSE 0 END), SUM(CASE WHEN Shop > 0 THEN 1 ELSE 0 END)
+        FROM dbo.VisiteSessioni GROUP BY Giorno ORDER BY Giorno DESC
+        """, [], r => new GiornoVisite(DateOnly.FromDateTime(r.GetDateTime(0)), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4)));
+
+    public Consensi ConsensiGiorno(DateOnly g)
+    {
+        if (!Disponibile) return new(0, 0, 0, 0);
+        var d = Leggi("SELECT Scelta, Numero FROM dbo.VisiteConsensi WHERE Giorno = @g", [("@g", g.ToDateTime(TimeOnly.MinValue))],
+            r => (r.GetString(0), r.GetInt32(1))).ToDictionary(x => x.Item1, x => x.Item2);
+        int N(string k) => d.TryGetValue(k, out var n) ? n : 0;
+        return new(N("mostrato"), N("accetta"), N("rifiuta"), N("personalizza"));
+    }
+
+    const string ColonneSessione = """
+        s.Sessione, s.Visitatore, s.Inizio, s.Fine, s.Pagine, s.Ingresso, s.Referrer, s.Sorgente, s.Mezzo, s.Campagna, s.CodRiv, s.Gclid,
+        s.Dispositivo, s.Browser, s.Copertura, s.Verifiche, s.Shop, s.Bea, s.Indietro, s.ScrollMax, s.SecondiAttivi,
+        (SELECT COUNT(*) FROM dbo.VisiteSessioni p WHERE p.Visitatore = s.Visitatore AND p.Inizio < s.Inizio)
+        """;
+
+    static Sessione RigaSessione(SqlDataReader r)
+    {
+        string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+        return new(r.GetString(0), r.GetString(1), r.GetDateTime(2), r.GetDateTime(3), r.GetInt32(4), S(5), S(6), S(7), S(8), S(9), S(10), r.GetBoolean(11),
+            S(12), S(13), S(14), r.GetInt32(15), r.GetInt32(16), r.GetInt32(17), r.GetInt32(18), r.GetInt32(19), r.GetInt32(20), r.GetInt32(21));
+    }
+
+    public List<Sessione> SessioniGiorno(DateOnly g) => !Disponibile ? [] : Leggi($"""
+        SELECT TOP (2000) {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Giorno = @g ORDER BY s.Inizio DESC
+        """, [("@g", g.ToDateTime(TimeOnly.MinValue))], RigaSessione);
+
+    public Sessione? Leggi(string id) => !Disponibile || !Id(id) ? null : Leggi($"""
+        SELECT {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Sessione = @s
+        """, [("@s", id)], RigaSessione).FirstOrDefault();
+
+    public List<Sessione> AltreSessioni(string visitatore, string esclusa) => !Disponibile || !Id(visitatore) ? [] : Leggi($"""
+        SELECT TOP (30) {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Visitatore = @v AND s.Sessione <> @s ORDER BY s.Inizio DESC
+        """, [("@v", visitatore), ("@s", esclusa)], RigaSessione);
+
+    public List<Evento> Eventi(string id) => !Disponibile || !Id(id) ? [] : Leggi("""
+        SELECT TOP (3000) Ora, Tipo, Pagina, Dettaglio, Valore FROM dbo.VisiteEventi WHERE Sessione = @s ORDER BY Ora, Id
+        """, [("@s", id)], r => new Evento(r.GetDateTime(0), r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2),
+            r.IsDBNull(3) ? null : r.GetString(3), r.IsDBNull(4) ? null : r.GetInt32(4)));
+
+    /// <summary>Pagine più viste nel giorno, con tempo medio e scroll medio.</summary>
+    public List<(string Pagina, int Viste, int SecondiMedi, int ScrollMedio)> PagineGiorno(DateOnly g) => !Disponibile ? [] : Leggi("""
+        SELECT TOP (30) e.Pagina, SUM(CASE WHEN e.Tipo = 'pagina' THEN 1 ELSE 0 END),
+          COALESCE(AVG(CASE WHEN e.Tipo = 'tempo' THEN e.Valore END), 0), COALESCE(AVG(CASE WHEN e.Tipo = 'tempo' THEN TRY_CAST(e.Dettaglio AS int) END), 0)
+        FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni s ON s.Sessione = e.Sessione
+        WHERE s.Giorno = @g AND e.Pagina IS NOT NULL AND e.Tipo IN ('pagina', 'tempo')
+        GROUP BY e.Pagina ORDER BY 2 DESC
+        """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetString(0), r.GetInt32(1), r.GetInt32(2), r.GetInt32(3)));
+
+    List<T> Leggi<T>(string sql, (string Nome, object? Valore)[] par, Func<SqlDataReader, T> riga)
+    {
+        try
+        {
+            using var cn = new SqlConnection(database.Stringa);
+            cn.Open();
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = sql;
+            foreach (var (n, v) in par) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+            using var r = cmd.ExecuteReader();
+            var l = new List<T>();
+            while (r.Read()) l.Add(riga(r));
+            return l;
+        }
+        catch (SqlException e) { log.LogWarning(e, "Visite: lettura non riuscita"); return []; }
+    }
+
+    // ---------- utilità ----------
+
+    static bool Id(string? s) => s is { Length: >= 10 and <= 24 } && IdRe().IsMatch(s);
+
+    static string? Pulisci(string? s, int max)
+    {
+        if (string.IsNullOrWhiteSpace(s)) return null;
+        s = Spazi().Replace(s, " ").Trim();
+        s = Email().Replace(s, "[email]");
+        s = Numeri().Replace(s, "[numero]");
+        return s.Length > max ? s[..max] : s;
+    }
+
+    /// <summary>Solo il percorso della pagina, senza parametri (tranne il nome dei parametri utm/gclid, non i valori).</summary>
+    static string? Percorso(string? p)
+    {
+        if (string.IsNullOrWhiteSpace(p)) return null;
+        p = p.Trim();
+        if (Uri.TryCreate(p, UriKind.Absolute, out var u) && u.Scheme.StartsWith("http"))
+            p = (u.Host.Equals("www.beactive.it", StringComparison.OrdinalIgnoreCase) || u.Host.Equals("beactive.it", StringComparison.OrdinalIgnoreCase) ? "" : u.Host) + u.AbsolutePath;
+        var q = p.IndexOf('?');
+        if (q >= 0) p = p[..q];
+        var h = p.IndexOf('#');
+        if (h >= 0) p = p[..h];
+        return Pulisci(p, 300);
+    }
+
+    static string? Host(string? r)
+    {
+        if (string.IsNullOrWhiteSpace(r) || !Uri.TryCreate(r, UriKind.Absolute, out var u)) return null;
+        var h = u.Host.ToLowerInvariant();
+        return h.EndsWith("beactive.it") && (h == "www.beactive.it" || h == "beactive.it") ? null : Pulisci(h, 150);
+    }
+
+    static bool Bot(string? ua) => string.IsNullOrEmpty(ua) || BotRe().IsMatch(ua);
+
+    static (string, string) Dispositivo(string? ua, int? larghezza)
+    {
+        ua ??= "";
+        var disp = ua.Contains("iPad") || ua.Contains("Tablet") ? "tablet"
+            : ua.Contains("Mobi") || ua.Contains("Android") || larghezza is < 768 ? "smartphone" : "computer";
+        var b = ua.Contains("Edg/") ? "Edge" : ua.Contains("OPR/") ? "Opera" : ua.Contains("SamsungBrowser") ? "Samsung Internet"
+            : ua.Contains("Firefox/") ? "Firefox" : ua.Contains("CriOS") || ua.Contains("Chrome/") ? "Chrome" : ua.Contains("Safari/") ? "Safari" : "altro";
+        var so = ua.Contains("iPhone") || ua.Contains("iPad") ? "iOS" : ua.Contains("Android") ? "Android" : ua.Contains("Windows") ? "Windows"
+            : ua.Contains("Mac OS") ? "macOS" : ua.Contains("Linux") ? "Linux" : "";
+        return (disp, so.Length > 0 ? $"{b} · {so}" : b);
+    }
+
+    static readonly TimeZoneInfo Roma = Fuso();
+    static TimeZoneInfo Fuso()
+    {
+        foreach (var id in new[] { "Europe/Rome", "W. Europe Standard Time" })
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); } catch (TimeZoneNotFoundException) { }
+        return TimeZoneInfo.Utc;
+    }
+    public static DateTime Locale(DateTime utc) => TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Roma);
+
+    [GeneratedRegex("^[A-Za-z0-9_-]+$")] private static partial Regex IdRe();
+    [GeneratedRegex(@"\s+")] private static partial Regex Spazi();
+    [GeneratedRegex(@"[^\s@]+@[^\s@]+\.[a-z]{2,}", RegexOptions.IgnoreCase)] private static partial Regex Email();
+    [GeneratedRegex(@"\d[\d\s.\-]{5,}\d")] private static partial Regex Numeri();
+    [GeneratedRegex(@"bot|crawl|spider|slurp|headless|lighthouse|preview|facebookexternalhit|bingpreview|python|curl|wget", RegexOptions.IgnoreCase)] private static partial Regex BotRe();
+}
+
+/// <summary>Una volta al giorno cancella i dati delle visite più vecchi di 13 mesi.</summary>
+public sealed class PuliziaVisite(Visite visite, ILogger<PuliziaVisite> log) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken stop)
+    {
+        await Task.Delay(TimeSpan.FromMinutes(5), stop);
+        while (!stop.IsCancellationRequested)
+        {
+            try { await visite.Pulizia(stop); }
+            catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "Pulizia visite non riuscita"); }
+            await Task.Delay(TimeSpan.FromHours(24), stop);
+        }
+    }
+}

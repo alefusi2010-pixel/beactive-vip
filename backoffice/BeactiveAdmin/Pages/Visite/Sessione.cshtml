@@ -1,0 +1,51 @@
+@page
+@model BeactiveAdmin.Pages.Visite.SessioneModel
+@using M = BeactiveAdmin.Pages.Visite.IndexModel
+@{ ViewData["Titolo"] = "Dettaglio visita"; var s = Model.S!; var inizio = s.Inizio; }
+<div class="intesta">
+  <h1>Visita delle @M.Ora(s.Inizio) · @M.GiornoLungo(DateOnly.FromDateTime(BeactiveAdmin.Servizi.Visite.Locale(s.Inizio)))</h1>
+  <nav class="schede"><a asp-page="/Visite/Index" asp-route-giorno="@DateOnly.FromDateTime(BeactiveAdmin.Servizi.Visite.Locale(s.Inizio)).ToString("yyyy-MM-dd")">← Tutte le visite del giorno</a></nav>
+</div>
+
+<div class="vis-kpi">
+  <div><small>Origine</small><b class="piccolo">@s.Origine</b><span>@(s.Campagna is { Length: > 0 } ? s.Campagna : "")@(s.CodRiv is { Length: > 0 } ? $" · CodRiv {s.CodRiv}" : "")</span></div>
+  <div><small>Ingresso</small><b class="piccolo">@s.Ingresso</b><span>@(s.Referrer is { Length: > 0 } ? $"da {s.Referrer}" : "")</span></div>
+  <div><small>Dispositivo</small><b class="piccolo">@s.Dispositivo</b><span>@s.Browser</span></div>
+  <div><small>Durata</small><b>@M.Durata((int)s.Durata.TotalSeconds)</b><span>@M.Durata(s.SecondiAttivi) di tempo attivo</span></div>
+  <div><small>Pagine</small><b>@s.Pagine</b><span>scroll massimo @s.ScrollMax%</span></div>
+  @if (s.Riconoscibile)
+  {
+    <div><small>Visitatore</small><b>@(s.VisitePrecedenti == 0 ? "nuovo" : $"{s.VisitePrecedenti + 1}ª visita")</b><span>codice @s.Visitatore[..8]…</span></div>
+  }
+  else
+  {
+    <div><small>Visitatore</small><b class="piccolo">anonimo</b><span>senza consenso alle statistiche: non riconoscibile nelle altre visite</span></div>
+  }
+</div>
+
+<h2>Cosa ha fatto</h2>
+<ol class="vis-linea">
+@foreach (var e in Model.Eventi)
+{
+  var dopo = e.Ora - inizio;
+  <li class="vis-@e.Tipo">
+    <time>@BeactiveAdmin.Servizi.Visite.Locale(e.Ora).ToString("HH:mm:ss") <small>+@((int)dopo.TotalMinutes):@dopo.Seconds.ToString("00")</small></time>
+    <span>@BeactiveAdmin.Pages.Visite.SessioneModel.Descrivi(e)@if (e.Pagina is { Length: > 0 } && e.Tipo != "tempo") {<small> · @e.Pagina</small>}</span>
+  </li>
+}
+</ol>
+
+@if (Model.Altre.Count > 0)
+{
+  <h2>Altre visite dello stesso visitatore</h2>
+  <table class="elenco"><thead><tr><th>Quando</th><th>Origine</th><th>Pagine</th><th>Tempo attivo</th><th>Azioni</th><th></th></tr></thead><tbody>
+  @foreach (var a in Model.Altre)
+  {
+    <tr>
+      <td>@BeactiveAdmin.Servizi.Visite.Locale(a.Inizio).ToString("dd/MM/yyyy HH:mm")</td><td>@a.Origine</td><td>@a.Pagine</td><td>@M.Durata(a.SecondiAttivi)</td>
+      <td>@(a.Verifiche > 0 ? "copertura " : "")@(a.Shop > 0 ? "shop " : "")@(a.Bea > 0 ? "Bea" : "")</td>
+      <td><a asp-page="/Visite/Sessione" asp-route-id="@a.Id">Dettaglio</a></td>
+    </tr>
+  }
+  </tbody></table>
+}

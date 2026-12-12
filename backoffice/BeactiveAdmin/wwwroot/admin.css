@@ -177,6 +177,23 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .voto-seo{display:inline-block;min-width:34px;text-align:center;padding:2px 6px;border-radius:999px;font-size:13px;font-weight:600;background:#eee}
 .voto-seo.buono{background:#dcf5e6;color:#0b5a32}.voto-seo.medio{background:#fff0d6;color:#8a5300}.voto-seo.scarso{background:#fde8e8;color:#9b1d1d}
 .stato.noindex{background:#f0f0f0;color:#555;margin-left:4px}
+/* Visite del sito */
+.vis-kpi{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+.vis-kpi>div{background:#fff;border-radius:14px;padding:12px 14px;box-shadow:0 1px 0 var(--linea)}
+.vis-kpi small{display:block;font-size:13px;opacity:.75}.vis-kpi b{display:block;font-size:24px;line-height:1.2;margin:2px 0}
+.vis-kpi b.piccolo{font-size:16px;word-break:break-word}.vis-kpi span{font-size:13px;opacity:.75}
+.vis-due{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.vis-sessioni td{vertical-align:top;font-size:14px}.vis-pag{max-width:220px;word-break:break-all}
+.vis-azioni .pill{display:inline-block;background:#eef4f1;border-radius:999px;padding:2px 8px;margin:0 4px 4px 0;font-size:12.5px}
+.vis-azioni .pill.ok{background:var(--verde);color:#fff}
+.nota{font-size:13.5px;opacity:.75}
+.vis-linea{list-style:none;margin:10px 0;padding:0;border-left:3px solid var(--linea)}
+.vis-linea li{display:grid;grid-template-columns:120px 1fr;gap:10px;padding:6px 0 6px 14px;position:relative}
+.vis-linea li::before{content:"";position:absolute;left:-7px;top:12px;width:11px;height:11px;border-radius:50%;background:#b9cfc4}
+.vis-linea li.vis-pagina::before{background:var(--verde)}.vis-linea li.vis-copertura::before,.vis-linea li.vis-shop::before{background:#ff5e13}
+.vis-linea li.vis-pagina{font-weight:600;margin-top:8px}
+.vis-linea time{font-variant-numeric:tabular-nums}.vis-linea small{opacity:.7}
+@media (max-width:900px){.vis-due{grid-template-columns:1fr}}
 /* Percorso utenti */
 .riquadri{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:8px 0 20px}
 .riquadro{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 0 var(--linea)}
