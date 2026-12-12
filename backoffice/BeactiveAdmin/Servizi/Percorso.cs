@@ -193,7 +193,7 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
               SUM(CASE WHEN ContrattoFirmato = 1 THEN 1 ELSE 0 END)
             FROM dbo.ShopNavigazione
             WHERE DataOra >= @da AND DataOra < @a
-            GROUP BY {chiave}
+            {(per is "giorno" or "codriv" or "dispositivo" ? $"GROUP BY {chiave}" : "HAVING COUNT(*) > 0")}
             ORDER BY COUNT(*) DESC
             """;
         using var cn = new SqlConnection(database.Stringa);
