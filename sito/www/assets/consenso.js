@@ -114,6 +114,7 @@
     }
     function ev(t, d, x) {
       if (!attivo) return;
+      try { sessionStorage.setItem('be-sessione-ultimo', String(Date.now())); } catch (x) { }
       coda.push({ t: t, o: Date.now(), p: location.pathname, d: d == null ? undefined : String(d).slice(0, 300), x: x });
       if (coda.length >= 40) invia();
     }
@@ -185,6 +186,14 @@
       avvia: function () {
         if (attivo || navigator.webdriver) return;
         attivo = true;
+        // una visita finisce dopo 30 minuti senza attività o al cambio di giorno (scheda rimasta aperta): codice nuovo
+        try {
+          var ult = +sessionStorage.getItem('be-sessione-ultimo') || 0, adesso = Date.now();
+          if (ult && (adesso - ult > 30 * 60000 || new Date(ult).toDateString() !== new Date(adesso).toDateString())) {
+            sessionStorage.removeItem('be-sessione'); sessionStorage.removeItem('be-sessione-meta');
+          }
+          sessionStorage.setItem('be-sessione-ultimo', String(adesso));
+        } catch (x) { }
         S = leggiId(sessionStorage, 'be-sessione', 0);
         V = riconosciuto ? leggiId(localStorage, 'be-visitatore', 395) : S + '-a'; // "-a": visitatore non riconoscibile
         var nuova = false;
