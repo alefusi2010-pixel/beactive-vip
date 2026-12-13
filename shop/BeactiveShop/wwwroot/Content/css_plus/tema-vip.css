@@ -1,0 +1,231 @@
+/* ===================================================================================
+   Tema "beactive.vip" per lo shop (dic 2026)
+   Si carica SOLO quando il cliente arriva dal nuovo sito (vedi Site_Plus.Master.cs):
+   il <body> ha la classe "tema-vip" e ogni regola qui sotto parte da lì,
+   quindi gli altri entry point (Facile, MOL, Google, partner...) non cambiano.
+   Palette e font presi dal nuovo sito (repo beactive-vip, sito/www/assets/site.css).
+   =================================================================================== */
+body.tema-vip{
+  --vip-navy:#145a43; --vip-navy-2:#236a51; --vip-teal:#0f7a43; --vip-cyan:#7ee2a8;
+  --vip-orange:#ff5e13; --vip-orange-d:#e24d06; --vip-mist:#eef4f1; --vip-line:#dbe5e0;
+  --vip-muted:#46564f; --vip-radius:18px;
+  font-family:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif;
+  font-size:16px; line-height:1.5; color:var(--vip-navy); background:#fff;
+}
+body.tema-vip h2, body.tema-vip h3, body.tema-vip h4, body.tema-vip h5,
+body.tema-vip .btn, body.tema-vip .form-control, body.tema-vip label{font-family:inherit}
+body.tema-vip h2, body.tema-vip h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;color:var(--vip-navy)}
+body.tema-vip a{color:var(--vip-teal)}
+body.tema-vip a:hover{color:var(--vip-navy)}
+body.tema-vip hr{border-top-color:var(--vip-line)}
+
+/* ---- Header: bianco, filetto sottile, come il sito ---- */
+body.tema-vip .nav_plus{background:#fff!important;box-shadow:none!important;border-bottom:1px solid var(--vip-line)!important;padding:12px 24px}
+body.tema-vip .nav_plus .navbar-brand{text-align:left;padding:0;margin:0 auto;max-width:1240px}
+body.tema-vip .nav_plus .navbar-brand img:first-of-type{max-height:44px!important}
+body.tema-vip .nav_plus .navbar-brand img + img{max-height:34px!important;margin-left:4px}
+
+/* ---- Footer: verde scuro con testo chiaro ---- */
+body.tema-vip footer{background:var(--vip-navy)!important;color:#c6d8cf;padding:28px 16px 32px;font-size:14px;line-height:1.8;margin-top:0}
+body.tema-vip footer p{margin:0}
+body.tema-vip footer a{color:#fff}
+body.tema-vip footer a:hover{color:var(--vip-cyan)}
+body.tema-vip .container-fluid > .row.border-bottom{border-bottom:0!important;padding:0!important;margin:0!important}
+
+/* ---- Bottoni: arancio pieno, angoli 10px ---- */
+body.tema-vip .btn-success,
+body.tema-vip .btn-primary,
+body.tema-vip .btnVerificaCopertura,
+body.tema-vip .divBoxOfferta .btn-success,
+body.tema-vip .boxShadowWhite .btn-success{
+  background:var(--vip-orange)!important;border:0!important;color:#fff!important;
+  font-weight:700;border-radius:10px!important;box-shadow:none!important;text-transform:none;letter-spacing:0
+}
+body.tema-vip .btn-success:hover, body.tema-vip .btn-success:focus,
+body.tema-vip .btn-primary:hover, body.tema-vip .btnVerificaCopertura:hover,
+body.tema-vip .divBoxOfferta:hover .btn-success{background:var(--vip-orange-d)!important;color:#fff!important}
+body.tema-vip .btn-success:disabled, body.tema-vip .btn-success.disabled{opacity:.55}
+body.tema-vip .divBoxOfferta .btn{padding:13px 22px;font-size:17px}
+body.tema-vip .btn-outline, body.tema-vip .btn-white, body.tema-vip .box-menu .btn-success{
+  background:transparent!important;color:var(--vip-navy)!important;border:2px solid var(--vip-navy)!important;border-radius:10px!important}
+body.tema-vip .btn-outline:hover, body.tema-vip .btn-white:hover{background:var(--vip-navy)!important;color:#fff!important}
+
+/* ---- Card offerte ---- */
+body.tema-vip .box-offerte{background:#fff}
+body.tema-vip .divBoxOfferta{
+  border:2px solid var(--vip-line);border-radius:var(--vip-radius);box-shadow:none;background:#fff;
+  padding:30px 0 24px;transition:border-color .2s, transform .2s
+}
+body.tema-vip .divBoxOfferta:hover{box-shadow:none;border-color:var(--vip-cyan);transform:translateY(-2px)}
+body.tema-vip .divBoxOffertaSelezionato{border:3px solid var(--vip-cyan)}
+body.tema-vip .divBoxHead h2{font-family:"Barlow Condensed",sans-serif;font-weight:600;font-size:26px;line-height:1.1;color:var(--vip-navy)}
+body.tema-vip .divBoxHead h2 b{font-weight:700;font-size:32px}
+body.tema-vip .divBoxPrice{font-family:"Barlow Condensed",sans-serif;font-weight:700;color:var(--vip-navy);background:transparent;text-shadow:none}
+body.tema-vip .divBoxPrice strong{font-family:Barlow,sans-serif;font-weight:600;color:var(--vip-muted)}
+body.tema-vip .divBoxOfferta h4{font-size:16px;font-weight:500;color:var(--vip-navy);line-height:1.4}
+body.tema-vip .fa-check, body.tema-vip .fas.fa-check{color:var(--vip-teal)}
+body.tema-vip .fritz-img{filter:none!important}
+/* nastrino "Il più venduto" -> etichetta a pillola del sito */
+body.tema-vip .ribbon{box-shadow:none;overflow:visible;width:auto;height:auto;top:-15px;left:50%;right:auto;transform:translateX(-50%)}
+body.tema-vip .ribbon span{
+  position:static;display:inline-block;width:auto;transform:none;-webkit-transform:none;
+  background:var(--vip-navy)!important;color:#fff;font-size:12px;letter-spacing:1px;line-height:1;
+  padding:7px 14px;border-radius:999px;box-shadow:none;white-space:nowrap
+}
+body.tema-vip .ribbon span::before, body.tema-vip .ribbon span::after{display:none}
+/* carosello mobile */
+body.tema-vip .carousel-indicators li{background-color:var(--vip-line);border-radius:999px}
+body.tema-vip .carousel-indicators li.active{background-color:var(--vip-navy)}
+
+/* ---- Box (verifica copertura, dati, scontrino) ---- */
+body.tema-vip .divBox{box-shadow:none;border:2px solid var(--vip-line);border-radius:var(--vip-radius)}
+body.tema-vip .bg-grey{background-color:var(--vip-mist)!important}
+body.tema-vip .fritz-box{box-shadow:none!important}
+body.tema-vip .divBox .elementoScontrino{color:var(--vip-muted);font-weight:600}
+body.tema-vip #divScontrino .divBox > .row:first-child span{font-weight:700;letter-spacing:1.5px;color:var(--vip-teal);font-size:14px}
+
+/* step Dati personali / Migrazione / Pagamento / Riepilogo */
+body.tema-vip .divTitleDati{background:var(--vip-mist);color:var(--vip-navy);border-radius:10px;border-left:3px solid #fff;border-right:3px solid #fff}
+body.tema-vip .divTitleDati h4{font-size:17px;margin:0}
+body.tema-vip .divTitleActive{background:var(--vip-navy)!important;color:#fff!important}
+body.tema-vip .divTitleCompletato{background:var(--vip-teal);color:#fff}
+
+/* campi */
+body.tema-vip .form-control{border:1px solid #b9c9c1;border-radius:10px;color:var(--vip-navy)}
+body.tema-vip .form-control:focus{border-color:var(--vip-teal);box-shadow:0 0 0 .2rem rgba(15,122,67,.18)}
+
+/* scelte Sì/No e radio */
+body.tema-vip .btnYesNo{box-shadow:none;border:2px solid var(--vip-line)}
+body.tema-vip input[type="radio"].toggle:checked + label{background-color:var(--vip-navy)}
+body.tema-vip .radioBoxQuadrato + label{border:2px solid var(--vip-line)}
+body.tema-vip .radioBoxQuadrato:hover + label{background:var(--vip-mist);color:var(--vip-navy)}
+body.tema-vip .radioBoxQuadrato:active + label,
+body.tema-vip .radioBoxQuadrato:checked + label{background:var(--vip-navy);border-color:var(--vip-navy);color:#fff}
+body.tema-vip .RadioBut:checked, body.tema-vip .RadioBut_checked{background-color:var(--vip-teal)}
+body.tema-vip .cardImage h4{background:var(--vip-navy)}
+
+/* autocomplete jQuery UI (comune/via/civico) */
+body.tema-vip .ui-menu .ui-menu-item-wrapper.ui-state-active{background:var(--vip-navy);border-color:var(--vip-navy);color:#fff}
+
+/* ===================================================================================
+   v2 (dic 2026): più vicino al sito beactive.vip
+   =================================================================================== */
+
+/* ---- Font: Barlow ovunque (vince sugli stili dello shop), titoli in Barlow Condensed come sul sito ---- */
+body.tema-vip{font-size:17px;line-height:1.6}
+body.tema-vip *:not(svg):not(path){font-family:inherit!important}
+body.tema-vip{font-family:Barlow,system-ui,-apple-system,"Segoe UI",sans-serif!important}
+body.tema-vip h1, body.tema-vip h2, body.tema-vip h3,
+body.tema-vip .divBoxHead h2, body.tema-vip .divBoxPrice, body.tema-vip .divBoxPrice span,
+body.tema-vip .vip-speeds span, body.tema-vip .vip-tp b{font-family:"Barlow Condensed",Barlow,sans-serif!important;font-weight:700}
+body.tema-vip h4, body.tema-vip h5, body.tema-vip h6{font-family:Barlow,sans-serif!important}
+body.tema-vip .divBoxPrice strong{font-family:Barlow,sans-serif!important}
+
+/* larghezza contenuti come il sito */
+body.tema-vip .vip-wrap{max-width:1240px;margin:0 auto;padding:0 32px}
+@media (max-width:760px){ body.tema-vip .vip-wrap{padding:0 20px} }
+
+/* ---- Header del sito ---- */
+body.tema-vip .vip-header{background:#fff;border-bottom:1px solid var(--vip-line);position:sticky;top:0;z-index:1030}
+body.tema-vip .vip-header .vip-wrap{display:flex;align-items:center;gap:24px;padding-top:14px;padding-bottom:14px}
+body.tema-vip .vip-logo{display:flex;align-items:center;gap:6px;text-decoration:none;flex:0 0 auto}
+body.tema-vip .vip-logo-b{height:40px;width:auto}
+body.tema-vip .vip-logo-w{height:30px;width:auto}
+body.tema-vip .vip-nav{display:flex;gap:26px;flex:1 1 auto;font-size:16px}
+body.tema-vip .vip-nav a{font-weight:600!important}
+body.tema-vip .vip-nav a, body.tema-vip .vip-area{color:var(--vip-navy);text-decoration:none}
+body.tema-vip .vip-nav a:hover, body.tema-vip .vip-area:hover{color:var(--vip-teal)}
+body.tema-vip .vip-secure{display:inline-flex;align-items:center;gap:6px;background:var(--vip-mist);color:var(--vip-teal);font-weight:700;font-size:14px;padding:7px 12px;border-radius:999px;white-space:nowrap}
+body.tema-vip .vip-area{font-weight:600;font-size:14px;white-space:nowrap}
+@media (max-width:991px){ body.tema-vip .vip-nav{display:none} body.tema-vip .vip-secure{margin-left:auto} }
+@media (max-width:480px){ body.tema-vip .vip-area{display:none} body.tema-vip .vip-logo-b{height:34px} body.tema-vip .vip-logo-w{height:22px} }
+
+/* ---- Fascia introduttiva (sfondo mist come l'hero del sito) ---- */
+body.tema-vip .vip-intro{background:var(--vip-mist);margin-bottom:28px}
+body.tema-vip .vip-intro .vip-wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:24px;padding-top:34px;padding-bottom:34px}
+body.tema-vip .vip-intro-text{flex:1 1 560px}
+body.tema-vip .vip-eyebrow{margin:0 0 8px;font-weight:600;font-size:15px;letter-spacing:1.5px;text-transform:uppercase;color:var(--vip-teal)}
+body.tema-vip .vip-intro h1{font-size:clamp(32px,4vw,48px);line-height:1.1;margin:0!important;padding:0;color:var(--vip-navy)}
+body.tema-vip .vip-intro-sub{font-size:19px;font-weight:500;margin:12px 0 0!important}
+body.tema-vip .vip-chips{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+body.tema-vip .vip-chips span{background:var(--vip-navy);color:#fff;font-weight:600;font-size:15px;padding:8px 14px;border-radius:10px}
+body.tema-vip .vip-chips span:first-child i{color:var(--vip-cyan);font-style:normal}
+body.tema-vip .vip-tp{display:flex;flex-direction:column;gap:2px;background:#fff;border:1px solid var(--vip-line);border-radius:var(--vip-radius);padding:16px 22px;color:var(--vip-navy);text-decoration:none;box-shadow:0 10px 30px rgba(20,90,67,.08)}
+body.tema-vip .vip-tp:hover{color:var(--vip-navy);border-color:var(--vip-cyan)}
+body.tema-vip .vip-tp-stars{color:#00b67a;font-size:24px;letter-spacing:2px;line-height:1}
+body.tema-vip .vip-tp b{font-size:22px}
+body.tema-vip .vip-tp small{color:var(--vip-muted);font-size:13px}
+@media (max-width:760px){ body.tema-vip .vip-intro{margin-bottom:16px} body.tema-vip .vip-intro .vip-wrap{padding-top:20px;padding-bottom:20px;gap:14px} body.tema-vip .vip-intro-sub{font-size:16px} body.tema-vip .vip-chips{display:none} body.tema-vip .vip-tp{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;align-items:center;gap:4px 10px;padding:10px 14px} body.tema-vip .vip-tp-stars{font-size:18px} body.tema-vip .vip-tp b{font-size:18px} }
+
+/* ---- Card offerte: dettagli del sito (velocità, etichetta, prezzo dopo, attivazione) ---- */
+body.tema-vip .vip-box-extra{padding:0 18px 14px;text-align:left}
+body.tema-vip .vip-speeds{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+body.tema-vip .vip-speeds span{background:var(--vip-navy);color:#fff;border-radius:10px;padding:7px 10px 6px;font-size:20px;line-height:1.1;display:flex;flex-direction:column}
+body.tema-vip .vip-speeds b{font-weight:700}
+body.tema-vip .vip-speeds i{font-style:normal;color:var(--vip-cyan);font-size:17px;display:inline}
+body.tema-vip .vip-speeds small{font-family:Barlow,sans-serif!important;font-weight:500;font-size:12px;opacity:.85;margin-top:2px}
+body.tema-vip .vip-pill{margin:8px 0 0;background:#e3f4ea;color:var(--vip-teal);border-radius:999px;text-align:center;font-weight:700;font-size:12px;letter-spacing:1.2px;text-transform:uppercase;padding:4px 8px}
+body.tema-vip .vip-pill-iper{background:#fff0e8;color:#c2410c}
+body.tema-vip .vip-poi{margin-top:10px;font-weight:700;font-size:16px}
+body.tema-vip .vip-att{margin-top:8px;background:var(--vip-mist);border-radius:10px;padding:8px 12px;font-size:14px;color:var(--vip-muted)}
+body.tema-vip .divBoxOfferta .ribbon span{text-transform:uppercase}
+body.tema-vip .divBoxBody h4{font-size:15px;text-align:left;padding:0 18px;margin:6px 0;display:flex;gap:8px;align-items:flex-start;width:100%}
+body.tema-vip .divBoxBody .row{margin:0}
+
+/* ---- Box dei passaggi e scontrino: card bianche con bordo come il sito ---- */
+body.tema-vip .divBox{background:#fff;padding:22px 24px}
+body.tema-vip #divScontrino .divBox{background:var(--vip-mist);border-color:var(--vip-line)}
+body.tema-vip #Scontrino_Totale, body.tema-vip #Scontrino_TitoloTotale{font-family:"Barlow Condensed",sans-serif!important;color:var(--vip-navy)}
+
+/* ---- Recensioni Trustpilot nell'inserimento dati ---- */
+body.tema-vip .vip-reviews{margin:28px 0 8px}
+body.tema-vip .vip-rv-head h2{font-size:32px;margin:0;color:var(--vip-navy)}
+body.tema-vip .vip-rv-head .sub{margin:6px 0 16px;color:var(--vip-muted)}
+body.tema-vip .vip-rv-head .sub a{color:var(--vip-teal)}
+body.tema-vip .vip-rv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+body.tema-vip .vip-reviews .review{margin:0;border:1px solid var(--vip-line);border-radius:var(--vip-radius);padding:20px 22px;display:flex;flex-direction:column;gap:8px;background:var(--vip-mist);font-size:15px}
+body.tema-vip .vip-reviews .review .stars{color:#00b67a;font-size:20px;letter-spacing:2px;line-height:1}
+body.tema-vip .vip-reviews .review .rt{margin:0;font-weight:700;font-size:18px;line-height:1.3}
+body.tema-vip .vip-reviews .review blockquote{margin:0}
+body.tema-vip .vip-reviews .review blockquote p{margin:0 0 .5em}
+body.tema-vip .vip-reviews .review figcaption{margin-top:auto;font-size:13px;color:var(--vip-muted)}
+body.tema-vip .vip-reviews .review figcaption a{color:var(--vip-teal);text-decoration:underline}
+body.tema-vip .vip-reviews .fine{margin:12px 0 0;font-size:13px;color:var(--vip-muted)}
+
+/* ---- Footer del sito a colonne ---- */
+body.tema-vip .vip-footer{background:var(--vip-navy);color:#fff;margin-top:48px;padding:0;text-align:left;font-size:15px}
+body.tema-vip .vip-cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:32px;padding-top:48px!important;padding-bottom:28px!important;font-size:15px;line-height:2}
+body.tema-vip .vip-footer .h{font-weight:700;font-size:16px;margin-bottom:6px}
+body.tema-vip .vip-footer a{display:block;color:#fff;text-decoration:none}
+body.tema-vip .vip-footer a:hover{color:var(--vip-cyan)}
+body.tema-vip .vip-legal{border-top:1px solid var(--vip-navy-2);padding-top:18px!important;padding-bottom:32px!important;font-size:13px;color:#c6d8cf;line-height:1.8}
+body.tema-vip .vip-legal a{display:inline;color:#c6d8cf}
+
+/* v4 (7/12): recensioni compatte tra promo e inserimento dati */
+body.tema-vip #divVipReviews{max-width:930px;margin:0 auto}
+body.tema-vip #divVipReviews .vip-reviews{margin:14px 0 18px}
+body.tema-vip #divVipReviews .vip-rv-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;margin-bottom:10px}
+body.tema-vip #divVipReviews .vip-rv-head h2{font-size:20px}
+body.tema-vip #divVipReviews .vip-rv-head .sub{margin:0;font-size:13px}
+body.tema-vip #divVipReviews .vip-rv-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+body.tema-vip #divVipReviews .review{padding:10px 12px;gap:4px;font-size:13px;line-height:1.35}
+body.tema-vip #divVipReviews .review .stars{font-size:14px;letter-spacing:1px}
+body.tema-vip #divVipReviews .review .rt{font-size:14px}
+body.tema-vip #divVipReviews .review blockquote{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+body.tema-vip #divVipReviews .review blockquote p{margin:0 0 .3em}
+body.tema-vip #divVipReviews .review figcaption{font-size:11px}
+body.tema-vip #divVipReviews .fine{margin:6px 0 0;font-size:11px}
+@media (max-width:760px){ body.tema-vip #divVipReviews .vip-rv-grid{grid-template-columns:1fr} body.tema-vip #divVipReviews .review blockquote{-webkit-line-clamp:3} }
+/* v5 (7/12): header senza menu e senza Area clienti; recensioni non cliccabili */
+body.tema-vip .vip-header .vip-secure{margin-left:auto}
+/* Opzione Gaming e grafici copertura (7/12) */
+body.tema-vip .box-gaming{border:1px solid var(--vip-line)!important;border-radius:var(--vip-radius)!important;background:var(--vip-mist);color:var(--vip-navy)}
+body.tema-vip .box-gaming input{accent-color:var(--vip-teal)}
+body.tema-vip .box-gaming b{color:var(--vip-navy)}
+body.tema-vip .divBox .textChart{color:var(--vip-navy);font-family:"Barlow Condensed",Barlow,sans-serif!important;font-weight:700}
+
+/* 09/12/2026 (silvia): su mobile le recensioni vanno in fondo, dopo inserimento dati e riepilogo, così il form arriva subito */
+@media (max-width:991.98px){body.tema-vip #divVipReviews{order:1}}
+
+/* 12/12/2026 (silvia): nel riepilogo email e dati lunghi vanno a capo invece di uscire dal riquadro */
+body.tema-vip [id^="lblRiepilogo"]{display:inline-block;max-width:100%;overflow-wrap:anywhere;word-break:break-word}

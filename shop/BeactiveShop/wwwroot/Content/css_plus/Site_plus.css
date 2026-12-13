@@ -1,0 +1,837 @@
+﻿
+
+.backWaveMoving {
+    background-color: #ff5500;
+    overflow: hidden;
+    position: relative;
+    padding-bottom: 20px;
+    margin-top:-20px;
+}
+
+
+
+
+.backWaveMoving:before, .backWaveMoving:after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    min-width: 300vw;
+    min-height: 330vw;
+    background-color: #fff;
+    animation-name: rotate;
+    animation-iteration-count: infinite;
+    animation-timing-function: linear;
+}
+
+.backWaveMoving:before {
+    bottom: 15vh;
+    border-radius: 45%;
+    animation-duration: 10s;
+}
+
+    .backWaveMoving:after {
+        bottom: 12vh;
+        opacity: .5;
+        border-radius: 47%;
+        animation-duration: 10s;
+    }
+
+
+
+@keyframes rotate {
+    0% {
+        transform: translate(-50%, 0) rotateZ(0deg);
+    }
+
+    50% {
+        transform: translate(-50%, -6%) rotateZ(180deg);
+    }
+
+    100% {
+        transform: translate(-50%, 0%) rotateZ(360deg);
+    }
+}
+
+
+
+
+
+
+@font-face {
+    font-family: HK Grotesk;
+    src: url(/fonts/hk-grotesk.regular-legacy.ttf);
+}
+
+body {
+    /*font-family: 'HK Grotesk', 'Gill Sans', 'Gill Sans MT', Calibri, 'Trebuchet MS', sans-serif;*/
+    font: 14px/1.43'HK Grotesk',sans-serif;
+    /*background-color: #fbfbfb;
+    /*background-image: url("/Content/img/backBodyGif.gif");*/
+    /*background-size: cover;*/
+}
+
+.row{
+    margin-left:0px;
+    margin-right:0px;
+
+}
+
+h1,h2,h3 body {
+    margin: 0px !important;
+}
+
+a {
+    color: #ff5e13;
+    text-decoration: none;
+    background-color: transparent;
+}
+
+    a:hover {
+        color: #ff5e13;
+        text-decoration: none;
+        background-color: transparent;
+    }
+
+.headerPlus {
+    position: fixed;
+    width: 100%;
+    top: 0;
+    bottom: 10px;
+
+}
+
+.container{
+    min-width:100%;
+    margin:0px;
+    padding:0px;
+}
+
+
+.nav_plus {
+    /*box-shadow: #54545459 -1px 1px 20px 0px;*/
+    padding: 5px;
+    background: #fff;
+    border:0px;
+}
+
+.navbar-brand{
+    width:100%;
+}
+
+.divBoxHead {
+    
+}
+
+.divBoxHead label {
+    font-size: 50px;
+}
+
+    .divBoxHead sup {
+        top: -0.7em;
+        font-size:50%;
+    }
+
+/*.divBoxOfferta {
+    padding: 30px 0px;
+    box-shadow: #bdbcbc 0px 0px 9px 0px;
+    min-height: 700px;
+    border-radius: 12px;
+    background-color: #fff;
+    margin-top:40px;
+    z-index:9999;
+}*/
+
+/*.divBoxPrice {
+    font-size: 60px;
+    padding: 10px 0px 0px 0px;
+    background-color: #15d2f7d1;
+    color: #fff;
+    margin-top: 10px;
+    margin-bottom: 15px;
+    font-weight: bold;
+    text-shadow: 0px 2px 2px #505050db;
+}
+
+    .divBoxPrice sup{
+        top: -0.78em;
+        font-size:50%;
+    }*/
+
+/*.divBoxOffertaSelezionato {
+    box-shadow: #212529b3 0px 0px 16px 4px;
+    
+    margin-top: 20px;
+}
+
+
+.divBoxOfferta .btn {
+    padding: 20px 50px;
+    border-radius: 30px;
+    white-space: normal;
+}*/
+
+
+/*.divBoxOfferta .btn-success {
+    font-weight: bold;
+    color: #fff;
+    background-color: #18d944;
+    border-color: #18d944;
+    box-shadow: #212529b3 0px 3px 7px 0px;
+}
+
+        .divBoxOfferta .btn-success:hover {
+            background-color: #2eb82e;
+            border-color: #2eb82e;
+        }*/
+
+
+
+.divBoxBody {
+    margin-top: 30px;
+    margin-bottom: 30px;
+}
+
+.divBoxFooter {
+    position: absolute;
+    left: 0px;
+    bottom: 10px;
+}
+
+.video-container {
+    width: 100%;
+    position: relative;
+    height: 500px;
+    box-shadow: #bdbcbc 0px 20px 20px 0px;
+    
+}
+
+    .video-container video {
+        width: 100%;
+        height: 100%;
+        position: absolute;
+        object-fit: cover;
+        z-index: 0;
+    }
+
+
+.divTitoloOnVideo {
+    background-color: #cb7a2d82;
+    color: white;
+    padding: 30px;
+    border-radius: 0px 0px 80px 80px;
+    margin-top: -10px;
+    border: 5px solid #fff;
+    border-top: none;
+    text-align:center;
+}
+
+
+/*.ribbon {
+    position: absolute;
+    right: -5px;
+    top: -5px;
+    z-index: 1;
+    overflow: hidden;
+    width: 75px;
+    height: 75px;
+    text-align: right;
+}
+
+    .ribbon span {
+        font-size: 10px;
+        font-weight: bold;
+        color: #FFF;
+        text-transform: uppercase;
+        text-align: center;
+        line-height: 20px;
+        transform: rotate(45deg);
+        -webkit-transform: rotate(45deg);
+        width: 100px;
+        display: block;
+        background: #79A70A;
+        background: linear-gradient(#9BC90D 0%, #79A70A 100%);
+        box-shadow: 0 3px 10px -5px rgba(0, 0, 0, 1);
+        position: absolute;
+        top: 19px;
+        right: -21px;
+    }
+
+        .ribbon span::before {
+            content: "";
+            position: absolute;
+            left: 0px;
+            top: 100%;
+            z-index: -1;
+            border-left: 3px solid #79A70A;
+            border-right: 3px solid transparent;
+            border-bottom: 3px solid transparent;
+            border-top: 3px solid #79A70A;
+        }
+
+        .ribbon span::after {
+            content: "";
+            position: absolute;
+            right: 0px;
+            top: 100%;
+            z-index: -1;
+            border-left: 3px solid transparent;
+            border-right: 3px solid #79A70A;
+            border-bottom: 3px solid transparent;
+            border-top: 3px solid #79A70A;
+        }*/
+
+
+.divVerificaCopertura {
+    box-shadow: #ccc 0px 0px 10px 3px;
+    margin-top: 60px;
+    padding: 40px;
+    background: #ffffff;
+    border-radius: 30px;
+}
+
+@media only screen and (max-width: 600px) {
+    .divVerificaCopertura {
+        
+        padding: 15px;
+        margin-top:30px;
+    }
+        .divVerificaCopertura h3 {
+            font-size: 1.5rem;
+        }
+
+    .divBox{
+        padding:20px !important;
+        margin-top:20px !important;
+
+    }
+
+    .divBox h3,h4{
+        font-size:large;
+    }
+        .divBox h5 {
+            font-size: medium;
+        }
+        .divBox .textChart {
+            left:auto;
+        }
+}
+
+    .divVerificaCopertura input {
+        height: calc(2.5em + 0.85rem + 2px);
+        border: 0px;
+        border-bottom: 1px solid #979797;
+        box-shadow: none !important;
+        font-weight: bold;
+        font-size: 20px;
+        text-transform: uppercase;
+        
+    }
+
+        .divVerificaCopertura input:focus {
+            border-color: #979797;
+            box-shadow: none;
+        }
+
+.btnVerificaCopertura {
+    /*border-radius: 30px;
+    font-weight: bold;
+    color: #fff;
+    background-color: #18d944;
+    border-color: #18d944;
+   
+    box-shadow: #0000007a 0px 5px 8px 0px;*/
+    padding: 5px 10px;
+    border-radius: 30px;
+    font-weight: bold;
+    color: #0f9701;
+    background-color: #fff;
+    border: 2px solid #0f9701 !important;
+    box-shadow: #212529b3 0px 0px 0px 0px;
+}
+
+    .btnVerificaCopertura:hover {
+        background-color: #2eb82e;
+        border-color: #2eb82e;
+    }
+
+.iconPlace {
+    padding-left: 35px;
+    background: url("/Content/img/map-marker-alt-solid.svg") no-repeat left;
+    background-size: 20px;
+}
+
+.iconPlaceLoading {
+    padding-left: 35px;
+    background: url("/Content/img/bx_loader.gif") no-repeat left;
+    background-size: 20px;
+}
+
+
+.backWave {
+    background-image: url(/Content/img/wave.svg);
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    /*background-size: cover;*/
+    min-height: 400px;
+}
+
+
+.ui-autocomplete {
+    max-height: 200px;
+    max-width: initial;
+    overflow-y: auto; /* prevent horizontal scrollbar */
+    overflow-x: hidden; /* add padding to account for vertical scrollbar */
+    z-index: 1000 !important;
+    border-radius: 0px 0px 20px 20px;
+}
+
+.ui-menu-item-wrapper {
+    padding: 8px 3em 8px 1em !important;
+}
+
+.ui-state-active, .ui-widget-content .ui-state-active, .ui-widget-header .ui-state-active, a.ui-button:active, .ui-button:active, .ui-button.ui-state-active:hover {
+    border: 1px solid lightgray;
+    background-color: lightgray;
+    font-weight: normal;
+    color: #2e2e2e;
+}
+
+    .ui-state-active a, .ui-state-active a:link, .ui-state-active a:visited {
+        color: #2e2e2e;
+        text-decoration: none;
+    }
+
+
+.divBox {
+    box-shadow: #ccc 0px 0px 10px 3px;
+    margin-top: 50px;
+    padding: 40px;
+    background: #ffffff;
+    border-radius: 20px;
+    min-height: 150px;
+}
+
+
+
+
+
+.divBox .box {
+    width: 100%;
+}
+
+
+
+.divBox .box .chart {
+    /*position: relative;*/
+    width: 100%;
+    height: 100%;
+    text-align: center;
+    /*font-size: 40px;*/
+    /*line-height: 160px;
+    height: 160px;*/
+    
+}
+
+
+    .divBox .textChart {
+        position: absolute;
+        width: 100%;
+        text-align: center;
+        top: 18%;
+        left: 0;
+        font-weight:bold;
+    }
+
+    .divBox .elementoScontrino {
+        color:grey;
+        font-weight: bold;
+    }
+
+
+.carousel-control-next,
+.carousel-control-prev /*, .carousel-indicators */ {
+    filter: invert(100%);
+    z-index: 9999;
+}
+
+.cardImage h4 {
+    background: #ff5500;
+    width: 100%;
+    color: white;
+    padding: 10px;
+}
+
+.cardImage img{
+    width:100%;
+}
+
+
+.divTitleActive {
+    /*box-shadow: 0px 4px 6px 0px !important;*/
+    background-color: white !important;
+    color: #212529 !important;
+}
+
+.divTitleCompletato {
+    background: #47ab26;
+}
+
+.divTitleDati {
+    background: #747474;
+    color: white;
+    margin: 0px;
+    padding: 10px;
+    cursor: pointer;
+    border-radius: 5px;
+    border-right: 2px solid white;
+    border-left: 2px solid white;
+}
+.RadioBut {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+    display: inline-block;
+    width: 30px;
+    height: 30px;
+    padding: 4px;
+    background-clip: content-box;
+    border: 1px solid #bbbbbb;
+    background-color: #e7e6e7;
+    border-radius: 50%;
+}
+
+    .RadioBut:checked {
+        background-color: #f89d13;
+        padding: 4px;
+    }
+
+.RadioBut_checked {
+    background-color: #f89d13;
+    padding: 4px;
+}
+
+
+.radioBoxQuadrato{
+    visibility:hidden;
+}
+
+    .radioBoxQuadrato + label {
+        text-align: center;
+        width: 100%;
+        margin: 0;
+        padding: 10px;
+        border: 1px solid darkgrey; 
+        cursor: pointer;
+        border-radius: 10px;
+        font-size: large;
+        font-weight: bold;
+    }
+
+    .radioBoxQuadrato:hover + label {
+        background: #e94d00;
+        color: white;
+    }
+    .radioBoxQuadrato:active + label {
+        background: #e94d00;
+        color: white;
+    }
+
+    .radioBoxQuadrato:checked + label {
+        background: #e94d00;
+        color: white;
+        
+    }
+.btnYesNo {
+    /*border: 1px solid #ff9900;*/
+    display: inline-block;
+    padding: 5px 10px;
+    position: relative;
+    text-align: center;
+    transition: background 600ms ease, color 600ms ease;
+    box-shadow: 0 1px 5px #ddd, 0 1px 0 #f4f4f4;
+    width:49%;
+    border-radius:10px;
+}
+
+input[type="radio"].toggle {
+    display: none;
+}
+
+    input[type="radio"].toggle + label {
+        cursor: pointer;
+        min-width: 50px;
+    }
+
+        input[type="radio"].toggle + label:hover {
+            background: none;
+            color: #ff9900;
+        }
+
+        input[type="radio"].toggle + label:after {
+            background: #ff9900;
+            content: "";
+            height: 100%;
+            position: absolute;
+            top: 0;
+            transition: left 200ms cubic-bezier(0.77, 0, 0.175, 1);
+            width: 98%;
+            z-index: -1;
+        }
+
+    input[type="radio"].toggle.toggle-left + label {
+        border-right: 0;
+    }
+
+        input[type="radio"].toggle.toggle-left + label:after {
+            left: 100%
+        }
+
+    input[type="radio"].toggle.toggle-right + label {
+        /*margin-left: -5px;*/
+    }
+
+        input[type="radio"].toggle.toggle-right + label:after {
+            left: -100%;
+        }
+
+    input[type="radio"].toggle:checked + label {
+        cursor: default;
+        color: #fff !important;
+        transition: color 200ms;
+        background-color: #ff5500;
+    }
+
+        input[type="radio"].toggle:checked + label:after {
+            left: 0;
+        }
+
+
+
+.modal-dialog_plus {
+    display: table;
+    position: relative;
+    margin: 0 auto;
+    top: calc(50% - 24px);
+}
+
+    .modal-content_plus {
+        background-color: transparent;
+        border: none;
+    }
+
+
+@media (max-width:992px) {
+
+
+    .bg-router {
+        background:none;
+    }
+}
+
+@media (min-width:992px) {
+
+
+
+    .bg-router {
+        background-color: transparent;
+        z-index: 200;
+        background-image: url('https://www.beactive.it/internet-casa/img/bg-banner-router.jpg');
+        background-repeat: no-repeat;
+        background-position: center center;
+    }
+
+        .bg-router hr {
+            display: none
+        }
+
+}
+
+
+.modal-header-promo {
+    background: #f80;
+    color: white;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+}
+
+.modal-content-promo{
+    border-radius:20px;
+}
+
+.BanneSinistra {
+    background: black;
+    height: auto;
+    text-align: center;
+    /*height: $banner-height;*/
+    width: 40%;
+    object-fit: cover;
+    border-radius: 0 2em 2em 0 / 0 3em 3em 0;
+    box-shadow: 3px 5px 1px 3px darken(red, 20%);
+}
+
+.BannerDestra {
+    width: 59%;
+    display: flex;
+    justify-content: center;
+    text-align: center;
+}
+
+ 
+.banner {
+	width: 100%;
+	background: orange;
+ 	overflow: hidden;
+	display: flex;
+	justify-content: flex-start;
+	box-shadow: 0 5px 15px rgba(0, 0, 0, 0.35);
+	cursor: pointer;
+	border-radius: .3em;
+	
+	
+}
+
+    .banner:hover {
+        transform: scale(1.05);
+        box-shadow: 0 5px 15px 10px rgba(0, 0, 0, 0.55);
+    }
+
+
+@media (max-width: 1024px) {
+    .claim-prezzo1 {
+        color: #fc9603;
+        font-size: 60px;
+        font-weight: bold;
+        display: inline-block;
+        letter-spacing: -8px;
+    }
+
+    .claim-prezzo2 {
+        color: #fc9603;
+        font-size: 40px;
+        font-weight: bold;
+        display: inline-block;
+        position: absolute;
+    }
+
+    .banner-mega-promo img { /*max-width:250px*/
+        max-height: 85px;
+    }
+
+    .claim2 {
+        color: #777;
+        font-size: 18px;
+        line-height: 15px;
+        font-weight: bold;
+        letter-spacing: -1px;
+    }
+
+    .claim3 {
+        color: #777;
+        font-size: 16px;
+        display: inline-block;
+        letter-spacing: 0px
+    }
+
+    .claim-prezzo {
+        margin-top: -18px
+    }
+}
+
+@media (min-width: 1024px) {
+    .claim-prezzo1 {
+        color: #fc9603;
+        font-size: 50px;
+        font-weight: bold;
+        display: inline-block;
+        letter-spacing: -8px;
+    }
+
+    .claim-prezzo2 {
+        color: #fc9603;
+        font-size: 40px;
+        font-weight: bold;
+        display: inline-block;
+        position: absolute;
+    }
+
+    .banner-mega-promo img { /*max-width:250px*/
+        max-height: 130px;
+    }
+
+    .claim2 {
+        color: #777;
+        font-size: 30px;
+        line-height: 30px;
+        font-weight: bold;
+        letter-spacing: -2px;
+    }
+
+    .claim3 {
+        color: #777;
+        font-size: 18px;
+        display: inline-block;
+        letter-spacing: 0px
+    }
+
+    .claim-prezzo {
+        margin-top: -10px
+    }
+
+    .claim {
+        margin-top: 20px
+    }
+}
+
+
+
+@media (max-width: 600px) {
+    .box-scontrino {
+        position:fixed;
+        padding:0;
+        z-index:1;
+        bottom:0px;
+    }
+
+    .divBox {
+        min-height: auto;
+        border-radius: 20px 20px 0px 0px;
+    }
+
+    #divScontrinoInterno{
+        display:none;
+    }
+}
+
+
+.box-promo {
+    background: rgb(253,173,79);
+    background: linear-gradient(90deg, rgba(253,173,79,1) 0%, rgba(237,82,33,1) 100%);
+    color:white;
+    max-width:800px;
+    border-radius:20px;
+}
+
+    .box-promo .box-promo-title {
+        font-weight: bold;
+        font-size:25px;
+    }
+
+    .box-promo .box-promo-subtitle {
+        font-weight: bold;
+        font-size: 15px;
+    }
+
+    .box-promo .box-promo-prezzo1 {
+        font-size: 50px;
+        font-weight: bold;
+        display: inline-block;
+        transform: rotate(-22deg);
+    }
+
+    .box-promo .box-promo-prezzo2 {
+        font-size: 165%;
+        font-weight: bold;
+        display: inline-block;
+        position: absolute; 
+        transform: rotate(-22deg);
+    }
