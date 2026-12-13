@@ -15,6 +15,7 @@
     <a href="@Model.Link("funnel")" class="@(Model.Scheda == "funnel" ? "attiva" : "")">Funnel shop</a>
     <a href="@Model.Link("pagine")" class="@(Model.Scheda == "pagine" ? "attiva" : "")">Pagine perse</a>
     <a href="@Model.Link("senzaesito")" class="@(Model.Scheda == "senzaesito" ? "attiva" : "")">Copertura senza esito</a>
+    <a href="@Model.Link("corretti")" class="@(Model.Scheda == "corretti" ? "attiva" : "")">Indirizzi corretti</a>
   </nav>
 </div>
 
@@ -27,6 +28,15 @@
         <option value="">Tutti</option>
         <option value="ko" selected="@(Model.Tipo == "ko")">Non coperto</option>
         <option value="anomalia" selected="@(Model.Tipo == "anomalia")">Anomalia della verifica</option>
+      </select>
+    </label>
+  }
+  @if (Model.Scheda == "corretti")
+  {
+    <label>Modo
+      <select name="modo">
+        <option value="">Tutti</option>
+        @foreach (var m in PercorsoModel.ModiCorrezione) { <option value="@m.Modo" selected="@(Model.Modo == m.Modo)">@m.Nome</option> }
       </select>
     </label>
   }
@@ -232,5 +242,58 @@ else
       }
       </tbody>
     </table>
+  }
+}
+
+@if (Model.Scheda == "corretti")
+{
+  <h2>Indirizzi scritti male: cosa ha fatto lo shop</h2>
+  <p class="sub">Quando la verifica non trova l'indirizzo, lo shop cerca comune, via e civico simili nello stradario (es. <i>VIA 20 SETTEMBRE</i> → <i>VIA XX SETTEMBRE</i>). Una riga per ogni prova: quello che ha scritto il cliente, quello che lo shop ha usato o proposto, e l'esito della copertura.</p>
+  @if (Model.ShopDisponibile && !Model.ConCorrezioni)
+  {
+    <p class="avviso errore">Manca la tabella ShopCorrezioniIndirizzo: lanciare <code>deploy/setup-admin.ps1 -Database</code> (la crea senza toccare i dati).</p>
+  }
+  else
+  {
+    if (Model.CorrezioniPerModo.Count > 0)
+    {
+      <table class="elenco">
+        <thead><tr><th>Modo</th><th>Cosa vuol dire</th><th class="numeri">Prove</th><th class="numeri">Poi coperti</th></tr></thead>
+        <tbody>
+        @foreach (var m in PercorsoModel.ModiCorrezione)
+        {
+          var c = Model.CorrezioniPerModo.FirstOrDefault(x => x.Modo == m.Modo);
+          <tr><td>@m.Nome</td><td>@m.Spiega</td><td class="numeri">@PercorsoModel.N(c.Volte)</td><td class="numeri">@(m.Modo is "AUTOMATICA" or "SCELTA" ? PercorsoModel.N(c.Ok) : "–")</td></tr>
+        }
+        </tbody>
+      </table>
+    }
+    if (Model.Correzioni.Count == 0)
+    {
+      <p class="avviso">Nessuna correzione nel periodo. Le correzioni arrivano dopo l'aggiornamento dello shop (CorrezioneIndirizzo.cs e InvioStatisticheVip.cs).</p>
+    }
+    else
+    {
+      <table class="elenco">
+        <thead><tr><th>Quando</th><th>Scritto dal cliente</th><th>Corretto / proposto</th><th>Modo</th><th class="numeri">Somiglianza</th><th>Copertura</th><th>Ordine</th><th>CodRiv</th><th>Dispositivo</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model.Correzioni)
+        {
+          var corretto = r.IndirizzoCorretto is null ? (r.Proposte ?? "") : $"{r.IndirizzoCorretto} {r.CivicoCorretto}, {r.ComuneCorretto}";
+          <tr>
+            <td class="nowrap">@r.DataOra.ToString("ddd d MMM HH:mm", PercorsoModel.It)</td>
+            <td>@r.IndirizzoOriginale @r.CivicoOriginale, @r.ComuneOriginale</td>
+            <td>@corretto</td>
+            <td>@PercorsoModel.NomeModo(r.Modo)</td>
+            <td class="numeri">@(r.Punteggio > 0 ? r.Punteggio + "%" : "–")</td>
+            <td>@(r.Esito == "OK" ? "Coperto" : r.Esito == "KO" ? "Non coperto" : "–")</td>
+            <td>@(r.Ordine ? "Sì" : "")</td>
+            <td>@r.CodRiv</td>
+            <td>@(r.Mobile ? "Mobile" : "Desktop")</td>
+          </tr>
+        }
+        </tbody>
+      </table>
+    }
   }
 }

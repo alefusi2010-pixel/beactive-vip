@@ -184,6 +184,30 @@ GO
 IF COL_LENGTH(N'dbo.ShopNavigazione', N'Indirizzo') IS NULL
   ALTER TABLE dbo.ShopNavigazione ADD Indirizzo nvarchar(150) NULL, Civico nvarchar(30) NULL;
 GO
+-- Indirizzi scritti male corretti dallo shop (CorrezioneIndirizzo.cs, tabella tblShop_CorrezioniIndirizzo nello shop):
+-- una riga per prova, originale -> corretto, con il modo (AUTOMATICA, PROPOSTA, SCELTA, RIFIUTATA, ESISTENTE, NESSUNA)
+-- e l'esito della copertura. Arrivano con le righe di ShopNavigazione (campo "correzioni"). Scheda "Indirizzi corretti".
+IF OBJECT_ID(N'dbo.ShopCorrezioniIndirizzo', N'U') IS NULL
+CREATE TABLE dbo.ShopCorrezioniIndirizzo (
+  Id                  int           NOT NULL CONSTRAINT PK_ShopCorrezioniIndirizzo PRIMARY KEY,  -- ID della riga nello shop
+  IdNavigazione       int           NOT NULL,             -- ShopNavigazione.Id
+  DataOra             datetime2(0)  NOT NULL,             -- ora italiana (come nello shop)
+  Modo                nvarchar(20)  NOT NULL,
+  ComuneOriginale     nvarchar(120) NULL,
+  IndirizzoOriginale  nvarchar(150) NULL,
+  CivicoOriginale     nvarchar(30)  NULL,
+  ComuneCorretto      nvarchar(120) NULL,
+  IndirizzoCorretto   nvarchar(150) NULL,
+  CivicoCorretto      nvarchar(30)  NULL,
+  Punteggio           int           NOT NULL CONSTRAINT DF_ShopCorrezioniIndirizzo_Punteggio DEFAULT 0,
+  Proposte            nvarchar(500) NULL,
+  Esito               nvarchar(10)  NULL,                 -- OK / KO
+  Ricevuta            datetime2(0)  NOT NULL CONSTRAINT DF_ShopCorrezioniIndirizzo_Ricevuta DEFAULT SYSUTCDATETIME()
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopCorrezioniIndirizzo_DataOra' AND object_id = OBJECT_ID(N'dbo.ShopCorrezioniIndirizzo'))
+CREATE INDEX IX_ShopCorrezioniIndirizzo_DataOra ON dbo.ShopCorrezioniIndirizzo (DataOra);
+GO
 
 -- Comportamento dei visitatori del sito (back office → Visite): statistiche anonime di prima parte (codice della sola visita;
 -- codice del browser solo con il consenso alle statistiche), niente IP, niente testi digitati. Le scelte sul banner sono solo conteggi.
