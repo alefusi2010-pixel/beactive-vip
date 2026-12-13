@@ -226,7 +226,7 @@ app.MapPost("/api/visite", async (HttpContext ctx, Visite visite, CancellationTo
 }).AllowAnonymous().RequireRateLimiting("visite").DisableAntiforgery();
 app.MapPost("/api/visite/consenso", async (HttpContext ctx, Visite visite, string? scelta, CancellationToken ct) =>
 {
-    await visite.Consenso(scelta, ct);
+    await visite.Consenso(scelta, ctx.Request.Headers.UserAgent.ToString(), ct);
     return Results.NoContent();
 }).AllowAnonymous().RequireRateLimiting("visite").DisableAntiforgery();
 

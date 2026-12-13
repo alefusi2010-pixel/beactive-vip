@@ -301,7 +301,13 @@
       var t = e.target.closest && e.target.closest('[data-preferenze-cookie]');
       if (t) { e.preventDefault(); mostra(); }
     });
-    if (!leggi()) { mostra(); conta('mostrato'); }
+    if (!leggi()) {
+      mostra();
+      // il banner si ripresenta a ogni pagina finché non si sceglie: si conta una volta per visita (scheda), non per pagina
+      var giaContato = false;
+      try { giaContato = sessionStorage.getItem('be-banner-contato') === '1'; sessionStorage.setItem('be-banner-contato', '1'); } catch (x) { }
+      if (!giaContato && !navigator.webdriver) conta('mostrato');
+    }
     visite.avvia();
   }
   // scelta già salvata: lo stato aggiornato va nel dataLayer prima di caricare i tag, così la prima visita usa quello
