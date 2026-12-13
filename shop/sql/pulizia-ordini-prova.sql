@@ -1,5 +1,7 @@
--- PULIZIA degli ordini dello SHOP DI PROVA (CodRiv PROVAVIP) su WooowEcomm.
--- Prima parte: SOLO LETTURA, mostra ordini di prova e righe collegate.
+-- PULIZIA degli ordini dello SHOP DI PROVA su WooowEcomm.
+-- Gli ordini di prova usano CodRiv GOOGLEORG come quelli veri, quindi NON si scelgono per canale:
+-- si scrivono qui sotto gli ID degli ordini di prova (pagina di conferma o tblOrdini), uno per riga.
+-- Prima parte: SOLO LETTURA, mostra gli ordini indicati e le righe collegate.
 -- Seconda parte: cancellazione dentro una transazione che finisce con ROLLBACK (non cancella nulla).
 -- Per cancellare davvero: controlla l'elenco, poi sostituisci ROLLBACK con COMMIT in fondo.
 -- I clienti creati da spSSO_NuovaIscrizione NON vengono toccati (potrebbero essere account veri con la stessa email):
@@ -7,22 +9,20 @@
 USE WooowEcomm;
 GO
 SET NOCOUNT ON;
-DECLARE @CodRiv varchar(30) = 'PROVAVIP';
-
--- colonna del canale in tblOrdini (lo shop passa CodRiv@f_N@... a spWEB_Ordini_CreaNuovo_Vox_Profilo)
-DECLARE @colRiv sysname = (SELECT TOP 1 name FROM sys.columns WHERE object_id = OBJECT_ID('dbo.tblOrdini') AND name LIKE '%CodRiv%' ORDER BY LEN(name));
-IF @colRiv IS NULL BEGIN RAISERROR('In tblOrdini non trovo la colonna del CodRiv: va indicata a mano qui sopra.', 16, 1); RETURN; END
 
 IF OBJECT_ID('tempdb..#OrdiniProva') IS NOT NULL DROP TABLE #OrdiniProva;
 CREATE TABLE #OrdiniProva (ID int PRIMARY KEY);
-DECLARE @sql nvarchar(max) = N'INSERT INTO #OrdiniProva (ID) SELECT ID FROM dbo.tblOrdini WHERE ' + QUOTENAME(@colRiv) + N' LIKE @r + ''%''';
-EXEC sp_executesql @sql, N'@r varchar(30)', @r = @CodRiv;
+INSERT INTO #OrdiniProva (ID) VALUES
+    (0)          -- <-- sostituire con gli ID degli ordini di prova, es. (123456), (123457)
+;
+DELETE FROM #OrdiniProva WHERE ID = 0;
+IF NOT EXISTS (SELECT 1 FROM #OrdiniProva) BEGIN RAISERROR('Nessun ID di ordine di prova indicato: niente da fare.', 16, 1); RETURN; END
+DECLARE @sql nvarchar(max);
 -- ordini mobili in bundle (SIM di IperFiber Mobile) collegati agli ordini di prova
 IF OBJECT_ID('dbo.tblOrdini_Bundle') IS NOT NULL AND COL_LENGTH('dbo.tblOrdini_Bundle', 'RifOrdineVox') IS NOT NULL AND COL_LENGTH('dbo.tblOrdini_Bundle', 'RifOrdineMobile') IS NOT NULL
     INSERT INTO #OrdiniProva (ID) SELECT DISTINCT b.RifOrdineMobile FROM dbo.tblOrdini_Bundle b JOIN #OrdiniProva p ON p.ID = b.RifOrdineVox
     WHERE b.RifOrdineMobile IS NOT NULL AND b.RifOrdineMobile NOT IN (SELECT ID FROM #OrdiniProva);
 
-PRINT 'Colonna CodRiv: ' + @colRiv;
 SELECT o.* FROM dbo.tblOrdini o JOIN #OrdiniProva p ON p.ID = o.ID ORDER BY o.ID;
 
 -- tabelle con una colonna che punta all'ordine
