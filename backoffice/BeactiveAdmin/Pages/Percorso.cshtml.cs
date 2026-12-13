@@ -56,10 +56,28 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
     public bool ConIndirizzo { get; private set; }
     /// <summary>Filtro della scheda "Copertura senza esito": "" tutti, ko, anomalia.</summary>
     public string Tipo { get; private set; } = "";
+    public List<CorrezioneShop> Correzioni { get; private set; } = new();
+    public List<(string Modo, int Volte, int Ok)> CorrezioniPerModo { get; private set; } = new();
+    public bool ConCorrezioni { get; private set; }
+    /// <summary>Filtro della scheda "Indirizzi corretti": "" tutti oppure il modo (AUTOMATICA, PROPOSTA...).</summary>
+    public string Modo { get; private set; } = "";
 
-    public void OnGet(string? scheda, string? da, string? a, string? sito, string? tipo)
+    /// <summary>Spiegazione breve di ogni modo, per la scheda "Indirizzi corretti".</summary>
+    public static readonly (string Modo, string Nome, string Spiega)[] ModiCorrezione =
     {
-        Scheda = scheda is "funnel" or "pagine" or "senzaesito" ? scheda : "andamento";
+        ("AUTOMATICA", "Corretto dallo shop", "una via più vicina di tutte: lo shop ha verificato quella, senza dirlo al cliente"),
+        ("PROPOSTA", "Proposto", "più vie possibili: il cliente ha visto \"Forse intendevi…\""),
+        ("SCELTA", "Scelto dal cliente", "il cliente ha premuto uno dei suggerimenti"),
+        ("RIFIUTATA", "Rifiutato", "il cliente ha detto \"Non è il mio indirizzo\" dopo la correzione"),
+        ("ESISTENTE", "Indirizzo giusto", "l'indirizzo esiste così nello stradario: non coperto davvero"),
+        ("NESSUNA", "Nessuna via simile", "niente di abbastanza simile nello stradario"),
+    };
+
+    public static string NomeModo(string? modo) => ModiCorrezione.FirstOrDefault(m => m.Modo == modo).Nome ?? modo ?? "";
+
+    public void OnGet(string? scheda, string? da, string? a, string? sito, string? tipo, string? modo)
+    {
+        Scheda = scheda is "funnel" or "pagine" or "senzaesito" or "corretti" ? scheda : "andamento";
         var oggi = DateOnly.FromDateTime(DateTime.Now);
         A = DateOnly.TryParse(a, CultureInfo.InvariantCulture, out var aa) ? aa : oggi;
         Da = DateOnly.TryParse(da, CultureInfo.InvariantCulture, out var dd) ? dd : A.AddDays(-13);
@@ -107,6 +125,16 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
             Tipo = tipo is "ko" or "anomalia" ? tipo : "";
             ConIndirizzo = Prova("Colonne indirizzo", () => shop.ConIndirizzo, false);
             SenzaEsito = Prova("Indirizzi senza esito", () => shop.SenzaEsito(Da, fine, Tipo), new List<IndirizzoSenzaEsito>());
+        }
+        if (Scheda == "corretti" && ShopDisponibile)
+        {
+            Modo = ModiCorrezione.Any(m => m.Modo == modo) ? modo! : "";
+            ConCorrezioni = Prova("Tabella delle correzioni", () => shop.ConCorrezioni, false);
+            if (ConCorrezioni)
+            {
+                CorrezioniPerModo = Prova("Correzioni per modo", () => shop.CorrezioniPerModo(Da, fine), new List<(string, int, int)>());
+                Correzioni = Prova("Indirizzi corretti", () => shop.Correzioni(Da, fine, Modo), new List<CorrezioneShop>());
+            }
         }
     }
 

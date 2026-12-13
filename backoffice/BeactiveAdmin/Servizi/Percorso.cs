@@ -62,6 +62,31 @@ public sealed class RigaShop
     public string? PagamentoNonValido { get; set; }
     public bool Ordine { get; set; }
     public bool ContrattoFirmato { get; set; }
+    /// <summary>Prove di correzione dell'indirizzo scritto male fatte in questa visita (tblShop_CorrezioniIndirizzo).</summary>
+    public List<CorrezioneShop>? Correzioni { get; set; }
+}
+
+/// <summary>Una prova di correzione di un indirizzo scritto male nello shop (CorrezioneIndirizzo.cs).</summary>
+public sealed class CorrezioneShop
+{
+    public int Id { get; set; }
+    public DateTime DataOra { get; set; }
+    /// <summary>AUTOMATICA, PROPOSTA, SCELTA, RIFIUTATA, ESISTENTE, NESSUNA.</summary>
+    public string? Modo { get; set; }
+    public string? ComuneOriginale { get; set; }
+    public string? IndirizzoOriginale { get; set; }
+    public string? CivicoOriginale { get; set; }
+    public string? ComuneCorretto { get; set; }
+    public string? IndirizzoCorretto { get; set; }
+    public string? CivicoCorretto { get; set; }
+    public int Punteggio { get; set; }
+    public string? Proposte { get; set; }
+    /// <summary>OK / KO della copertura dopo la correzione.</summary>
+    public string? Esito { get; set; }
+    // solo in lettura (scheda "Indirizzi corretti")
+    [JsonIgnore] public string? CodRiv { get; set; }
+    [JsonIgnore] public bool Mobile { get; set; }
+    [JsonIgnore] public bool Ordine { get; set; }
 }
 
 public sealed class InvioShop
@@ -101,6 +126,24 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
 {
     bool? _tabella;
     bool? _colIndirizzo;
+    bool? _tabCorrezioni;
+
+    /// <summary>C'è la tabella ShopCorrezioniIndirizzo (database/beactive-vip.sql aggiornato).</summary>
+    public bool ConCorrezioni
+    {
+        get
+        {
+            if (_tabCorrezioni == true) return true;
+            if (!Disponibile) return false;
+            using var cn = new SqlConnection(database.Stringa);
+            cn.Open();
+            using var cmd = cn.CreateCommand();
+            cmd.CommandText = "SELECT CASE WHEN OBJECT_ID(N'dbo.ShopCorrezioniIndirizzo', N'U') IS NULL THEN 0 ELSE 1 END";
+            var si = (int)cmd.ExecuteScalar()! == 1;
+            if (si) _tabCorrezioni = true;
+            return si;
+        }
+    }
 
     /// <summary>La tabella ha le colonne Indirizzo/Civico (database/beactive-vip.sql aggiornato).</summary>
     public bool ConIndirizzo
@@ -201,8 +244,101 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
             await cmd.ExecuteNonQueryAsync(ct);
             if (r.Id > max) max = r.Id;
         }
+        if (righe.Any(r => r.Correzioni is { Count: > 0 }) && ConCorrezioni)
+            await SalvaCorrezioniAsync(cn, tx, righe, ct);
         await tx.CommitAsync(ct);
         return max;
+    }
+
+    const string SqlCorrezione = """
+        MERGE dbo.ShopCorrezioniIndirizzo WITH (HOLDLOCK) AS t
+        USING (SELECT @Id AS Id) AS s ON t.Id = s.Id
+        WHEN MATCHED THEN UPDATE SET IdNavigazione=@Nav, DataOra=@DataOra, Modo=@Modo, ComuneOriginale=@CO, IndirizzoOriginale=@IO, CivicoOriginale=@NO,
+            ComuneCorretto=@CC, IndirizzoCorretto=@IC, CivicoCorretto=@NC, Punteggio=@P, Proposte=@Prop, Esito=@Esito, Ricevuta=SYSUTCDATETIME()
+        WHEN NOT MATCHED THEN INSERT (Id, IdNavigazione, DataOra, Modo, ComuneOriginale, IndirizzoOriginale, CivicoOriginale, ComuneCorretto,
+            IndirizzoCorretto, CivicoCorretto, Punteggio, Proposte, Esito)
+          VALUES (@Id, @Nav, @DataOra, @Modo, @CO, @IO, @NO, @CC, @IC, @NC, @P, @Prop, @Esito);
+        """;
+
+    static readonly HashSet<string> Modi = new(StringComparer.OrdinalIgnoreCase) { "AUTOMATICA", "PROPOSTA", "SCELTA", "RIFIUTATA", "ESISTENTE", "NESSUNA" };
+
+    async Task SalvaCorrezioniAsync(SqlConnection cn, SqlTransaction tx, IReadOnlyList<RigaShop> righe, CancellationToken ct)
+    {
+        foreach (var r in righe)
+            foreach (var c in (r.Correzioni ?? []).Where(c => c.Id > 0 && c.Modo is not null && Modi.Contains(c.Modo)).Take(50))
+            {
+                await using var cmd = cn.CreateCommand();
+                cmd.Transaction = tx;
+                cmd.CommandText = SqlCorrezione;
+                void P(string n, object? v) => cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+                P("@Id", c.Id);
+                P("@Nav", r.Id);
+                P("@DataOra", c.DataOra == default ? r.DataOra : c.DataOra);
+                P("@Modo", c.Modo!.ToUpperInvariant());
+                P("@CO", T(c.ComuneOriginale, 120)?.ToUpperInvariant());
+                P("@IO", T(c.IndirizzoOriginale, 150)?.ToUpperInvariant());
+                P("@NO", T(c.CivicoOriginale, 30)?.ToUpperInvariant());
+                P("@CC", T(c.ComuneCorretto, 120)?.ToUpperInvariant());
+                P("@IC", T(c.IndirizzoCorretto, 150)?.ToUpperInvariant());
+                P("@NC", T(c.CivicoCorretto, 30)?.ToUpperInvariant());
+                P("@P", Math.Clamp(c.Punteggio, 0, 100));
+                P("@Prop", T(c.Proposte, 500));
+                P("@Esito", T(c.Esito, 10)?.ToUpperInvariant());
+                await cmd.ExecuteNonQueryAsync(ct);
+            }
+    }
+
+    /// <summary>Correzioni degli indirizzi nel periodo [da, a), le più recenti prima. modo vuoto = tutte.</summary>
+    public List<CorrezioneShop> Correzioni(DateOnly da, DateOnly a, string? modo)
+    {
+        if (!ConCorrezioni) return new();
+        var filtro = modo is not null && Modi.Contains(modo) ? "AND c.Modo = @modo" : "";
+        var sql = $"""
+            SELECT TOP (1000) c.Id, c.DataOra, c.Modo, c.ComuneOriginale, c.IndirizzoOriginale, c.CivicoOriginale, c.ComuneCorretto,
+              c.IndirizzoCorretto, c.CivicoCorretto, c.Punteggio, c.Proposte, c.Esito, n.CodRiv, ISNULL(n.Mobile, 0), ISNULL(n.Ordine, 0)
+            FROM dbo.ShopCorrezioniIndirizzo c LEFT JOIN dbo.ShopNavigazione n ON n.Id = c.IdNavigazione
+            WHERE c.DataOra >= @da AND c.DataOra < @a {filtro}
+            ORDER BY c.DataOra DESC, c.Id DESC
+            """;
+        using var cn = new SqlConnection(database.Stringa);
+        cn.Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("@da", da.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@a", a.ToDateTime(TimeOnly.MinValue));
+        if (filtro != "") cmd.Parameters.AddWithValue("@modo", modo!.ToUpperInvariant());
+        using var r = cmd.ExecuteReader();
+        string? S(int i) => r.IsDBNull(i) ? null : r.GetString(i);
+        var l = new List<CorrezioneShop>();
+        while (r.Read())
+            l.Add(new CorrezioneShop
+            {
+                Id = r.GetInt32(0), DataOra = r.GetDateTime(1), Modo = r.GetString(2),
+                ComuneOriginale = S(3), IndirizzoOriginale = S(4), CivicoOriginale = S(5),
+                ComuneCorretto = S(6), IndirizzoCorretto = S(7), CivicoCorretto = S(8),
+                Punteggio = r.GetInt32(9), Proposte = S(10), Esito = S(11), CodRiv = S(12),
+                Mobile = Convert.ToBoolean(r.GetValue(13)), Ordine = Convert.ToBoolean(r.GetValue(14)),
+            });
+        return l;
+    }
+
+    /// <summary>Quante prove per modo nel periodo, e quante con copertura OK.</summary>
+    public List<(string Modo, int Volte, int Ok)> CorrezioniPerModo(DateOnly da, DateOnly a)
+    {
+        if (!ConCorrezioni) return new();
+        using var cn = new SqlConnection(database.Stringa);
+        cn.Open();
+        using var cmd = cn.CreateCommand();
+        cmd.CommandText = """
+            SELECT Modo, COUNT(*), SUM(CASE WHEN Esito = 'OK' THEN 1 ELSE 0 END)
+            FROM dbo.ShopCorrezioniIndirizzo WHERE DataOra >= @da AND DataOra < @a GROUP BY Modo
+            """;
+        cmd.Parameters.AddWithValue("@da", da.ToDateTime(TimeOnly.MinValue));
+        cmd.Parameters.AddWithValue("@a", a.ToDateTime(TimeOnly.MinValue));
+        using var r = cmd.ExecuteReader();
+        var l = new List<(string, int, int)>();
+        while (r.Read()) l.Add((r.GetString(0), r.GetInt32(1), r.GetInt32(2)));
+        return l;
     }
 
     /// <summary>Ultima riga ricevuta (per mostrare se lo shop sta inviando).</summary>
