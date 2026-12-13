@@ -20,6 +20,12 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^news/[^/]+/(?:[^/]+/?)?$ /news/ [R=301,L,NC]
 RewriteRule ^verifica-copertura/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
+# URL dei comuni inventati dal canonical sbagliato del vecchio sito: mai esistiti, 410 Gone (Milano, Bologna, Firenze sono pagine vere)
+RewriteCond $1 !^(milano|firenze|bologna)$ [NC]
+RewriteRule ^verifica-copertura/copertura-adsl-fibra/([a-z0-9-]+)/?$ - [G,L,NC]
+# file caricati sul vecchio sito (es. video /static/uploads/v/...mp4)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^static/uploads/ - [G,L,NC]
 RewriteRule ^legacy(/|\.asp)?$ /privacy/ [R=301,L,NC]
 RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=301,L,NC]
 RewriteRule ^offerte-fibra-business/?$ /offerte-fibra/offerte-fibra-business/ [R=301,L,NC]
