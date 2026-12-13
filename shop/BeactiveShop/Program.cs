@@ -109,9 +109,8 @@ app.Use(async (ctx, next) =>
 app.UseStaticFiles();
 app.UseRouting(); // dopo i file statici: Scripts/jquery-3.3.1.min.js non deve finire nelle rotte delle pagine
 
-app.MapGet("/", ctx => { ctx.Response.Redirect((ctx.Request.PathBase.HasValue ? ctx.Request.PathBase.Value : "") + "/Shop_Plus.aspx"); return Task.CompletedTask; });
-
-// ===== pagine (stessi nomi dello shop attuale; anche senza .aspx, come le FriendlyUrls) =====
+// ===== pagine: indirizzi puliti (Compat/UrlPuliti.cs) =====
+//   /shop/ = Shop_Plus, /shop/conferma = Shop_Plus_Ok, /shop/errore = Error
 var pagine = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
 {
     ["Shop_Plus"] = typeof(ECommerce.Shop_Plus),
@@ -122,8 +121,28 @@ foreach (var p in pagine)
 {
     var tipo = p.Value;
     string nome = p.Key + ".aspx";
-    app.MapMethods("/" + nome, new[] { "GET", "POST", "HEAD" }, ctx => EseguiPagina(ctx, tipo, nome));
-    app.MapMethods("/" + p.Key, new[] { "GET", "POST", "HEAD" }, ctx => EseguiPagina(ctx, tipo, nome));
+    string pulito = System.Web.UrlPuliti.Pagine[p.Key];
+    app.MapMethods("/" + pulito, new[] { "GET", "POST", "HEAD" }, ctx =>
+    {
+        // www.beactive.it/shop senza la barra finale: i link relativi ("./", "conferma") vanno risolti dentro /shop/
+        if (pulito.Length == 0 && ctx.Request.PathBase.HasValue && !(ctx.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpRequestFeature>()?.RawTarget ?? "/").Split('?')[0].EndsWith("/"))
+        {
+            ctx.Response.Redirect(ctx.Request.PathBase.Value + "/" + ctx.Request.QueryString.Value);
+            return Task.CompletedTask;
+        }
+        return EseguiPagina(ctx, tipo, nome);
+    });
+    // vecchi nomi (Shop_Plus.aspx, Shop_Plus...): GET rimanda all'indirizzo pulito, un POST arrivato lì viene servito
+    foreach (var vecchio in new[] { "/" + nome, "/" + p.Key })
+    {
+        app.MapMethods(vecchio, new[] { "GET", "HEAD" }, ctx =>
+        {
+            ctx.Response.StatusCode = 301;
+            ctx.Response.Headers.Location = (ctx.Request.PathBase.HasValue ? ctx.Request.PathBase.Value : "") + "/" + pulito + ctx.Request.QueryString.Value;
+            return Task.CompletedTask;
+        });
+        app.MapPost(vecchio, ctx => EseguiPagina(ctx, tipo, nome));
+    }
 }
 
 // ===== chiamate AJAX [WebMethod] (Shop_Plus.aspx/API_..., ApiCopertura.aspx/API_..., Shop.aspx/API_...) =====
@@ -181,12 +200,13 @@ async Task EseguiPagina(Core.HttpContext core, Type tipo, string nomeFile)
                 return;
             }
             if (tipo == typeof(ECommerce.Error)) { core.Response.StatusCode = 500; await core.Response.WriteAsync("Errore"); return; }
-            ctx.Response.RedirectLocation = "Error.aspx?aspxerrorpath=" + Uri.EscapeDataString(ctx.Request.Path);
+            ctx.Response.RedirectLocation = "errore?aspxerrorpath=" + Uri.EscapeDataString(ctx.Request.Path);
         }
         ctx.Response.ScriviCookie();
         if (ctx.Response.RedirectLocation != null)
         {
             core.Response.StatusCode = 302;
+            ctx.Response.RedirectLocation = System.Web.UrlPuliti.Pulisci(ctx.Response.RedirectLocation);
             core.Response.Headers.Location = ctx.Response.RedirectLocation;
             core.Response.ContentType = "text/html; charset=utf-8";
             await core.Response.WriteAsync("<html><head><title>Object moved</title></head><body>\r\n<h2>Object moved to <a href=\"" + System.Web.HttpUtility.HtmlAttributeEncode(ctx.Response.RedirectLocation) + "\">here</a>.</h2>\r\n</body></html>\r\n");
@@ -195,7 +215,7 @@ async Task EseguiPagina(Core.HttpContext core, Type tipo, string nomeFile)
         if (ctx.Response.SuppressContent || core.Request.Method == "HEAD") return;
         if (string.IsNullOrEmpty(core.Response.ContentType)) core.Response.ContentType = "text/html; charset=utf-8";
         if (string.IsNullOrEmpty(core.Response.Headers.CacheControl)) core.Response.Headers.CacheControl = "private";
-        await core.Response.WriteAsync(ctx.Response.Corpo.ToString() + (html ?? ""));
+        await core.Response.WriteAsync(System.Web.UrlPuliti.PulisciHtml(ctx.Response.Corpo.ToString() + (html ?? "")));
     } finally
     {
         System.Web.HttpContext.Current = null;

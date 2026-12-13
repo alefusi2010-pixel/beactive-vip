@@ -25,6 +25,13 @@ Dopo una modifica a un `.aspx` o al `.Master`: `node shop/strumenti/aspx2cs.mjs`
 Per portare qui una modifica fatta allo shop attuale: si copia il file nuovo in `Pagine/` e si rimettono i punti `SHOP PROVA`
 (`git diff` sul file mostra dove sono).
 
+## Indirizzi
+
+Niente `Shop_Plus.aspx` nel browser: `/shop/` (offerte e ordine), `/shop/conferma` (ordine inviato), `/shop/errore`.
+Il codice delle pagine usa ancora i nomi `.aspx`: `Compat/UrlPuliti.cs` li traduce nei redirect, nei form e nei link;
+i vecchi indirizzi rimandano (301) a quelli nuovi. Le chiamate AJAX (`Shop_Plus.aspx/API_...`) restano come sono, non si vedono.
+Esempio di ingresso dal sito: `/shop/?o=f_2`.
+
 ## Impostazioni prudenti (shop.json, sezione `ShopProva`)
 
 | Chiave | Predefinito | Effetto |
@@ -50,7 +57,7 @@ Il pulsante "Accedi" al contratto nella pagina finale apre `PDA.aspx` dello shop
 2. Sulla VPS, come amministratore: `deploy/setup-shop-prova.ps1` (pool `BeactiveVIP-shop`, applicazione IIS `/shop`).
 3. Su GitHub: Actions > **Shop di prova** > Run workflow.
 4. Sulla VPS: `setup-shop-prova.ps1 -Configura` (utente, password, indirizzo e chiave dell'API).
-5. Apri https://www.beactive.it/shop/Shop_Plus.aspx
+5. Apri https://www.beactive.it/shop/
 
 ## Prova in locale (senza API)
 

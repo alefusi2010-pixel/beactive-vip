@@ -243,6 +243,7 @@ namespace System.Web
         public void Redirect(string url) { Redirect(url, true); }
         public void Redirect(string url, bool endResponse)
         {
+            url = UrlPuliti.Pulisci(url); // SHOP PROVA: Shop_Plus_Ok.aspx -> conferma ecc.
             if (url != null && url.StartsWith("~/")) url = (core.Request.PathBase.HasValue ? core.Request.PathBase.Value : "") + url.Substring(1);
             RedirectLocation = url;
             StatusCode = 302;

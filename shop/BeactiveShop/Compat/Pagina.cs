@@ -165,7 +165,7 @@ namespace System.Web.UI
         // ===== modulo principale (form runat="server") =====
         internal void __FormBegin(HtmlTextWriter w, string id)
         {
-            string azione = "./" + NomeFile + (Request.Url.Query ?? "");
+            string azione = UrlPuliti.Pulisci(NomeFile) + (Request.Url.Query ?? ""); // SHOP PROVA: indirizzi puliti (Compat/UrlPuliti.cs)
             w.Write("<form method=\"post\" action=\"" + HttpUtility.HtmlAttributeEncode(azione) + "\" id=\"" + id + "\">\r\n");
             w.Write("<div class=\"aspNetHidden\">\r\n<input type=\"hidden\" name=\"__EVENTTARGET\" id=\"__EVENTTARGET\" value=\"\" />\r\n<input type=\"hidden\" name=\"__EVENTARGUMENT\" id=\"__EVENTARGUMENT\" value=\"\" />\r\n</div>\r\n");
             w.Write("\r\n<script type=\"text/javascript\">\r\n//<![CDATA[\r\nvar theForm = document.forms['" + id + "'];\r\nif (!theForm) {\r\n    theForm = document." + id + ";\r\n}\r\n"
