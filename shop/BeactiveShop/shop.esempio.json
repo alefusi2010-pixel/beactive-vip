@@ -3,14 +3,13 @@
   "ShopProva": {
     "Utente": "silvia",
     "Password": "almeno-10-caratteri",
+    "ApiUrl": "https://api.beactive.it",
+    "ApiChiave": "STESSA-CHIAVE-di-ShopProva_Chiave-nel-Web.config-di-api.beactive-almeno-32-caratteri",
     "CodRiv": "PROVAVIP",
     "EmailConferma": false,
     "Statistiche": false,
     "FlussoRid": false,
     "EmailSysAdmin": false,
     "Tracciamento": false
-  },
-  "ConnectionStrings": {
-    "WooowConnectionString": "Data Source=INDIRIZZO-ACTDB009,1433;Initial Catalog=WooowEcomm;User ID=ShopProva;Password=PASSWORD-DI-ShopProva;TrustServerCertificate=True;Encrypt=True"
   }
 }

@@ -3,13 +3,13 @@
 #
 # Crea:
 #  - C:\BeactiveVIP-shop\app      il programma (aggiornato dal workflow GitHub "Shop di prova", solo a mano)
-#  - C:\BeactiveVIP-shop\config   shop.json con password di accesso e stringa di connessione (mai nel repository), log, chiavi
+#  - C:\BeactiveVIP-shop\config   shop.json con password di accesso e chiave dell'API (mai nel repository), log, chiavi
 #  - l'application pool "BeactiveVIP-shop" e l'applicazione IIS /shop nel sito che risponde a www.beactive.it
 #  - C:\BeactiveVIP-deploy\publish-shop.ps1, lanciato via SSH dal workflow
 #
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1                 prima installazione
-#   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura      chiede utente, password e stringa di connessione
+#   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura      chiede utente, password, indirizzo e chiave dell'API
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Sito BeactiveVIP   sito IIS scelto a mano
 param(
   [string] $Sito = '',
@@ -32,21 +32,24 @@ function Leggi-Segreto([string] $domanda) {
   return [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 }
 
-# 0. Configurazione riservata: utente/password dello shop di prova e stringa di connessione a WooowEcomm (utente SQL ShopProva)
+# 0. Configurazione riservata: utente/password dello shop di prova e API di api.beactive.it (ShopProvaController)
+#    Lo shop di prova non si collega al database: ogni comando SQL va all'API, che lo esegue su WooowEcomm.
 if ($Configura) {
   if (-not (Test-Path $ShopJson)) { throw 'Manca shop.json: lancia prima setup-shop-prova.ps1 senza opzioni.' }
   $cfg = Get-Content -Raw -Encoding UTF8 $ShopJson | ConvertFrom-Json
   $utente = Read-Host 'Utente per entrare nello shop di prova (es. silvia)'
   $pw = Leggi-Segreto 'Password per entrare nello shop di prova (almeno 10 caratteri, non viene mostrata)'
   if (-not $utente -or -not $pw -or $pw.Length -lt 10) { throw 'Utente vuoto o password troppo corta: nessuna modifica.' }
-  Write-Output 'Stringa di connessione a WooowEcomm con l''utente SQL ShopProva, per esempio:'
-  Write-Output '  Data Source=INDIRIZZO-ACTDB009,1433;Initial Catalog=WooowEcomm;User ID=ShopProva;Password=...;TrustServerCertificate=True;Encrypt=True'
-  $cs = Leggi-Segreto 'Incolla la stringa di connessione (non viene mostrata; invio vuoto = lascia quella attuale)'
-  $cfg.ShopProva.Utente = $utente
-  $cfg.ShopProva.Password = $pw
-  if ($cs) { $cfg.ConnectionStrings.WooowConnectionString = $cs }
+  $url = Read-Host 'Indirizzo dell''API (invio vuoto = https://api.beactive.it)'
+  if (-not $url) { $url = 'https://api.beactive.it' }
+  $chiave = Leggi-Segreto 'Chiave dell''API, uguale a ShopProva_Chiave nel Web.config di api.beactive (almeno 32 caratteri; invio vuoto = lascia quella attuale)'
+  if ($chiave -and $chiave.Length -lt 32) { throw 'Chiave troppo corta (almeno 32 caratteri): nessuna modifica.' }
+  $cfg.ShopProva | Add-Member -Force -NotePropertyName Utente -NotePropertyValue $utente
+  $cfg.ShopProva | Add-Member -Force -NotePropertyName Password -NotePropertyValue $pw
+  $cfg.ShopProva | Add-Member -Force -NotePropertyName ApiUrl -NotePropertyValue $url
+  if ($chiave) { $cfg.ShopProva | Add-Member -Force -NotePropertyName ApiChiave -NotePropertyValue $chiave }
   $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $ShopJson
-  Remove-Variable pw, cs
+  Remove-Variable pw, chiave
   Restart-WebAppPool -Name $PoolName -ErrorAction SilentlyContinue
   Write-Output 'shop.json aggiornato e shop di prova riavviato.'
   exit 0
@@ -77,8 +80,7 @@ icacls $ConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI
 # 3. shop.json iniziale (shop chiuso finché non si lancia -Configura)
 if (-not (Test-Path $ShopJson)) {
   @{
-    ShopProva = @{ Utente = ''; Password = ''; CodRiv = 'PROVAVIP'; EmailConferma = $false; Statistiche = $false; FlussoRid = $false; EmailSysAdmin = $false; Tracciamento = $false }
-    ConnectionStrings = @{ WooowConnectionString = '' }
+    ShopProva = @{ Utente = ''; Password = ''; ApiUrl = 'https://api.beactive.it'; ApiChiave = ''; CodRiv = 'PROVAVIP'; EmailConferma = $false; Statistiche = $false; FlussoRid = $false; EmailSysAdmin = $false; Tracciamento = $false }
   } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $ShopJson
   Write-Output "Creato $ShopJson (vuoto): lancia poi lo script con -Configura."
 }
@@ -119,5 +121,5 @@ icacls "$DeployDir\publish-shop.ps1" /inheritance:r /grant:r 'Administrators:F' 
 Write-Output ''
 Write-Output 'Shop di prova pronto su IIS. Prossimi passi:'
 Write-Output ' 1. su GitHub lancia a mano il workflow "Shop di prova" (Actions) per pubblicare il programma'
-Write-Output ' 2. powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura   (utente, password, stringa di connessione)'
+Write-Output ' 2. powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura   (utente, password, indirizzo e chiave dell'API)'
 Write-Output ' 3. apri https://www.beactive.it/shop/Shop_Plus.aspx'

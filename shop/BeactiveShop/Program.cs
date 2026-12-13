@@ -1,6 +1,7 @@
 // Shop di prova su www.beactive.it/shop (applicazione IIS /shop del sito BeactiveVIP).
 // Stesse pagine, stesse procedure SQL e stesso database (WooowEcomm) dello shop attuale; solo per le prove di silvia.
-// Configurazione riservata (stringa di connessione, password di accesso) in C:\BeactiveVIP-shop\config\shop.json,
+// Niente connessione al database: i comandi SQL vanno all'API di api.beactive.it (Compat/SqlClient.cs).
+// Configurazione riservata (chiave dell'API, password di accesso) in C:\BeactiveVIP-shop\config\shop.json,
 // mai nel repository. Vedi shop/LEGGIMI.md.
 #nullable disable
 using System;
