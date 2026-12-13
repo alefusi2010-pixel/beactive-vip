@@ -1,0 +1,1445 @@
+
+img, pre,form, html, p, blockquote, fieldset, input, td, div 
+{ 	font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size: 9pt; margin:0px; padding:0px; color:#333333; text-align:left; text-align:justify}
+h1 { font-family: 'Maven Pro', sans-serif; font-weight: 500; font-size:16pt; color:#333333; text-align:left; }
+h2 { font-family: 'Maven Pro', sans-serif; font-weight: 500; font-size:10pt; color:#333333; text-align:center; margin:0px; padding:0px;}
+ul, li, ol	{ font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size:9pt; color:#333333; text-align:left; }
+
+.titleServizi { font-family: 'Maven Pro', sans-serif; font-weight: 500; font-size:14pt; line-height:24px; color:#333333; text-align:left; }
+
+.ulContenuti { font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size:9pt; color:#333333; text-align:left; margin:10px 0px 5px 15px; }
+.ulContenuti li { font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size:9pt; color:#333333; text-align:left; margin:10px 0px 5px 15px; }
+
+a    		{ font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size: 9pt; color:#333333; text-decoration:none; text-align:center }
+a:hover		{ text-decoration:none; color:blue; }	
+a:link		{ text-decoration:none; color:#333333; }
+a:visited	{ text-decoration:none; color:#333333; }
+	
+.aServizi  			{ font-family: 'Maven Pro', sans-serif; color:#333333 }
+.aServizi a 		{ font-family: 'Maven Pro', sans-serif; color:#333333 }
+.TextColorLink a  	{ color:#333333 }
+.TextColorEcomm  	{ color:#ff6600; font-weight:bold }
+.TextColorBlack  	{ color:#333333 }
+table.TextColorBlack td, div, input { color:#333333 }
+
+<style type="text/css">
+/* Altezza 100% con i CSS */
+* {
+	margin: 0;
+}
+html, body {
+	height: 100%;
+}
+.wrapper {
+	min-height: 100%;
+	height: auto !important;
+	height: 100%;
+	text-align:center;
+	overflow: auto;
+	width: 1100px;
+	margin: 0px 0px -369px; /* the bottom margin is the negative value of the footer's height */
+}
+.footer, .push {
+	height: 369px; width:100%; /* .push must be the same height as .footer */
+}
+.wrapperEcomm {
+	min-height: 100%;
+	height: auto !important;
+	height: 100%;
+	text-align:center;
+	overflow: auto;
+	width: 1100px;
+	margin: 0px 0px -100px; /* the bottom margin is the negative value of the footer's height */
+}
+.footerEcomm, .pushEcomm {
+	height: 100px; width:100%; /* .push must be the same height as .footer */
+}
+
+.wrapperMegadsl {
+	min-height: 100%;
+	height: auto !important;
+	height: 100%;
+	text-align:center;
+	overflow: auto;
+	width: 100%;
+	margin: 0px 0px -100px; /* the bottom margin is the negative value of the footer's height */
+}
+.footerMegadsl, .pushMegadsl {
+	height:100px; width:100%; /* .push must be the same height as .footer */
+}
+
+/*
+
+Sticky Footer by Ryan Fait
+//ryanfait.com/
+
+*/
+.wrapperEcomm {
+	position: relative;
+	width: 100%;
+	text-align:center;
+}
+.wrapper {
+	position: relative;
+	width: 100%;
+	text-align:center;
+}
+.header {
+	width:100%;
+	height:110px;
+}
+
+
+a:hover {
+	color: #0bf;
+}
+
+p {
+	color: #333333;
+	text-align:center;
+}
+
+
+.footer {
+	position: relative;
+	width: 100%;
+	margin: 0 auto;
+	font-size:9pt;
+	line-height:16px;
+}
+.footer a {
+	color: #0060b9;
+	font-size:9pt;
+	line-height:16px;
+}
+.footer p {
+	width: 900px;	
+	padding: 0px 0 0;
+	color: #fff;
+	text-align: center;
+	font-size:9pt;
+	line-height:16px;
+}
+
+.error {
+	width:600px; text-align:left; color:#b63001; padding-top:30px; min-height:50px;
+}
+
+
+.hrEcomm { border: 1px solid #d84917; width:990px }
+
+#frame1 { border: none }
+ 	 
+.borderRadius {
+	border-radius: 10px;
+	-moz-border-radius: 10px;
+	-webkit-border-radius: 10px;
+} 
+  	  
+.ULBottom li  {
+    font-size:11px;
+    font-wight:normal;
+    list-style-type:none; 
+    margin-left:10px;
+}
+
+body {
+	font-family: 'Maven Pro', sans-serif;
+	font-weight: 400;
+	line-height: 16px;
+	font-size: 9pt;
+	background-color: #ffffff;
+	color:#333333;
+	text-align:center;
+	margin:0;
+	height: 100%;
+}
+
+input.button, a.button
+{
+    font-size:20px;
+    margin:5px; 
+    padding:5px;
+    line-height:20px; 
+    height:20px;
+}
+
+#top
+{
+	width:100%; top:0px; height:54px; position:fixed; z-index:101; background: url("img/sfondo_top.png"); background-color: #ffffff; background-repeat:repeat-x;	 
+}
+#center
+	{height:140px;}
+	
+#bottom
+{
+	width:100%; bottom:0px; position:fixed; z-index:90;	color:#ffffff;	 
+}
+
+.Label { float:left; width:330px; border-bottom:1px solid #cccccc }
+
+
+
+.btn-primary { font-family: 'Maven Pro', sans-serif; font-size:9pt; margin-top:-3px; background-color:#d13701; width:110px; padding:2px 5px 2px 5px; border-radius:4px; background-image:-webkit-linear-gradient(#d13701, #ba3101); background-image:linear-gradient(#d13701, #ba3101); border:1px solid #d13701; color:#fff; text-shadow:0 -1px 0 rgba(0,0,0,0.2); box-shadow:0 1px 2px 0 rgba(0,0,0,0.18),inset 0 0 1px 1px rgba(255,255,255,0.09)}
+.btn-primary:hover,.btn-primary:focus {background-color:#d84917; background-image:-webkit-linear-gradient(#d84917, #bd3100); background-image:linear-gradient(#d84917, #bd3100)}
+.btn-primary:active {background-color:#ec5d2c; background-image:-webkit-linear-gradient(#ec5d2c, #de5121); background-image:linear-gradient(#ec5d2c, #de5121)}
+
+.btnSottoscrivi { font-family: 'Maven Pro', sans-serif; text-align:center; color:#ffffff; font-size:9pt; margin-top:14px; background-color:#d13701; width:120px; height:18px; padding:2px 8px 3px 10px; border-radius:4px; background-image:-webkit-linear-gradient(#d13701, #ba3101); background-image:linear-gradient(#d13701, #ba3101); border:1px solid #d13701; text-shadow:0 -1px 0 rgba(0,0,0,0.2); box-shadow:0 1px 2px 0 rgba(0,0,0,0.18),inset 0 0 1px 1px rgba(255,255,255,0.09)}
+.btnSottoscrivi a { color:#ffffff; font-size:9pt}
+.btnSottoscrivi:hover,.btnSottoscrivi:focus { color:#ffffff; background-color:#d84917; background-image:-webkit-linear-gradient(#d84917, #bd3100); background-image:linear-gradient(#d84917, #bd3100)}
+.btnSottoscrivi:active { color:#ffffff; background-color:#ec5d2c; background-image:-webkit-linear-gradient(#ec5d2c, #de5121); background-image:linear-gradient(#ec5d2c, #de5121)}
+
+
+
+.btn { font-family: 'Maven Pro', sans-serif; text-align:center; color:#ffffff; font-size:9pt; margin-top:14px; background-color:#d13701; width:120px; padding:6px 8px 6px 8px; border-radius:4px; background-image:-webkit-linear-gradient(#d13701, #ba3101); background-image:linear-gradient(#d13701, #ba3101); border:1px solid #d13701; text-shadow:0 -1px 0 rgba(0,0,0,0.2); box-shadow:0 1px 2px 0 rgba(0,0,0,0.18),inset 0 0 1px 1px rgba(255,255,255,0.09)}
+
+.btn a { color:#ffffff; font-size:9pt}
+.btn:hover,.btn:focus { color:#ffffff; background-color:#d84917; background-image:-webkit-linear-gradient(#d84917, #bd3100); background-image:linear-gradient(#d84917, #bd3100)}
+.btn:active { color:#ffffff; background-color:#ec5d2c; background-image:-webkit-linear-gradient(#ec5d2c, #de5121); background-image:linear-gradient(#ec5d2c, #de5121)}
+
+.btnBlu { font-family: 'Maven Pro', sans-serif; color:#ffffff; font-size:9pt; margin-top:0px; background-color:#017fcc; width:70px; heigth:18x; padding:2px; text-align:center; border-radius:4px; background-image:-webkit-linear-gradient(#017fcc, #0077c0); background-image:linear-gradient(#017fcc, #0077c0); border:1px solid #017fcc; text-shadow:0 -1px 0 rgba(0,0,0,0.2); box-shadow:0 1px 2px 0 rgba(0,0,0,0.18),inset 0 0 1px 1px rgba(255,255,255,0.09)}
+.btnBlu a { color:#ffffff; font-size:9pt}
+.btnBlu:hover,.btnBlu:focus { color:#ffffff; background-color:#1799e8; background-image:-webkit-linear-gradient(#1799e8, #0587d6); background-image:linear-gradient(#1799e8, #0587d6)}
+.btnBlu:active { color:#ffffff; background-color:#27a5f1; background-image:-webkit-linear-gradient(#27a5f1, #0587d6); background-image:linear-gradient(#27a5f1, #0587d6)}
+
+
+.titolo { 
+	color:#ffffff; 
+	font-size:50px; 
+	text-shadow: 1px 1px 4px #000; 
+	font-family: 'Maven Pro', sans-serif;
+	}
+.sottotitolo { 
+	color:#ffffff; 
+	font-size:30px; 
+	text-shadow: 1px 1px 4px #000; 
+	font-family: 'Maven Pro', sans-serif;
+	}
+	
+.Top{ 
+	width:100%; 
+	position:fixed; 
+	top:0px; 
+	z-index:3001; 
+	background-color:#333333;
+	}
+
+/* MENU */
+.menuTop   {
+	position: fixed;
+	z-index:3001;
+	width:100%;
+	text-align:center;
+	height:36px;
+	background-color:#333333;
+}
+.menuTop ul {
+	height:36px;	
+	width:1100px; 
+	margin: 0px; 
+	padding: 0px; 
+	color:#333333; 
+	text-align:left;
+}
+.menuTop li  {
+	float:left;
+	width:100px;
+	text-align:right;
+	font-weight:normal;
+	display:block;
+	color:#ffffff;
+	padding-top:8px;
+}
+.menuTop li a  {
+	display:block;
+	color:#ffffff;
+	font-size: 9pt;
+	font-family: 'Maven Pro', sans-serif;
+	font-weight: 400; 
+}
+.menuTop li a:hover  {
+	display:block;
+  	color: #cccccc;
+	font-family: 'Maven Pro', sans-serif;
+	font-weight: 400;
+	font-size: 9pt;
+}
+.menuTop li div  {
+	display:block;
+	color:#ffffff;
+	font-size: 9pt;
+}
+
+.menu {width:120px; height:25px; margin-top:5px}
+.menuSelected {width:120px; height:25px; background:#ffffff; border-top-left-radius:5px; border-top-right-radius:5px; margin-top:5px}
+
+#navTop {
+	height:70px;
+	top:36px;
+	left:0px;
+	font-family: 'Maven Pro', sans-serif;
+	width:100%; 
+	background-color:#ffffff;  
+//	opacity:0.95; 
+//	-ms-filter:"progid:DXImageTransform.Microsoft.Alpha(Opacity=95)"; 
+//	filter: alpha(opacity=95);
+	position: fixed;
+	z-index: 3000;
+	margin:0px;
+	text-transform:uppercase;
+}
+#navTop ul {
+	width:1000px; 
+	z-index: 1000;
+	margin:0px;
+	text-align:left;
+	padding:0px;
+}
+#navTop li {
+	float:left;
+	font-family: 'Maven Pro', sans-serif;	
+	font-weight: 500;
+	//text-transform:uppercase;
+	text-decoration:none;
+	display:block;
+	color:#333333;
+	font-size:10pt;
+	padding:30px 0px 0px 20px;
+	list-style:none;
+	display:block;
+}
+#navTop li a {
+	font-family: 'Maven Pro', sans-serif;
+	font-weight: 500;	
+	text-decoration:none;
+	color:#333333;
+	font-size:10pt;
+	list-style:none;
+	margin:0px;	
+	padding-bottom:20px;	
+	display:block;		
+}
+
+
+
+.btnOnMenu   {
+//	border-top:1px solid #cccccc;
+//	border-left:1px solid #cccccc;
+//	border-right:1px solid #cccccc;
+//	border-bottom:4px solid #ffffff;
+//	background:#ffffff;
+//	border-top-left-radius:5px;
+	border-bottom:2px solid #d13701;	
+	height:0px;
+	margin:0px 0px 0px 0px;	
+	padding:0px 0px 0px 0px;
+}
+
+/* SEZIONE PROFILI SOLOADSL */
+.contenitore_profiliAdsl {
+    clear:both;
+    margin:0px;
+    min-height:80px; height:auto !important;
+    padding:10px 10px 2px 10px;
+    overflow:auto;
+    border:1px solid #ebebeb;
+    border-radius:5px;
+    width:900px;
+    }
+.profiliAdslTop {
+	float:left; 
+	width:900px; 
+	height:35px; 
+	border-top:1px solid #cccccc; 
+	border-left:1px solid #cccccc; 
+	border-right:1px solid #cccccc; 
+	border-top-right-radius:5px; 
+	border-top-left-radius:5px;	
+	font-weight:bold; 
+	text-transform:uppercase;
+}
+.profiliAdslTop div {
+	float:left; 
+	padding:10px;
+}
+.profiliAdslScheda {
+	float:left; 
+	width:900px; 
+	border:1px solid #cccccc; 
+	border-radius:5px;
+	margin-bottom:15px;
+}
+.profiliAdslScheda div {
+	float:left;  
+	height:95px; 
+}
+.profiliAdslScheda div div{
+	height:38px;
+	padding:0px 0px 10px 0px; 
+	float:left;
+}
+.profiliAdslScheda div h2 {
+	padding:10px 15px 0px 10px; 
+	color:#18447c;
+	font-size:15px;
+	text-align:left;
+}
+.profiliAdslScheda div h3 {
+	padding:0px 15px 0px 10px; 
+	text-align:left;
+
+}
+.profiliAdslScheda div hr {
+	position:relative; 
+	top:50%; 
+	height:1px; 
+	background-color:#cccccc; 
+	solid #cccccc; 
+	border:0px;
+}
+.profiliAdslScheda div div h2 {
+	padding:6px 10px 12px 10px; 
+	color:#18447c;
+	font-size:12px;
+}
+.profiliAdslScheda div div h3 {
+	font-size:11px;
+	padding:6px 10px 12px 10px;
+	width:120px; 
+	text-transform:uppercase;
+}
+.profiliAdslScheda div div h4 {
+	padding:14px 10px 15px 10px; 
+	width:155px;
+}
+.profiliAdslScheda div div img{
+	padding:9px 0px 15px 0px; 
+}
+
+
+/* SEZIONE AIUTO */
+#panel, #flip
+{
+	padding:0px;
+	width:200px;
+	background:#d13701;
+	text-align:center;
+	border-top-left-radius:5px;
+	border-top-right-radius:5px;
+	bottom:0px;
+	right:20px;
+	position: fixed;			
+	z-index:100; 
+}
+#flipTop
+{
+	padding:0px;
+	height:36px;
+	width:300px;
+	background:#d13701;
+	text-align:center;
+	border-top-left-radius:5px;
+	border-top-right-radius:5px;
+	bottom:0px;
+	right:20px;		
+	z-index:200; 
+}
+
+#panel
+{
+	padding:0px;
+	display:none;
+	bottom:0px;
+	border-bottom:3px solid #d13701; 
+	width:300px;
+	background:#f4f4f4;
+}
+* {margin: 0; padding: 0;}
+
+/* SEZIONE OPERATION FRIEND */
+#panel2, #flip2
+{
+	padding:0px;
+	width:298px;
+	background: url("../img/banner_d+_operationfriend.png") left center no-repeat;
+	text-align:center;
+	top:0px;
+	left:35px;
+	position: relative;			
+	z-index:300; 
+}
+#flipTop2
+{
+	padding:0px;
+	height:0px;
+	width:298px;
+	text-align:center;
+	top:0px;
+	left:20px;		
+	z-index:200; 
+}
+#panel2
+{
+	background:#f4f4f4;
+	border-radius:5px;
+	padding:0px;
+	display:none;
+	top:95px;
+	left:22px;
+	width:320px;
+	z-index:200;
+	position: relative; 
+}
+* {margin:0px; padding:0px;}
+
+
+
+/* Solo per il menù principale (quello orizzontale) */
+#navbar {
+	bottom:0px;
+	right:10px;
+	height: 32px;  
+	width:200px;  
+	position: fixed;
+	z-index: 1000;
+}
+/* Solo per i sotto-menù */
+#navbar ul {
+	bottom: 28px; /* Deve essere uguale all'altezza di #navbar (precedente regola) */
+	display: none;
+	position: fixed;			
+	z-index:1000;
+	width:200px;
+}
+/* Per tutti i menù (quelli orizzontale ed eventuali sotto-menù) */
+#navbar, #navbar ul {
+	background:#ff6600;
+	width:200px;
+	border-top-left-radius:5px;
+	border-top-right-radius:5px;	
+}
+/* Tutti i <li> */
+#navbar li {
+	float: left;
+	list-style: none;
+	line-height: 16px;
+	height:280px;
+}
+/* Solo i <li> dei sotto-menù (riscrive precedenti regole) */
+#navbar ul li {
+	float: none;
+	background:#f4f4f4;
+	border:1px solid #ff6600;
+	padding:10px;
+	border-radius:5px;
+}
+/* Tutti gli <a> */
+#navbar a {
+	color: white;
+	display: block;
+	font-size: 12px;
+	padding: 8px 10px;
+	text-decoration: none;
+	text-align:left;
+}
+
+/* Tutti gli <a> al passaggio del mouse sul <li> che li contiene
+(il > è necessario affinché venga applicato solo al primo figlio <a>, altrimenti avrebbe effetto anche sui sotto-menù
+al passaggio del mouse sul <li> che contiene il sottomenù) */
+#navbar li:hover > a {
+	color:#ff4400;
+	width:200px;
+	text-align:left;
+}		
+
+/* TABELLE TARIFFE */
+.espandibile {display: none;}
+.espandibile:target {display: block;}
+.tabelleTariffe {padding:10px; border-top:1px solid #cccccc; }
+.tabelleTariffeD { height:30px; font-size:14px; }
+
+
+.caratteristicheApparati li{
+    font-size:11px;
+    font-wight:normal;
+    line-height:16px;
+    list-style-image: url(/img/freccia_blu.png);
+}
+
+.ul li{
+    font-size:11px;
+    font-wight:normal;
+    padding:8px 0px 0px 0px;
+    list-style-image: url(img/freccia_blu.png);
+    text-indent: 0px;
+    text-align:justify; 
+    margin-left: 25px;
+}
+
+.Ul li{
+    font-size:11px;
+    font-wight:normal;
+    padding:8px 0px 0px 0px;
+    list-style-image: url(img/freccia_dx.png);
+    text-indent: 0px;
+    text-align:justify; 
+} 
+
+.ulThewoice div{
+    font-size:14px;
+    font-wight:normal;
+    padding:8px 0px 0px 0px;
+    line-height:18px;
+    text-align:justify;
+}
+
+.menuBottom li{
+font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size: 9pt;
+    font-wight:normal;
+    margin-left:15px; 
+    padding:2px;
+    text-indent: 0px;
+    text-align:justify; 
+    height:15px;
+    list-style-type: none;
+    color:#ebebeb;
+	//background: url("img/freccia_cerchio.png") left center no-repeat;
+} 
+.menuBottom li a {
+	font-family: 'Maven Pro', sans-serif; font-weight: 400; font-size: 9pt;
+    color:#ebebeb;
+}
+
+.caratteristicheServizio {
+    text-align:justify; 
+    float:left; 
+    width:300px;
+    padding: 20px 0px 0px 50px;
+    text-align:center;
+}
+.caratteristicheServizio ul{
+    padding:10px 0px 0px 0px;
+}
+.caratteristicheServizio li{
+    font-size:11px;
+    font-wight:normal;
+    padding:8px 0px 0px 0px;
+    list-style-image: url(img/freccia_blu.png);
+    text-indent: 0px;
+    text-align:justify; 
+    margin-left: 25px;
+}
+
+.caratteristicheServizioMulti { 
+	line-height:16px;
+    float:left; 
+    width:310px;
+    padding: 5px 0px 0px 20px;
+    text-align:center;
+
+}
+.caratteristicheServizioMulti p{
+	line-height:14px;
+    font-size:11px;
+    font-wight:normal;
+    padding:5px 0px 0px 0px;
+    text-indent: 0px;
+    margin-left: 25px;
+}
+
+.caratteristicheServizioMulti li{
+	line-height:16px;
+    font-size:11px;
+    font-wight:normal;
+    padding:5px 0px 0px 0px;
+    list-style-image: url(img/freccia_blu.png);
+    text-indent: 0px;
+    margin-left: 25px;
+}
+
+.TitoloProfiloAdsl{
+	text-align:center;
+    font-size:14px;
+    font-wight:bold;
+    padding:5px 0px 10px 0px;
+}
+
+.titoloSezioniMain { 
+	font-size:20px;
+}
+	
+.titoloSezioni { 
+	padding: 0px 0px 20px 0px;
+	font-size:18px;
+	line-height:20px;
+}
+
+.titoloSezioniCosti { 
+	padding: 0px 0px 20px 0px;
+	font-size:14px;
+	line-height:18px;
+	font-weight:bold;
+}
+
+.titolo	{ 
+	padding: 10px 0px 20px 0px;
+	width:970px;
+}
+	
+.sottoscriviAdsl{
+	text-align:center;
+    font-size:11px;
+    font-wight:bold;
+    color:#ff5500;
+}
+.tariffeWLRlabel{  	
+	float:left; 
+	width:250px; 	
+	padding:5px;
+	text-align:left;
+	height:35px;
+}
+.tariffeWLR{
+	border-top:1px solid #04548E;  	
+	float:left; 
+	width:250px; 	
+	padding:5px;
+	text-align:left;
+	height:60px;
+}
+.tariffeWLR h3 {
+	margin:0px;
+	text-transform: uppercase;
+}
+.tariffeWLR span {
+	margin:0px;
+	text-transform: uppercase;
+	font-weight:bold;
+}
+
+/* COSTI */
+.costi {
+	height:30px; 
+}
+.costi div {
+	float:left;  
+	font-size:14px;
+}
+
+
+/* PAGINA COSTI */
+.tabs {
+    display:block;
+    list-style:none;
+    margin:0 auto;
+    position:relative;
+    z-index:2;
+    top:1px;
+    }
+   
+.tabs li {
+    float:left;
+    margin:0px 10px;
+    list-style:none;
+    }
+
+.tabs span{
+    list-style:none;
+    margin:0px 15px 0px;
+    padding:10px 15px 0px 15px;
+    font-size:14px;
+    font-weight:bold;
+    height:30px;
+    width:120px;
+    border-top-left-radius:5px;
+    border-top-right-radius:5px;
+    border:1px solid #ebebeb;
+    border-bottom:1px solid #ffffff;    
+    } 
+    
+.tabs li a  {
+    border:0px solid #999;
+    background:#ebebeb;
+    border:1px solid #ebebeb;
+    }
+.tabs li a {
+    display:block;
+    padding:5px 15px;
+    position:relative;
+    color:#333;
+    font-size:14px;
+    font-weight:bold;
+    border-top-left-radius:5px;
+    border-top-right-radius:5px;
+    }
+.tabs li.active a {
+    background-color: #ffffff;
+    border:1px solid #f4f4f4;
+    border-bottom:1px solid #ffffff;
+    }
+.contenitore_tabs {
+    background-color: #ffffff;
+    border:1px solid #f4f4f4;
+    border-bottom:0px solid #f4f4f4;
+    }
+
+.tabs li a:hover {
+    background-color: #ffffff;
+    border:1px solid #f4f4f4;
+    border-bottom:0px solid #f4f4f4;
+    }
+.contenitore_tabs {
+    clear:both;
+    margin:0px;
+    min-height:150px; height:auto !important;
+    padding:20px;
+    overflow:auto;
+    border:1px solid #ebebeb;
+    border-radius:5px;
+    }
+
+/* FINE PAGINA COSTI */
+
+
+
+/* BUTTON */
+
+.radioButtonOn {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_adsl.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+}
+.radioButtonOn a {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    display: block;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_adsl.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+}
+.radioButtonOn a:hover {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    font-size:11px;
+    border:none;
+    background-image: url(img/banner_profili_adsl.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+	opacity:0.3;
+	filter:alpha(opacity=30);
+}
+
+.radioButtonOff {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0px;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_adsl.png);
+	background-repeat:no-repeat;
+	width:180px; 
+	height:107px;	 
+	opacity:0.3;
+	filter:alpha(opacity=30);
+}
+
+.radioButtonSecurevoipOn {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_securevoip.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+}
+.radioButtonSecurevoipOn a {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    display: block;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_securevoip.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+}
+.radioButtonSecurevoipOn a:hover {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0;
+    font-size:11px;
+    border:none;
+    background-image: url(img/banner_profili_securevoip.png);
+	background-repeat:no-repeat; 
+	width:180px; 
+	height:107px;
+	opacity:0.3;
+}
+
+.radioButtonSecurevoipOff {
+	text-align:center;
+    padding:10px 10px 10px 0px;
+    margin:0px;
+    border:none;
+    font-size:11px;
+    background-image: url(img/banner_profili_securevoip.png);
+	background-repeat:no-repeat;
+	width:180px; 
+	height:107px;	 
+	opacity:0.3;
+}
+
+.radioButtonOn300 {
+	text-align:center;
+    font-size:11px;
+	width:294px; 
+	height:165px;
+}
+.radioButtonOn300 a {
+	text-align:center;
+    display: block;
+    font-size:11px;
+	width:294px; 
+	height:165px;
+}
+
+.radioButtonOn300 a:hover {
+	text-align:center;
+    font-size:11px;
+	width:294px; 
+	height:165px;
+	opacity:0.5;
+	filter:alpha(opacity=50);
+}
+
+
+b.rtop, b.rbottom{display: block; background: #FFF}
+b.rtop b, b.rbottom b{display: block; height: 1px;
+overflow: hidden; background: #d7e2ec}
+b.r1{margin: 0 5px}
+b.r2{margin: 0 3px}
+b.r3{margin: 0 2px}
+b.rtop b.r4, b.rbottom b.r4{margin: 0 1px; height: 2px}
+
+
+img {
+	border:0px;
+}
+
+.contenitore {
+	float: left;
+}
+	
+.Cerca	{ 
+	height:34px; 
+	padding: 30px 2px 2px 5px;
+	float: left;
+	vertical-align:center;
+	}	
+
+.spazio	{ 
+	height:20px; 
+	width:2px;
+	float: left;
+	}
+
+.puntini {
+
+	height:20px;
+	width:700px;	
+	font-family: Lucida Sans;
+	font-size: 6pt;
+	color:#777777; 
+}
+
+.ListTypeNone 
+{
+	margin:0px;
+	padding:0px;
+	list-style-type:none; 
+}
+
+.menu_scritte{
+	height:32px;
+	width:100%;	
+	color:red;
+	background-color:#ffffff; 
+	text-align:center;
+}
+
+
+
+.menuEcommD   {
+	height:56px;
+	width:1000px;	
+	font-size: 9pt;
+	color:#ffffff; 
+	background-image: url(img/menu_ecomm_d+_sfondo.png); 
+	background-repeat: no-repeat;
+	text-decoration:none; 
+	color:#333333; 
+	font-weight:normal;
+	text-align:center;
+	font-family: 'Maven Pro', sans-serif;	
+	margin:0px;
+	padding:0px;
+	list-style-type:none;
+}
+.menuEcommD  ul {
+	margin:0px;
+	padding:0px;
+	list-style-type:none;
+}
+.menuSezioni   {
+	height:56px;
+	width:1000px;	
+	font-size: 9pt;
+	color:#ffffff; 
+	background-image: url(img/menu_sezioni_sfondo.png); 
+	text-decoration:none; 
+	color:#333333; 
+	font-weight:normal;
+	text-align:center;
+	font-family: 'Maven Pro', sans-serif;	
+	
+}
+.menuSezioni ul  {
+	text-align:left;
+	width:1000px;
+	height:56px;
+	font-family: 'Maven Pro', sans-serif; font-size: 9pt; margin: 0; padding: 0; color:#333333; text-align:left;
+}
+
+.menuSezioni li  {
+	float:left;
+	height:56px;
+	text-align:center;
+	font-weight:normal;
+	font-family: 'Maven Pro', sans-serif; margin: 0; padding: 0;
+	display:block;
+}
+
+.menuSezioni li a  {
+	color:#ffffff;
+	font-family: 'Maven Pro', sans-serif; font-size: 9pt;
+}
+
+.menuSezioni li a:hover  {
+  	color: #cccccc;
+  	font-family: 'Maven Pro', sans-serif; font-size: 9pt;
+}
+
+.menuSezioniShadow  {
+	width:990px; 
+	height:5px;
+	clear:both;
+}
+
+
+
+.btnOn   {
+	float:left;
+	text-align:center;
+	font-weight:bold;
+	display:block;
+	color:#555555;
+	font-size: 8pt;
+	width:110px;
+	height:40px;
+	padding:0px 0px 0px 0px;
+	background-image: url(img/freccia_login.png); 	
+	background-repeat: no-repeat;
+}
+.btnOff   {
+	float:left;
+	text-align:center;
+	font-weight:normal;
+	display:block;
+	color:#555555;
+	font-size: 8pt;
+	width:110px;
+	height:40px;
+	padding:0px 0px 0px 0px;
+}
+
+//.btnSottoscrivi   {	
+	height:26px;
+	width:140px;
+	background-image: url(img/btn_arancio.png); 	
+	background-repeat: no-repeat;
+	font-size: 8pt;
+	padding:4px 0px 0px 0px;
+	text-align:center;
+	line-height:18px;
+}
+
+
+
+.menuServizi   {
+	height:110px;
+	width:1000px;	
+}
+
+.menuServizi ul {	
+	width:1000px;
+}
+
+.menuServizi li  {
+	float:left;
+	text-align:center;
+	font-weight:normal;
+	display:block;
+	color:#333333;
+	width:100px;
+	font-size: 9pt;
+	padding:28px 0px 0px 10px;
+}
+
+.menuServizi li a  {
+	display:block;
+	color:#333333;
+	font-size: 9pt;
+	text-align:center;
+}
+.menuServizi li a:hover  {
+	display:block;
+  	color: #cccccc;
+	font-size: 9pt;  	
+}
+
+
+.cellHome {
+	width:220px;
+	font-size:11px;
+	line-height:18px;
+	padding:0px 10px 10px 10px;
+	float:left;
+	line-height:16px;
+	font-family: 'Maven Pro', sans-serif;
+}
+.cell1 {
+	width:300px;
+	font-size:16px;
+	line-height:20px;
+	padding:10px 15px 10px 15px;
+	float:left;
+	font-family: 'Maven Pro', sans-serif;
+}
+.cell2 {
+	width:250px;
+	height:65px;
+	text-align:center;
+	float:left;
+	padding:50px 10px 50px 10px;
+	font-family: 'Maven Pro', sans-serif;
+}
+
+
+
+.menuCursore   {
+	height:45px;
+	width:1000px;	
+}
+.menuCursore ul {
+	height:30px;	
+	padding:0px 15px 0px 15px;
+}
+.menuCursore li  {
+	float:left;
+	font-weight:normal;
+	display:block;
+}
+
+.desc-D {
+	font-size:16px;	
+	line-height:24px;
+}
+
+
+.cellCPS	  		{ border-bottom:1px solid #8ebc01; text-align:left; padding:5px 0px 0px 5px; float:left; width:450px; height:35px; FONT-WEIGHT: bold;}
+.cellCPS2	  		{ border-bottom:1px solid #8ebc01; text-align:left; padding:5px 0px 0px 5px; float:right; width:350px; height:35px; FONT-WEIGHT: normal;}
+.cellDiv			{ width:800px; height:30px; background-color: #FFFFFF;}
+.cellSolovoceDiv	{ width:800px }
+.cellSolovoceVoip	{ border-right:2px solid #FFFFFF; border-bottom:1px solid #ff5500; text-align:left; padding:5px 0px 0px 5px; float:left; width:160px; height:35px}
+.cellSolovoceVoip2	{ border-bottom:1px solid #ff5500; text-align:left; padding:5px 0px 0px 5px; width:800px; height:35px }
+
+
+/* CONTENUTI */
+
+.contenuti {	
+	width:653px;
+	float: left;
+}
+
+.contenutiInt {	
+	width:728px;
+	float: left;
+}
+
+
+
+.contenutiBanner {	
+	width:176px;
+	float: left;
+	margin-top: 5px;
+}
+
+
+
+.cellVerifica {
+
+	line-height: 130%;
+	float:left;
+	width: 172px;
+	height:200px;
+	color:#ffffff;
+	margin-top: 5px;
+	background-image: url(img/sfondo_verifica.jpg);
+}
+
+
+.cellVerifica div{
+	color:#ffffff;
+}
+
+
+
+/* NEWSLETTER */
+
+.CellNewsletter	{ 
+	padding: 2px 2px 2px 4px;  
+	width:158px; 
+	height:62px; 
+	float:left;
+	text-align:center;
+	border:1px solid #cccccc;
+}
+
+.LabelNewsletter{ 
+	background-image: url(img/sfondo_label.gif); 
+	border-top:1px solid #cccccc;
+	border-left:1px solid #cccccc;
+	border-right:1px solid #cccccc;
+	width:156px; 
+	height:18px; 
+	padding: 2px 4px 2px 4px;
+	float:left;
+	text-align:left;
+}
+
+
+
+/* CELLE SERVIZI VOIP */
+.Label1{ 
+	background-image: url(img/label1.gif);
+	width:216px; 
+	text-align:left;
+	font-weight:bold;
+	height:165px;
+}
+.LabelHome{ 
+	background-image: url(img/label1.gif);
+	width:216px; 
+	text-align:left;
+	font-weight:bold;
+	height:105px;
+}
+.LabelDx{ 	
+	background-image: url(img/label_cell_dx.gif);
+	width:185px; 
+	height:34px;
+	text-align:left;
+	font-weight:bold;
+}
+.cellDx {
+	background-image: url(img/sfondo_cella_dx.gif);
+	width:185px;
+} 
+
+.cellDxGrigio {
+	background-image: url(img/sfondo_cellgrigio_dx.gif);
+	width:185px;
+	height:150px;
+}
+
+.cellBanner{ 
+	width:330px; 
+	height:163px;
+	text-align:center;
+	float:left;
+}
+.cellBanner2 {
+	border:1px solid #cccccc;
+	padding:20px;
+	border-radius:5px;	
+	min-width:350px;
+	min-height: 140px;
+	height: auto !important;
+	text-align:center;
+	font-size: 8pt;
+
+}
+
+.cellForm {
+	background:#ffffff;
+	border:1px solid #cccccc;
+	border-radius:5px;
+	text-align:center;
+	padding:20px;
+}
+{
+    -webkit-box-shadow: 0 8px 6px -8px #777777;
+       -moz-box-shadow: 0 8px 6px -8px #777777;
+            box-shadow: 0 8px 6px -8px #777777;
+}
+
+
+/* DESC SERVIZI */
+.descServizioMax {
+	width:960px; font-size:16px; color:#555555; line-height:22px; text-align:justify;
+}
+.descServizioMin {
+	width:620px; font-size:20px; color:#555555; line-height:26px; text-align:justify;
+}
+
+/* SERVIZIO EASY OFFICE */
+
+.generica{
+	padding: 10px 5px 10px 5px;
+	}
+	
+/* SERVIZIO LIVE */
+
+.addonLive{
+	text-align:center;
+	padding-bottom:4px;
+	width:150px;
+	line-height: 14px;
+	font-size: 9pt;
+
+	}
+
+
+/* NEWS */
+.News {
+	font-size:12px;
+	line-height:18px;
+}
+
+.CellNews {
+	float:left;
+	width: 340px;
+	height: 180px;
+	padding: 0px 0px 0px 0px;
+}
+
+
+
+/* AREA RISERVATA */
+.btnAreariservata {
+	background-image: url(img/sfondo_btn_areariservata.gif);
+	line-height: 43px;
+	width:240px;
+	height:43px;
+    text-align: center;
+	color:#333333;
+	font-size: 9pt;
+}
+.btnAreariservata a{
+	line-height: 43px;
+	width:240px;
+	height:43px;                                                                                       
+    text-align: center;
+	color:#333333; 
+	font-size: 9pt;
+}
+
+/* WEB MAIL */
+	.tdHead { border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; }
+	.tdValRiga { padding:0px 8px 0px 8px; border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; }
+	.tdValRiga2 { padding:0px 8px 0px 8px; border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; }
+	.tdValRiga3 { padding:0px 8px 0px 8px; border-right: 1px solid #cccccc; border-bottom: 1px solid #cccccc; }
+
+
+/***
+
+
+div#cookieChoiceInfo {
+background-color: #000000 !important;
+color:#f72c1d;
+font-weight:bold;
+font-size:14px;
+font-family: Georgia;
+}
+#cookieChoiceInfo > a:nth-child(2),a#cookieChoiceDismiss {
+color: #79ecdf;
+background:linear-gradient(to bottom, #fedede 4%, #e50909 100%);
+filter:progid:DXImageTransform.Microsoft.gradient(startColorstr='#fedede', endColorstr='#e50909',GradientType=0);
+box-shadow: 2px 2px 2px  #aaa;
+text-shadow:1px 1px 1px #ccc;
+text-align:center;
+padding:3px 12px;
+text-decoration:none;
+border-radius:8px;
+font-family:Georgia;
+font-size:14px;
+font-weight:bold;}
+#cookieChoiceInfo > a:nth-child(2):hover, a#cookieChoiceDismiss:hover {
+color:#4ce6d4;
+box-shadow: 1px 1px 1px  #aaa;
+text-shadow:0px 0px 0px #ccc;
+text-decoration:none;
+position: relative;
+top:1px;left:1px;
+}
+
+
+****/
+
+
+	
+#cookieChoiceInfo {           /* Imposto le proprietà del banner/dialog box e caratteri del messaggio */
+  background-color: #000;     /* Lo fondo è di colore nero (#000) */		 
+  font-size: 16px;            /* i caratteri devono essere grandi 16 pixel */
+  color: #DDD;             /*   il colore dei caratteri è grigio chiaro (#DDD) */
+  padding: 10px;              /* lo spazio intorno al messaggio (sopra, sotto e di lato) quindi il bordo dista 10 pixel */
+  height : 20px;
+  /*opacity: .8;                 questa proprietà modifica la trasparenza del banner/dialogbox */
+}
+#cookieInfoLink {                      
+  color: #E00;                /* il testo del link che aprire la pagina della cookie policy è rosso (#E00)  */
+  text-decoration: underline; /* questa proprietà indica che il testo del link è sottolineato  */
+}
+#cookieInfoLink:hover {       /* la parola hover, vicino al selettore, indica che le proprietà seguenti verranno applicate... */
+                              /* ... al link che conduce alla cookie policy solo quando il mouse ci passa sopra  */
+  color: #F44;                /* il testo del link in questo caso diventa di un rosso più chiaro al passaggio del mouse...  */
+  text-decoration:none;       /*   .... e allo stesso tempo il testo non sarà più sottolineato            */
+}
+#cookieChoiceDismiss {        /* Impostiamo per il link "accetto/ok/chiudi" le proprietà per renderlo... */
+			      /* ...visivamente come un pulsante */
+  background-color: #ff0000;     /* lo sfondo è verde (#0A0) */
+  color: #FFF;                /* Il colore del testo è bianco (#FFF) */
+  text-decoration: none;      /* Il testo non è sottolineato         */
+  font-weight: 600;           /* Il testo è in grassetto             */
+  font-size: 12px;
+  padding: 3px 10px;          /* Imposto lo spazio tra i caratteri e il bordo del pulsante 2pixel sopra e sotto e 10px ai lati */
+  border-radius:  3px;        /* Lo sfondo del pulsante ha i bordi arrotondati con un raggio di 3 pixel */
+}
+#cookieChoiceDismiss:hover {  /* Passando il mouse sopra il pulsante, questo cambia colore in verde chiaro. */
+  background-color: #ff0000;
+}	
