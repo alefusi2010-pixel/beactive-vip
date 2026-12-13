@@ -161,10 +161,10 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
     }
 
     /// <summary>Conteggio anonimo delle scelte sul banner (nessun identificativo).</summary>
-    public async Task Consenso(string? scelta, CancellationToken ct)
+    public async Task Consenso(string? scelta, string? userAgent, CancellationToken ct)
     {
         scelta = (scelta ?? "").ToLowerInvariant();
-        if (!Scelte.Contains(scelta) || !Disponibile) return;
+        if (!Scelte.Contains(scelta) || !Disponibile || Bot(userAgent)) return; // i crawler (Googlebot ecc.) vedono il banner ma non contano
         try
         {
             await using var cn = await database.Apri(ct);
