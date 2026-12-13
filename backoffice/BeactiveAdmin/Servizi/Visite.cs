@@ -85,6 +85,19 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         {
             await using var cn = await database.Apri(ct);
             await using var tx = (SqlTransaction)await cn.BeginTransactionAsync(ct);
+            // Una visita non attraversa i giorni: se la scheda resta aperta (o lo shop riusa il codice) e gli eventi arrivano
+            // in un giorno diverso da quello d'inizio, vanno in una visita nuova di quel giorno (codice + "-aaMMgg").
+            var giorno = DateOnly.FromDateTime(Locale(primo));
+            var sid = l.S!;
+            await using (var cmd = cn.CreateCommand())
+            {
+                cmd.Transaction = tx;
+                cmd.CommandText = "SELECT Giorno FROM dbo.VisiteSessioni WITH (UPDLOCK, HOLDLOCK) WHERE Sessione = @s";
+                cmd.Parameters.AddWithValue("@s", sid);
+                if (await cmd.ExecuteScalarAsync(ct) is DateTime g && DateOnly.FromDateTime(g) != giorno)
+                    sid = CodiceDelGiorno(sid, giorno);
+            }
+            var ingresso = Percorso(m?.Ing) ?? (sid != l.S ? eventi.FirstOrDefault(e => e.Tipo == "pagina").Pagina : null);
             await using (var cmd = cn.CreateCommand())
             {
                 cmd.Transaction = tx;
@@ -108,11 +121,11 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
                         @disp, @browser, @copertura, @verifiche, @shop, @bea, @indietro, @scroll, @attivi);
                     """;
                 void P(string n, object? v) { var p = cmd.Parameters.AddWithValue(n, v ?? DBNull.Value); if (v is string) p.SqlDbType = System.Data.SqlDbType.NVarChar; }
-                P("@s", l.S); P("@v", l.V); P("@giorno", DateOnly.FromDateTime(Locale(primo)).ToDateTime(TimeOnly.MinValue));
+                P("@s", sid); P("@v", l.V); P("@giorno", giorno.ToDateTime(TimeOnly.MinValue));
                 P("@inizio", primo); P("@fine", ultimo);
                 P("@pagine", Conta("pagina")); P("@verifiche", Conta("copertura")); P("@shop", Conta("shop")); P("@bea", Conta("bea"));
                 P("@indietro", Conta("indietro")); P("@attivi", attivi); P("@scroll", scroll); P("@copertura", copertura);
-                P("@ingresso", Percorso(m?.Ing)); P("@ref", Host(m?.Ref)); P("@sorgente", Pulisci(m?.Us, 100)); P("@mezzo", Pulisci(m?.Um, 60));
+                P("@ingresso", ingresso); P("@ref", Host(m?.Ref)); P("@sorgente", Pulisci(m?.Us, 100)); P("@mezzo", Pulisci(m?.Um, 60));
                 P("@campagna", Pulisci(m?.Uc, 150)); P("@codriv", Pulisci(m?.Cr, 40)); P("@gclid", m?.G == true);
                 P("@disp", disp); P("@browser", browser);
                 await cmd.ExecuteNonQueryAsync(ct);
@@ -122,7 +135,7 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
                 await using var cmd = cn.CreateCommand();
                 cmd.Transaction = tx;
                 cmd.CommandText = "INSERT dbo.VisiteEventi (Sessione, Ora, Tipo, Pagina, Dettaglio, Valore) VALUES (@s, @o, @t, @p, @d, @x)";
-                cmd.Parameters.AddWithValue("@s", l.S);
+                cmd.Parameters.AddWithValue("@s", sid);
                 cmd.Parameters.AddWithValue("@o", e.Ora);
                 cmd.Parameters.AddWithValue("@t", e.Tipo);
                 cmd.Parameters.AddWithValue("@p", (object?)e.Pagina ?? DBNull.Value);
@@ -165,6 +178,63 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
             await cmd.ExecuteNonQueryAsync(ct);
         }
         catch (SqlException e) { log.LogWarning(e, "Visite: consenso non contato"); }
+    }
+
+    /// <summary>Codice della visita per un giorno diverso da quello d'inizio: al massimo 24 caratteri.</summary>
+    static string CodiceDelGiorno(string sessione, DateOnly giorno)
+    {
+        var baseId = sessione.Length > 17 ? sessione[..17] : sessione;
+        return $"{baseId}-{giorno:yyMMdd}";
+    }
+
+    /// <summary>Visite registrate prima della correzione con eventi di giorni diversi da quello d'inizio (scheda rimasta aperta,
+    /// codice riusato dallo shop): gli eventi degli altri giorni passano a una visita di quel giorno e i totali si ricalcolano.</summary>
+    public async Task SeparaGiorni(CancellationToken ct)
+    {
+        if (!Disponibile) return;
+        await using var cn = await database.Apri(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandTimeout = 300;
+        cmd.CommandText = """
+            SET XACT_ABORT ON;
+            BEGIN TRAN;
+            SELECT e.Id, e.Sessione, g.G,
+                   LEFT(e.Sessione, 17) + '-' + RIGHT(CONVERT(char(8), g.G, 112), 6) AS Nuova
+            INTO #sposta
+            FROM dbo.VisiteEventi e
+            JOIN dbo.VisiteSessioni s ON s.Sessione = e.Sessione
+            CROSS APPLY (SELECT CAST(CAST(e.Ora AS datetimeoffset) AT TIME ZONE 'W. Europe Standard Time' AS date) AS G) g
+            WHERE g.G <> s.Giorno;
+
+            IF EXISTS (SELECT 1 FROM #sposta)
+            BEGIN
+              INSERT dbo.VisiteSessioni (Sessione, Visitatore, Giorno, Inizio, Fine, Dispositivo, Browser)
+              SELECT n.Nuova, MIN(s.Visitatore), n.G, MIN(e.Ora), MAX(e.Ora), MIN(s.Dispositivo), MIN(s.Browser)
+              FROM #sposta n JOIN dbo.VisiteEventi e ON e.Id = n.Id JOIN dbo.VisiteSessioni s ON s.Sessione = n.Sessione
+              WHERE NOT EXISTS (SELECT 1 FROM dbo.VisiteSessioni x WHERE x.Sessione = n.Nuova)
+              GROUP BY n.Nuova, n.G;
+
+              UPDATE e SET Sessione = n.Nuova FROM dbo.VisiteEventi e JOIN #sposta n ON n.Id = e.Id;
+
+              ;WITH coinvolte AS (SELECT Sessione FROM #sposta UNION SELECT Nuova FROM #sposta),
+              tot AS (
+                SELECT e.Sessione, MIN(e.Ora) AS I, MAX(e.Ora) AS F,
+                  SUM(CASE WHEN e.Tipo = 'pagina' THEN 1 ELSE 0 END) AS P, SUM(CASE WHEN e.Tipo = 'copertura' THEN 1 ELSE 0 END) AS V,
+                  SUM(CASE WHEN e.Tipo = 'shop' THEN 1 ELSE 0 END) AS Sh, SUM(CASE WHEN e.Tipo = 'bea' THEN 1 ELSE 0 END) AS B,
+                  SUM(CASE WHEN e.Tipo = 'indietro' THEN 1 ELSE 0 END) AS Ind, COALESCE(SUM(CASE WHEN e.Tipo = 'tempo' THEN e.Valore END), 0) AS T,
+                  COALESCE(MAX(CASE WHEN e.Tipo = 'scroll' THEN e.Valore END), 0) AS Sc
+                FROM dbo.VisiteEventi e WHERE e.Sessione IN (SELECT Sessione FROM coinvolte) GROUP BY e.Sessione)
+              UPDATE s SET Inizio = t.I, Fine = t.F, Pagine = t.P, Verifiche = t.V, Shop = t.Sh, Bea = t.B, Indietro = t.Ind,
+                SecondiAttivi = t.T, ScrollMax = t.Sc,
+                Copertura = (SELECT TOP (1) c.Dettaglio FROM dbo.VisiteEventi c WHERE c.Sessione = s.Sessione AND c.Tipo = 'copertura' ORDER BY c.Ora DESC),
+                Ingresso = COALESCE(s.Ingresso, (SELECT TOP (1) c.Pagina FROM dbo.VisiteEventi c WHERE c.Sessione = s.Sessione AND c.Tipo = 'pagina' ORDER BY c.Ora))
+              FROM dbo.VisiteSessioni s JOIN tot t ON t.Sessione = s.Sessione;
+            END
+            COMMIT;
+            SELECT COUNT(*) FROM #sposta;
+            """;
+        var spostati = (int)(await cmd.ExecuteScalarAsync(ct) ?? 0);
+        if (spostati > 0) log.LogInformation("Visite: {N} eventi spostati nella visita del loro giorno", spostati);
     }
 
     /// <summary>Cancella i dati più vecchi di <see cref="GiorniConservati"/> giorni.</summary>
@@ -366,6 +436,8 @@ public sealed class PuliziaVisite(Visite visite, ILogger<PuliziaVisite> log) : B
         await Task.Delay(TimeSpan.FromMinutes(5), stop);
         while (!stop.IsCancellationRequested)
         {
+            try { await visite.SeparaGiorni(stop); }
+            catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "Separazione delle visite per giorno non riuscita"); }
             try { await visite.Pulizia(stop); }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogWarning(e, "Pulizia visite non riuscita"); }
             await Task.Delay(TimeSpan.FromHours(24), stop);
