@@ -65,7 +65,7 @@ public class PercorsoModel(ArchivioShop shop, LogIis logIis, IOptionsMonitor<Opz
     /// <summary>Spiegazione breve di ogni modo, per la scheda "Indirizzi corretti".</summary>
     public static readonly (string Modo, string Nome, string Spiega)[] ModiCorrezione =
     {
-        ("AUTOMATICA", "Corretto dallo shop", "una sola via molto simile: lo shop ha verificato quella"),
+        ("AUTOMATICA", "Corretto dallo shop", "una via più vicina di tutte: lo shop ha verificato quella, senza dirlo al cliente"),
         ("PROPOSTA", "Proposto", "più vie possibili: il cliente ha visto \"Forse intendevi…\""),
         ("SCELTA", "Scelto dal cliente", "il cliente ha premuto uno dei suggerimenti"),
         ("RIFIUTATA", "Rifiutato", "il cliente ha detto \"Non è il mio indirizzo\" dopo la correzione"),
