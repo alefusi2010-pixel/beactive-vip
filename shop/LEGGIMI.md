@@ -36,7 +36,7 @@ Esempio di ingresso dal sito: `/shop/?o=f_2`.
 
 | Chiave | Predefinito | Effetto |
 | --- | --- | --- |
-| `CodRiv` | `PROVAVIP` | canale di **tutti** gli ordini di prova, qualunque CodRiv arrivi nell'indirizzo (canale Beactive, prezzi vip) |
+| `CodRiv` | `GOOGLEORG` | canale di **tutti** gli ordini di prova, qualunque CodRiv arrivi nell'indirizzo (deve esistere tra i rivenditori, altrimenti l'ordine va in errore) (canale Beactive, prezzi vip) |
 | `EmailConferma` | `false` | niente email di conferma al cliente (spWeb_Ordini_InviaEmailConferma) |
 | `FlussoRid` | `false` | niente flusso SDD/RID inviato al cliente dopo l'ordine (spRID_CreaFlussoEdInviaACliente) |
 | `Statistiche` | `false` | niente righe in tblClienti_AccessiIP_Navigazione |

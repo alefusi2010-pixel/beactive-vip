@@ -5,7 +5,7 @@
     "Password": "almeno-10-caratteri",
     "ApiUrl": "https://api.beactive.it",
     "ApiChiave": "STESSA-CHIAVE-di-ShopProva_Chiave-nel-Web.config-di-api.beactive-almeno-32-caratteri",
-    "CodRiv": "PROVAVIP",
+    "CodRiv": "GOOGLEORG",
     "EmailConferma": false,
     "Statistiche": false,
     "FlussoRid": false,

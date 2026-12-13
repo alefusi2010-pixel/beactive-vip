@@ -80,7 +80,7 @@ icacls $ConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI
 # 3. shop.json iniziale (shop chiuso finché non si lancia -Configura)
 if (-not (Test-Path $ShopJson)) {
   @{
-    ShopProva = @{ Utente = ''; Password = ''; ApiUrl = 'https://api.beactive.it'; ApiChiave = ''; CodRiv = 'PROVAVIP'; EmailConferma = $false; Statistiche = $false; FlussoRid = $false; EmailSysAdmin = $false; Tracciamento = $false }
+    ShopProva = @{ Utente = ''; Password = ''; ApiUrl = 'https://api.beactive.it'; ApiChiave = ''; CodRiv = 'GOOGLEORG'; EmailConferma = $false; Statistiche = $false; FlussoRid = $false; EmailSysAdmin = $false; Tracciamento = $false }
   } | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $ShopJson
   Write-Output "Creato $ShopJson (vuoto): lancia poi lo script con -Configura."
 }

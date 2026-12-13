@@ -15,8 +15,9 @@ namespace ECommerce
             return string.IsNullOrEmpty(v) ? predefinito : v.Equals("true", System.StringComparison.OrdinalIgnoreCase);
         }
 
-        // canale degli ordini di prova: sempre questo, qualunque CodRiv arrivi nell'URL (canale Beactive: niente FACILE/MOL)
-        public static string CodRiv { get { string v = Leggi("CodRiv"); return string.IsNullOrWhiteSpace(v) ? "PROVAVIP" : v.Trim().ToUpperInvariant(); } }
+        // canale degli ordini di prova: sempre questo, qualunque CodRiv arrivi nell'URL (canale Beactive: niente FACILE/MOL).
+        // 13/12 silvia: serve un CodRiv esistente, altrimenti la creazione dell'ordine va in errore -> GOOGLEORG, come lo shop attuale senza CodRiv
+        public static string CodRiv { get { string v = Leggi("CodRiv"); return string.IsNullOrWhiteSpace(v) ? "GOOGLEORG" : v.Trim().ToUpperInvariant(); } }
 
         // email di conferma al cliente (spWeb_Ordini_InviaEmailConferma): spenta salvo ShopProva:EmailConferma = true
         public static bool EmailConferma { get { return Vero("EmailConferma", false); } }
