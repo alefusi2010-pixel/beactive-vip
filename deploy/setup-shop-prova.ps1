@@ -1,4 +1,4 @@
-# Prepara lo SHOP DI PROVA (www.beactive.it/shop) sulla VPS Windows/IIS. Da lanciare in PowerShell
+﻿# Prepara lo SHOP DI PROVA (www.beactive.it/shop) sulla VPS Windows/IIS. Da lanciare in PowerShell
 # "Esegui come amministratore". Si può rilanciare senza danni (non tocca shop.json se esiste già).
 #
 # Crea:
@@ -121,5 +121,5 @@ icacls "$DeployDir\publish-shop.ps1" /inheritance:r /grant:r 'Administrators:F' 
 Write-Output ''
 Write-Output 'Shop di prova pronto su IIS. Prossimi passi:'
 Write-Output ' 1. su GitHub lancia a mano il workflow "Shop di prova" (Actions) per pubblicare il programma'
-Write-Output ' 2. powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura   (utente, password, indirizzo e chiave dell'API)'
+Write-Output ' 2. powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura   (utente, password, indirizzo e chiave dell''API)'
 Write-Output ' 3. apri https://www.beactive.it/shop/'
