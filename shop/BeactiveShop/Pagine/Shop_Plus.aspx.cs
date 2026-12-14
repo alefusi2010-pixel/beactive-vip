@@ -1836,6 +1836,10 @@ namespace ECommerce
             }
 
 
+            // Dic 2026: indirizzo scritto male (es. "20 SETTEMBRE" invece di "XX SETTEMBRE"): si cerca quello giusto.
+            // Se ne trova uno solo molto simile, objCopertura diventa quello dell'indirizzo corretto (vedi CorrezioneIndirizzo.cs).
+            GestisciCorrezioneIndirizzo(Comune, Indirizzo, Civico);
+
             if (objCopertura.NumRisposte == 0)
             {
                 PanelErrore.Visible = true;
@@ -2097,6 +2101,96 @@ namespace ECommerce
                 PanelVerificaCoperturaNew.Visible = false;
                 FunctionVerificaCopertura(ind[0], ind[1], ind[2]);
             }
+        }
+
+        // ===================== INDIRIZZI SCRITTI MALE (dic 2026) =====================
+        // Testi mostrati nella pagina (Shop_Plus.aspx): nota sopra l'esito positivo, "Forse intendevi..." sotto l'errore.
+        protected string NotaIndirizzoCorretto { get { return Session[SessionNotaCorrezione] as string ?? ""; } }
+        protected string ProposteIndirizzo = "";
+        // true = sopra l'esito si scrive "Hai scritto ... abbiamo verificato ..." con il link "Non è il tuo indirizzo?"
+        private const bool AvvisaClienteCorrezione = false;
+        private const string SessionNotaCorrezione = "CorrezioneIndirizzoNota";
+        private const string SessionUltimaCorrezione = "CorrezioneIndirizzoUltima";   // Risultato dell'ultima ricerca
+        private const string SessionRifiutata = "CorrezioneIndirizzoRifiutata";       // originale per cui il cliente ha detto "non è il mio"
+
+        private void GestisciCorrezioneIndirizzo(string Comune, string Indirizzo, string Civico)
+        {
+            try
+            {
+                Session.Remove(SessionNotaCorrezione);
+                LinkIndirizzoNonMio.Visible = false;
+                int? idStat = Session["IdStatisticheFiber"] != null ? (int?)Convert.ToInt32(Session["IdStatisticheFiber"]) : null;
+                string codRiv = Session["CodRiv"] != null ? Session["CodRiv"].ToString() : null;
+                var ultima = Session[SessionUltimaCorrezione] as CorrezioneIndirizzo.Risultato;
+
+                // il cliente ha premuto uno dei "Forse intendevi..."
+                if (Request.Form["beCorrezioneProposta"] == "1" && ultima != null && ultima.Modo == "PROPOSTA")
+                {
+                    var scelto = new CorrezioneIndirizzo.Indirizzo { Comune = Comune.Trim().ToUpper(), Via = Indirizzo.Trim().ToUpper(), Civico = Civico.Trim().ToUpper() };
+                    CorrezioneIndirizzo.Registra(idStat, codRiv, "SCELTA", ultima.Originale, scelto, ultima.Punteggio, null, objCopertura.NumRisposte > 0 ? "OK" : "KO");
+                    Session.Remove(SessionUltimaCorrezione);
+                    return;
+                }
+
+                if (objCopertura.NumRisposte != 0 || objCopertura.Result == "KO" || !CorrezioneIndirizzo.Attiva) return;
+
+                // lo stesso indirizzo per cui il cliente ha appena detto "non è il mio": si verifica così com'è
+                string chiave = (Comune + "|" + Indirizzo + "|" + Civico).Trim().ToUpper();
+                if (Session[SessionRifiutata] as string == chiave) return;
+
+                var ris = CorrezioneIndirizzo.Cerca(Comune, Indirizzo, Civico);
+
+                if (ris.Modo == "AUTOMATICA")
+                {
+                    var c = ris.Corretto;
+                    var nuova = inc_utility.FunctionAPI_VerificaCopertura(c.Comune, c.Via, c.Civico);
+                    bool ok = nuova.Result != "KO" && nuova.NumRisposte > 0;
+                    ris.IdTraccia = CorrezioneIndirizzo.Registra(idStat, codRiv, "AUTOMATICA", ris.Originale, c, ris.Punteggio, null, ok ? "OK" : "KO");
+                    Session[SessionUltimaCorrezione] = ris;
+                    if (ok)
+                    {
+                        objCopertura = nuova; // da qui la verifica prosegue con l'indirizzo corretto
+                        if (!AvvisaClienteCorrezione) return; // silvia 13/12: si sostituisce senza dire nulla (resta la traccia)
+                        Session[SessionNotaCorrezione] = "Hai scritto <b>" + HttpUtility.HtmlEncode(ris.Originale.Testo) + "</b>: abbiamo verificato l'indirizzo più simile presente nello stradario, <b>"
+                            + HttpUtility.HtmlEncode(c.Testo) + "</b>.";
+                        LinkIndirizzoNonMio.Visible = true;
+                    }
+                    else
+                    {
+                        ProposteIndirizzo = "<div style=\"margin-top:8px\">Abbiamo provato anche <b>" + HttpUtility.HtmlEncode(c.Testo) + "</b>, l'indirizzo più simile a quello che hai scritto: neanche questo risulta coperto.</div>";
+                    }
+                    return;
+                }
+
+                ris.IdTraccia = CorrezioneIndirizzo.Registra(idStat, codRiv, ris.Modo, ris.Originale, null, ris.Punteggio, ris.Proposte, "KO");
+                Session[SessionUltimaCorrezione] = ris;
+                if (ris.Modo == "PROPOSTA") ProposteIndirizzo = CorrezioneIndirizzo.HtmlProposte(ris);
+            }
+            catch (Exception ex)
+            {
+                // la correzione è un aiuto: se qualcosa va storto la verifica resta quella di prima
+                System.Diagnostics.Trace.TraceWarning("GestisciCorrezioneIndirizzo: " + ex.Message);
+            }
+        }
+
+        // "Non è il mio indirizzo": si torna al modulo e lo stesso indirizzo non viene più corretto in questa sessione
+        protected void LinkIndirizzoNonMio_Click(object sender, EventArgs e)
+        {
+            var ultima = Session[SessionUltimaCorrezione] as CorrezioneIndirizzo.Risultato;
+            if (ultima != null && ultima.Modo == "AUTOMATICA")
+            {
+                int? idStat = Session["IdStatisticheFiber"] != null ? (int?)Convert.ToInt32(Session["IdStatisticheFiber"]) : null;
+                string codRiv = Session["CodRiv"] != null ? Session["CodRiv"].ToString() : null;
+                CorrezioneIndirizzo.Registra(idStat, codRiv, "RIFIUTATA", ultima.Originale, ultima.Corretto, ultima.Punteggio, null, null);
+                Session[SessionRifiutata] = (ultima.Originale.Comune + "|" + ultima.Originale.Via + "|" + ultima.Originale.Civico).Trim().ToUpper();
+            }
+            Session.Remove(SessionUltimaCorrezione);
+            Session.Remove(SessionNotaCorrezione);
+            LinkIndirizzoNonMio.Visible = false;
+            PanelDettaglioCopertura.Visible = false;
+            PanelErrore.Visible = true;
+            LabelErroreAlert.Text = "Inserisci di nuovo comune, indirizzo e civico: verificheremo l'indirizzo così come lo scrivi.";
+            PanelVerificaCoperturaNew.Visible = true;
         }
 
         // ===================== INDIRIZZO PASSATO DAL SITO (step=3, dic 2026) =====================

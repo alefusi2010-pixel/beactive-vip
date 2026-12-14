@@ -37,6 +37,7 @@ namespace ECommerce
         protected global::System.Web.UI.WebControls.Panel PanelDettaglioCopertura;
         protected global::System.Web.UI.WebControls.Panel PanelPromoGenerale;
         protected global::System.Web.UI.WebControls.Panel PanelPromoCD;
+        protected global::System.Web.UI.WebControls.LinkButton LinkIndirizzoNonMio;
         protected global::System.Web.UI.WebControls.TextBox SSO_Nome;
         protected global::System.Web.UI.WebControls.TextBox SSO_Cognome;
         protected global::System.Web.UI.WebControls.TextBox SSO_CodiceFiscale;
@@ -79,7 +80,7 @@ namespace ECommerce
         protected global::System.Web.UI.WebControls.Panel PanelFritz4040;
         protected global::System.Web.UI.WebControls.Panel PanelZyxel8825;
         protected global::System.Web.UI.WebControls.LinkButton ButtonConfirmCD;
-        protected global::System.Web.UI.WebControls.Panel __ctl68;
+        protected global::System.Web.UI.WebControls.Panel __ctl69;
         protected global::System.Web.UI.WebControls.TextBox CodicePromo;
         protected global::System.Web.UI.WebControls.Button BtnAggCoupon;
         protected override Type __MasterType { get { return typeof(Site_Plus); } }
@@ -245,6 +246,13 @@ namespace ECommerce
             PanelPromoCD.Visible = false;
             PanelPromoCD.CssClass = @" col-12";
             PanelPromoCD.Contenuto = __Render_PanelPromoCD;
+            LinkIndirizzoNonMio = new global::System.Web.UI.WebControls.LinkButton();
+            __Register(LinkIndirizzoNonMio, PanelDettaglioCopertura, @"ContentPlaceHolder1");
+            LinkIndirizzoNonMio.ID = @"LinkIndirizzoNonMio";
+            LinkIndirizzoNonMio.Click += new EventHandler(this.LinkIndirizzoNonMio_Click);
+            LinkIndirizzoNonMio.Visible = false;
+            LinkIndirizzoNonMio.Text = @"Non è il tuo indirizzo? Correggilo";
+            LinkIndirizzoNonMio.Attributes[@"style"] = @"display:inline-block;margin-left:4px;";
             SSO_Nome = new global::System.Web.UI.WebControls.TextBox();
             __Register(SSO_Nome, PanelDettaglioCopertura, @"ContentPlaceHolder1");
             SSO_Nome.ClientIDMode = global::System.Web.UI.ClientIDMode.Static;
@@ -516,14 +524,14 @@ namespace ECommerce
             ButtonConfirmCD.Click += new EventHandler(this.ButtonConfirmPromoCD_Click);
             ButtonConfirmCD.CssClass = @"btn btn-block btn-lg btn-success";
             ButtonConfirmCD.Text = @"Procedi  <i class='fas fa-angle-double-right'></i>";
-            __ctl68 = new global::System.Web.UI.WebControls.Panel();
-            __Register(__ctl68, null, @"ContentPlaceHolder1");
-            __ctl68.CssClass = @"modal-body row";
-            __ctl68.DefaultButton = @"BtnAggCoupon";
-            __ctl68.ID = null; __ctl68.ChiaveAnonima = @"__ctl68";
-            __ctl68.Contenuto = __Render___ctl68;
+            __ctl69 = new global::System.Web.UI.WebControls.Panel();
+            __Register(__ctl69, null, @"ContentPlaceHolder1");
+            __ctl69.CssClass = @"modal-body row";
+            __ctl69.DefaultButton = @"BtnAggCoupon";
+            __ctl69.ID = null; __ctl69.ChiaveAnonima = @"__ctl69";
+            __ctl69.Contenuto = __Render___ctl69;
             CodicePromo = new global::System.Web.UI.WebControls.TextBox();
-            __Register(CodicePromo, __ctl68, @"ContentPlaceHolder1");
+            __Register(CodicePromo, __ctl69, @"ContentPlaceHolder1");
             CodicePromo.ID = @"CodicePromo";
             CodicePromo.CssClass = @"form-control";
             CodicePromo.Attributes[@"placeholder"] = @"Inserisci codice...";
@@ -547,6 +555,19 @@ __w.Write(@"
           ");
 LabelErroreAlert.RenderControl(__w);
 __w.Write(@"
+          ");
+__w.Write(ProposteIndirizzo);
+__w.Write(@"
+          <script>
+              // dic 2026: un ""Forse intendevi..."" riempie il modulo e rifà la verifica
+              function beUsaIndirizzoProposto(b) {
+                  var c = document.getElementById(""inputComune""), i = document.getElementById(""inputIndirizzo""), n = document.getElementById(""inputCivico"");
+                  if (!c || !i || !n || !document.getElementById(""btnCerca"")) { return; }
+                  c.value = b.getAttribute(""data-comune""); i.value = b.getAttribute(""data-indirizzo""); n.value = b.getAttribute(""data-civico"");
+                  document.getElementById(""beCorrezioneProposta"").value = ""1"";
+                  document.getElementById(""btnCerca"").click();
+              }
+          </script>
           <button type=""button"" class=""close"" data-dismiss=""alert"" aria-label=""Close"">
             <span aria-hidden=""true"">&times;</span>
           </button>
@@ -2902,6 +2923,18 @@ __w.Write(objCopertura.ComuneOUT);
 __w.Write(@" </b> sei coperto dai nostri servizi");
 __w.Write(DescrizioneDettaglioCoperturaAreaBianca);
 __w.Write(@".</h5><br /></div>
+                    ");
+ if (NotaIndirizzoCorretto != "") { 
+__w.Write(@"
+                    <div class=""col-12""><div class=""alert alert-info"" role=""status"" style=""font-size:0.95em;"">");
+__w.Write(NotaIndirizzoCorretto);
+__w.Write(@"
+                        ");
+LinkIndirizzoNonMio.RenderControl(__w);
+__w.Write(@"</div></div>
+                    ");
+ } 
+__w.Write(@"
                     <div class=""row justify-content-center align-content-center"" onclick=""ShowDatiInserimento()"">
                         <div class=""col-lg-4 col-4 text-center p-0"">
                             <div class=""textChart"">
@@ -4487,7 +4520,7 @@ __w.Write(@"
 	</div>             
 	");
         }
-        private void __Render___ctl68(HtmlTextWriter __w)
+        private void __Render___ctl69(HtmlTextWriter __w)
         {
 __w.Write(@" 
                     ");
@@ -4770,6 +4803,18 @@ __w.Write(@""";
                 }, true);
             });
 
+            // 14/12/2026 (silvia): cellulare, passaggio ""copertura OK"": anche dallo scontrino in basso
+            // si puo' procedere. Il pulsante dello scontrino fa come CONTINUA (ShowDatiInserimento);
+            // dai passaggi successivi ShowPanelSSO & co. lo reimpostano come prima.
+            $(function () {
+                var s = document.getElementById(""btnScontrinoProcedi"");
+                var cop = document.getElementById(""divDettagliCopertura"");
+                if (!s || !cop || cop.style.display == ""none"" || cop.offsetParent === null || s.style.display != ""none"") { return; }
+                s.style.display = """";
+                s.innerHTML = 'Continua <i class=""fas fa-angle-double-right""></i>';
+                s.onclick = function () { ShowDatiInserimento(); };
+            });
+
             function BtnAggiungiCodicePromo() {
 
                 if (document.getElementById(""input_CodicePromo"").value.trim() == """") {
@@ -4943,7 +4988,7 @@ __w.Write(@"
                     </button>
                 </div>
                 ");
-__ctl68.RenderControl(__w);
+__ctl69.RenderControl(__w);
 __w.Write(@"
                 <div class=""modal-footer"">
 

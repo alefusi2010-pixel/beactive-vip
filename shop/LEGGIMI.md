@@ -12,7 +12,7 @@ L'API accetta solo i 33 comandi dello shop (testo identico a `inc_utility.cs`), 
 
 | Cartella | Cosa c'è |
 | --- | --- |
-| `BeactiveShop/Pagine/` | i file dello shop attuale (Shop_Plus, Shop_Plus_Ok, Site_Plus.Master, Error, inc_utility, ApiCopertura e le 3 chiamate di Shop.aspx). Codice **invariato** salvo i punti segnati `SHOP PROVA` |
+| `BeactiveShop/Pagine/` | i file dello shop attuale (Shop_Plus, Shop_Plus_Ok, Site_Plus.Master, Error, inc_utility, ApiCopertura, CorrezioneIndirizzo e le 3 chiamate di Shop.aspx). Codice **invariato** salvo i punti segnati `SHOP PROVA` |
 | `BeactiveShop/Compat/` | le parti di System.Web (Session, Request, Response, controlli asp:, ViewState) rifatte sopra ASP.NET Core, così il codice originale compila così com'è. `SqlClient.cs`: SqlConnection/SqlCommand con lo stesso uso di quelle vere, ma che chiamano l'API |
 | `api/ShopProvaController.cs` | il metodo dell'API api.beactive.it (ASP.NET Web API, .NET Framework) che esegue i comandi dello shop di prova |
 | `BeactiveShop/Generato/` | il markup `.aspx` / `.Master` convertito in C# da `strumenti/aspx2cs.mjs` (come fa ASP.NET quando compila le pagine) |
@@ -39,7 +39,7 @@ Esempio di ingresso dal sito: `/shop/?o=f_2`.
 | `CodRiv` | `GOOGLEORG` | canale di **tutti** gli ordini di prova, qualunque CodRiv arrivi nell'indirizzo (deve esistere tra i rivenditori, altrimenti l'ordine va in errore) (canale Beactive, prezzi vip) |
 | `EmailConferma` | `false` | niente email di conferma al cliente (spWeb_Ordini_InviaEmailConferma) |
 | `FlussoRid` | `false` | niente flusso SDD/RID inviato al cliente dopo l'ordine (spRID_CreaFlussoEdInviaACliente) |
-| `Statistiche` | `false` | niente righe in tblClienti_AccessiIP_Navigazione |
+| `Statistiche` | `false` | niente righe in tblClienti_AccessiIP_Navigazione né in tblShop_CorrezioniIndirizzo (gli indirizzi scritti male si correggono lo stesso, senza traccia) |
 | `EmailSysAdmin` | `false` | gli errori vanno nel log (`C:\BeactiveVIP-shop\config\log`), non a sysadmin@ |
 | `Tracciamento` | `false` | niente Google Tag Manager/Analytics, OpenAI Ads, sostariffe: gli ordini di prova non diventano conversioni |
 | `Utente` / `Password` | vuoti | accesso con password del browser; senza, lo shop risponde "non configurato" |
