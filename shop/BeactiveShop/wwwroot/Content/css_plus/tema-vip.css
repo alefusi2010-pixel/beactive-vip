@@ -229,3 +229,7 @@ body.tema-vip .divBox .textChart{color:var(--vip-navy);font-family:"Barlow Conde
 
 /* 12/12/2026 (silvia): nel riepilogo email e dati lunghi vanno a capo invece di uscire dal riquadro */
 body.tema-vip [id^="lblRiepilogo"]{display:inline-block;max-width:100%;overflow-wrap:anywhere;word-break:break-word}
+
+/* 14/12/2026 (silvia): su mobile niente box verde "La tua offerta" (vip-intro), cosi' il contenuto sale
+   e il pulsante Continua si vede senza scrollare. Desktop invariato. */
+@media (max-width:760px){ body.tema-vip .vip-intro{display:none} }

@@ -49,6 +49,17 @@
 
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
           <asp:Label runat="server" ID="LabelErroreAlert"></asp:Label>
+          <%= ProposteIndirizzo %><%-- dic 2026: "Forse intendevi..." (CorrezioneIndirizzo.cs) --%>
+          <script>
+              // dic 2026: un "Forse intendevi..." riempie il modulo e rifà la verifica
+              function beUsaIndirizzoProposto(b) {
+                  var c = document.getElementById("inputComune"), i = document.getElementById("inputIndirizzo"), n = document.getElementById("inputCivico");
+                  if (!c || !i || !n || !document.getElementById("btnCerca")) { return; }
+                  c.value = b.getAttribute("data-comune"); i.value = b.getAttribute("data-indirizzo"); n.value = b.getAttribute("data-civico");
+                  document.getElementById("beCorrezioneProposta").value = "1";
+                  document.getElementById("btnCerca").click();
+              }
+          </script>
           <button type="button" class="close" data-dismiss="alert" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -266,6 +277,18 @@
                         ChiudiMobileScontrino();
                     }
                 }, true);
+            });
+
+            // 14/12/2026 (silvia): cellulare, passaggio "copertura OK": anche dallo scontrino in basso
+            // si puo' procedere. Il pulsante dello scontrino fa come CONTINUA (ShowDatiInserimento);
+            // dai passaggi successivi ShowPanelSSO & co. lo reimpostano come prima.
+            $(function () {
+                var s = document.getElementById("btnScontrinoProcedi");
+                var cop = document.getElementById("divDettagliCopertura");
+                if (!s || !cop || cop.style.display == "none" || cop.offsetParent === null || s.style.display != "none") { return; }
+                s.style.display = "";
+                s.innerHTML = 'Continua <i class="fas fa-angle-double-right"></i>';
+                s.onclick = function () { ShowDatiInserimento(); };
             });
 
             function BtnAggiungiCodicePromo() {
@@ -2372,6 +2395,10 @@
                     </div>
                     <div class="col-12 "><h5 style="color:grey;">
                         Complimenti! All'indirizzo <b><%=objCopertura.IndirizzoOUT %> <%=objCopertura.CivicoOUT %>, <%=objCopertura.ComuneOUT %> </b> sei coperto dai nostri servizi<%= DescrizioneDettaglioCoperturaAreaBianca %>.</h5><br /></div>
+                    <% if (NotaIndirizzoCorretto != "") { %><%-- dic 2026: indirizzo corretto dallo shop (CorrezioneIndirizzo.cs) --%>
+                    <div class="col-12"><div class="alert alert-info" role="status" style="font-size:0.95em;"><%= NotaIndirizzoCorretto %>
+                        <asp:LinkButton runat="server" ID="LinkIndirizzoNonMio" OnClick="LinkIndirizzoNonMio_Click" Visible="false" Text="Non è il tuo indirizzo? Correggilo" style="display:inline-block;margin-left:4px;" /></div></div>
+                    <% } %>
                     <div class="row justify-content-center align-content-center" onclick="ShowDatiInserimento()">
                         <div class="col-lg-4 col-4 text-center p-0">
                             <div class="textChart">

@@ -1973,7 +1973,7 @@ namespace ECommerce
                         if (iResCC == 0 || iResCC == 110) // Carta non presente per il cliente indicato o presente ma scaduta
                         {
                             // URL Da cambiare
-                            UrlCC = "http://beactive.it/../../cc/default.asp?redir=ECOMMNEW&uid=" + guidAnagraficaUID + "&message=" + iResCC;
+                            UrlCC = "https://shop.beactive.it/Carta?redir=ECOMMNEW&uid=" + guidAnagraficaUID + "&message=" + iResCC;   // dic 2026: prima http://beactive.it/../../cc/default.asp (vecchio server)
 
                         }
 
@@ -3279,4 +3279,4 @@ namespace ECommerce
         }
 
     }
-}
+}
