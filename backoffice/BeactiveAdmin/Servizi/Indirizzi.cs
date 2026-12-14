@@ -23,6 +23,11 @@ public sealed partial class Indirizzi
     public const int MaxRisultati = 50;
     const int MaxLunghezza = 80;
 
+    // Il servizio copertura.beactive.it scarta le richieste contemporanee (risponde subito con un errore): mentre si digita
+    // il browser ne manda diverse insieme. Le richieste partono quindi una alla volta (per processo) e, se falliscono, si riprovano.
+    static readonly SemaphoreSlim Coda = new(1, 1);
+    const int Tentativi = 3;
+
     readonly HttpClient _http;
     readonly IMemoryCache _cache;
     readonly ILogger<Indirizzi> _log;
@@ -71,57 +76,60 @@ public sealed partial class Indirizzi
     {
         var chiave = "grezzo:" + percorso;
         if (_cache.TryGetValue(chiave, out System.Text.Json.Nodes.JsonNode? salvato)) return salvato?.DeepClone();
+        var nodo = await Chiama(percorso, "copertura", async flusso => await System.Text.Json.Nodes.JsonNode.ParseAsync(flusso, cancellationToken: ct),
+            () => _cache.TryGetValue(chiave, out System.Text.Json.Nodes.JsonNode? n) ? n : null, ct);
+        if (nodo is null) return null;
+        _cache.Set(chiave, nodo, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30), Size = 1 });
+        return nodo.DeepClone();
+    }
+
+    /// <summary>Chiamata al servizio, una alla volta, con fino a <see cref="Tentativi"/> tentativi. <paramref name="giaPronto"/> si
+    /// controlla dopo l'attesa in coda: se nel frattempo la stessa richiesta è stata servita a un altro utente si usa quella.</summary>
+    async Task<T?> Chiama<T>(string percorso, string cosa, Func<Stream, Task<T?>> leggi, Func<T?> giaPronto, CancellationToken ct) where T : class
+    {
+        var url = _o.Api.TrimEnd('/') + "/" + percorso;
+        await Coda.WaitAsync(ct);
         try
         {
-            using var r = await _http.GetAsync(_o.Api.TrimEnd('/') + "/" + percorso, HttpCompletionOption.ResponseHeadersRead, ct);
-            if (!r.IsSuccessStatusCode)
+            if (giaPronto() is { } pronto) return pronto;
+            for (var i = 1; i <= Tentativi; i++)
             {
-                _log.LogWarning("Servizio copertura: HTTP {Stato} per {Percorso}", (int)r.StatusCode, percorso);
-                return null;
+                try
+                {
+                    using var r = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
+                    if (r.IsSuccessStatusCode)
+                    {
+                        await using var flusso = await r.Content.ReadAsStreamAsync(ct);
+                        return await leggi(flusso);
+                    }
+                    _log.LogWarning("Servizio {Cosa}: HTTP {Stato} per {Percorso} (tentativo {N})", cosa, (int)r.StatusCode, percorso, i);
+                    if ((int)r.StatusCode is >= 400 and < 500 and not 408 and not 429) return null; // errore della richiesta: inutile riprovare
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) { _log.LogWarning(ex, "Servizio {Cosa} non raggiungibile ({Percorso}, tentativo {N})", cosa, percorso, i); }
+                if (i < Tentativi) await Task.Delay(250 * i, ct);
             }
-            await using var flusso = await r.Content.ReadAsStreamAsync(ct);
-            var nodo = await System.Text.Json.Nodes.JsonNode.ParseAsync(flusso, cancellationToken: ct);
-            if (nodo is null) return null;
-            _cache.Set(chiave, nodo, new MemoryCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(30), Size = 1 });
-            return nodo.DeepClone();
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex)
-        {
-            _log.LogWarning(ex, "Servizio copertura non raggiungibile ({Percorso})", percorso);
             return null;
         }
+        finally { Coda.Release(); }
     }
 
     /// <summary>Elenco dei valori del campo indicato, senza doppioni; null se il servizio non risponde.</summary>
     async Task<List<string>?> Cerca(string percorso, string campo, CancellationToken ct)
     {
         if (_cache.TryGetValue(percorso, out List<string>? salvato)) return salvato;
-        var url = _o.Api.TrimEnd('/') + "/" + percorso;
-        try
+        var elenco = await Chiama(percorso, "indirizzi", async flusso =>
         {
-            using var r = await _http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
-            if (!r.IsSuccessStatusCode)
-            {
-                _log.LogWarning("Servizio indirizzi: HTTP {Stato} per {Percorso}", (int)r.StatusCode, percorso);
-                return null;
-            }
-            await using var flusso = await r.Content.ReadAsStreamAsync(ct);
             using var doc = await JsonDocument.ParseAsync(flusso, cancellationToken: ct);
-            var elenco = Estrai(doc.RootElement, campo);
-            _cache.Set(percorso, elenco, new MemoryCacheEntryOptions
-            {
-                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Math.Max(1, _o.CacheMinuti)),
-                Size = 1
-            });
-            return elenco;
-        }
-        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-        catch (Exception ex)
+            return Estrai(doc.RootElement, campo);
+        }, () => _cache.TryGetValue(percorso, out List<string>? l) ? l : null, ct);
+        if (elenco is null) return null;
+        _cache.Set(percorso, elenco, new MemoryCacheEntryOptions
         {
-            _log.LogWarning(ex, "Servizio indirizzi non raggiungibile ({Percorso})", percorso);
-            return null;
-        }
+            AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(Math.Max(1, _o.CacheMinuti)),
+            Size = 1
+        });
+        return elenco;
     }
 
     /// <summary>Accetta sia un array di oggetti ({ "comune": "ROMA", ... }) sia un array di stringhe.</summary>

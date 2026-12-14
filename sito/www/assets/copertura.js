@@ -101,7 +101,7 @@
       var url = (base || API) + path;
       if (cache[url]) return cache[url];
       var p = fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' }).then(function (r) {
-        if (!r.ok) throw new Error('HTTP ' + r.status);
+        if (!r.ok) { var e = new Error('HTTP ' + r.status); e.stato = r.status; throw e; }
         if (base && !/json/i.test(r.headers.get('content-type') || '')) throw new Error('Risposta non JSON');
         return r.json();
       });
@@ -112,10 +112,19 @@
     /* se /api/indirizzo/ non risponde con un elenco (per esempio non esiste ancora sul server), si usano le stesse rotte del back office
        in /admin/api/indirizzo/: nessun passaggio a mano sulla VPS */
     var IND_RISERVA = box.getAttribute('data-indirizzi-riserva') || '/admin/api/indirizzo/';
+    function attendi(ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); }
     function indirizzi(path) {
-      return get(path, IND).catch(function (e) {
-        // qualunque errore (404, pagina HTML al posto del JSON, 401/403/5xx...): si riprova sulle rotte del back office
-        if (IND === IND_RISERVA) throw e;
+      var base = IND;
+      return get(path, base).catch(function (e) {
+        // servizio momentaneamente occupato (5xx) o rete: si riprova una volta poco dopo, poi sulle rotte del back office solo per questa richiesta
+        if (e && (e.stato >= 500 || !e.stato) && !/JSON/.test(e.message)) {
+          return attendi(500).then(function () { return get(path, base); }).catch(function (e2) {
+            if (base === IND_RISERVA) throw e2;
+            return get(path, IND_RISERVA);
+          });
+        }
+        // 404, pagina HTML al posto del JSON, 401/403: le rotte /api/indirizzo/ mancano, da qui in poi si usano quelle del back office
+        if (base === IND_RISERVA) throw e;
         IND = IND_RISERVA;
         return get(path, IND);
       });
@@ -196,7 +205,7 @@
             if (document.activeElement !== input) { voci = arr || []; chiudi(); controlla(); return; }
             mostra(arr || []);
           }).catch(function () { if (mio === giro) { chiudi(); errore(); } });
-        }, 220);
+        }, 300);
       });
       input.addEventListener('keydown', function (e) {
         if (list.hidden || !voci.length) return;
