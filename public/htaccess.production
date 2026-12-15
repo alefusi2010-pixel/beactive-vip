@@ -20,7 +20,11 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^news/[^/]+/(?:[^/]+/?)?$ /news/ [R=301,L,NC]
 RewriteRule ^verifica-copertura/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
-# URL dei comuni inventati dal canonical sbagliato del vecchio sito: mai esistiti, 410 Gone (Milano, Bologna, Firenze sono pagine vere)
+# URL dei comuni inventati dal canonical sbagliato del vecchio sito: mai esistiti. Se il comune ha la sua pagina 301 a quella,
+# altrimenti 410 Gone (Milano, Bologna, Firenze sono pagine vere)
+RewriteCond $1 !^(milano|firenze|bologna)$ [NC]
+RewriteCond %{DOCUMENT_ROOT}/copertura-fibra-comuni/$1.html -f
+RewriteRule ^verifica-copertura/copertura-adsl-fibra/([a-z0-9-]+)/?$ /copertura-fibra-comuni/$1.html [R=301,L,NC]
 RewriteCond $1 !^(milano|firenze|bologna)$ [NC]
 RewriteRule ^verifica-copertura/copertura-adsl-fibra/([a-z0-9-]+)/?$ - [G,L,NC]
 # file caricati sul vecchio sito (es. video /static/uploads/v/...mp4)
@@ -31,9 +35,9 @@ RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=
 RewriteRule ^offerte-fibra-business/?$ /offerte-fibra/offerte-fibra-business/ [R=301,L,NC]
 RewriteRule ^offerte-internet/?$ /offerte-internet-casa/ [R=301,L,NC]
 RewriteRule ^supporto-offerte-fibra-adsl/(supporto-amministrativo|supporto-tecnico)/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
-RewriteRule ^(supportoClienti_[a-zA-Z_]+|supporto-offerte-fibra-adsl-voip|supporto-(info|offerta|penali)?mega|supporto-offerte-fibra-adsl/default)\.asp$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
+RewriteRule ^(supportoClienti(_[a-zA-Z_]+)?|supporto-adsl-fibra|supporto-offerte-fibra-adsl-voip|supporto-(info|offerta|penali)?mega|supporto-offerte-fibra-adsl/default)\.asp$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
 RewriteRule ^configurazione-router/(fritzbox-accedere-al-fritzbox-via-internet|fritzbox-configurare-un-repeater|fritzbox-consigli-e-trucchi-per-vpn|proteggere-i-router-dai-fulmini-durante-un-temporale)/?$ /news/ [R=301,L,NC]
-RewriteRule ^(news-fibra-adsl/?|news-new\.asp)$ /news/ [R=301,L,NC]
+RewriteRule ^(news-fibra-adsl/?|news-(new|category)\.asp)$ /news/ [R=301,L,NC]
 RewriteRule ^(default\.asp|index\.asp|static/termini/?(default\.asp)?)$ / [R=301,L,NC]
 # Contratti Vox del vecchio sito: il contratto ora e' nello shop (ContrattoVox accetta codord e password)
 RewriteRule ^e-comm/contratti/vox-login\.asp$ https://shop.beactive.it/ContrattoVox [R=302,L,NC,QSA]
@@ -46,7 +50,7 @@ RewriteRule ^ppred\.asp$ https://shop.beactive.it/Ppred [R=302,L,NC,QSA]
 RewriteRule ^ppred_ok\.asp$ https://shop.beactive.it/Ok?pp=1 [R=302,L,NC]
 RewriteRule ^complete_order(_do)?\.asp$ https://shop.beactive.it/CompleteOrder [R=302,L,NC,QSA]
 RewriteRule ^cc/(default|cc)\.asp$ https://shop.beactive.it/Carta [R=302,L,NC,QSA]
-RewriteRule ^(vox_areariservata_login|adsl_areariservata-login|adsl_arearis_valimg|rid_login|sdd_dati|rid_error)\.asp$ https://accedi.beactive.it/app [R=301,L,NC]
+RewriteRule ^(vox_areariservata_login|adsl_areariservata-login|cps_areariservata(_login)?|adsl_arearis_valimg|rid_login|sdd_dati|rid_error)\.asp$ https://accedi.beactive.it/app [R=301,L,NC]
 RewriteRule ^(accesso-bp|rivenditori)\.asp$ /accesso-bp/ [R=301,L,NC]
 RewriteRule ^supporto-fibra-adsl/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
 RewriteRule ^caratteristiche-router-fibra-voip/fritzbox7430/?$ /configurazione-router/router-fibra/Fritzbox7430/ [R=301,L,NC]
@@ -54,13 +58,24 @@ RewriteRule ^caratteristiche-router-fibra-voip(/.*)?$ /configurazione-router/ [R
 RewriteRule ^fibra-evolution/?$ /offerte-internet-casa/ [R=301,L,NC]
 RewriteRule ^megadsl[a-z_-]*\.asp$ /offerte-internet-casa/ [R=301,L,NC]
 RewriteRule ^e-comm/vox/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
-RewriteRule ^(contatti|contact|about)/?$ /company/ [R=301,L,NC]
+RewriteRule ^(contatti|contacts?|about|chi-siamo)/?$ /company/ [R=301,L,NC]
 RewriteRule ^e-comm/.*\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
 RewriteRule ^newmanager\.asp$ /lavora-con-noi/ [R=301,L,NC]
-RewriteRule ^partner\.asp$ /accesso-bp/ [R=301,L,NC]
+RewriteRule ^(partner\.asp|partners-admin(/.*)?)$ /accesso-bp/ [R=301,L,NC]
 RewriteRule ^(accesso-areariservata-servizi-fibra|vox_areariservata|adsl_areariservata)\.asp$ https://accedi.beactive.it/app [R=301,L,NC]
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
+RewriteRule ^beactive-news-copertura-firechat\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
+RewriteRule ^beactive-news-adsl\.asp$ /offerte-adsl/ [R=301,L,NC]
+# indirizzi del vecchio sito visti nella scheda Pagine perse dell'admin (15/12/2026)
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteRule ^copertura-fibra-comuni/[^/]+\.html$ /copertura-fibra-comuni/ [R=301,L,NC]
+RewriteRule ^verifica-copertura/copertura-fibra-aree-bianche/?$ /copertura-fibra-comuni/ [R=301,L,NC]
+RewriteRule ^fiber120\.asp$ /offerte-fibra/ [R=301,L,NC]
+RewriteRule ^beactive-news-internet-fibra-ottica-come-funziona\.asp$ /fibra-ottica/ [R=301,L,NC]
+RewriteRule ^offerte-adsl-casa/?$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
+RewriteRule ^gaming-online/default\.asp$ /gaming-online/ [R=301,L,NC]
+RewriteRule ^assistenza/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
 </IfModule>
 
 <IfModule mod_headers.c>

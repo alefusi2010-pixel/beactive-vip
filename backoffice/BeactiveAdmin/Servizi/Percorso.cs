@@ -660,6 +660,14 @@ public sealed partial class LogIis(IOptionsMonitor<OpzioniPercorso> opzioni, ILo
 
     static bool Bot(string ua) => ua == "-" || BotUa().IsMatch(ua);
 
+    /// <summary>Richieste automatiche che non sono pagine del vecchio sito: scansioni di bot in cerca di falle
+    /// (WordPress, PHP, .git/.env, pannelli di debug, proxy) e file che i browser chiedono da soli (/.well-known/...).
+    /// Nella scheda Pagine perse vanno a parte: non si reindirizzano.</summary>
+    public static bool RichiestaAutomatica(string percorso) => Scansione().IsMatch(percorso);
+
+    [GeneratedRegex(@"^/(.*\.php$|.*(wp-|wordpress|xmlrpc)|(.*/)?\.|.*%2e|(actuator|_profiler|_ignition|configprops|rails|rest/api|proxy|ipfs|curl|_next|app/etc|cgi-bin|manage|management|backend)(/|$)|(env|debug|_debug|__debug__|health|healthz|metrics|status|graphql|server-status|server-info|backup|bk|bc|old|new|main|wp|home|login|signin|redirect|nonexistent[^/]*)/?$)", RegexOptions.IgnoreCase)]
+    private static partial Regex Scansione();
+
     [GeneratedRegex(@"bot|crawl|spider|slurp|facebookexternalhit|preview|monitor|curl|python|wget|headless|java/|go-http|okhttp|lighthouse|pingdom|uptime|scan|httpclient|axios|node-fetch|semrush|ahrefs|dataprovider", RegexOptions.IgnoreCase)]
     private static partial Regex BotUa();
 
