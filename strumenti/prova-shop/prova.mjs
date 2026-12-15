@@ -95,6 +95,8 @@ async function giro(n, tipo, ind) {
     esito.arrivato = 'esito copertura';
     if (!(await clic('CONTINUA (esito copertura)', continua, visibile('#SSO_Nome')))) return esito;
     esito.arrivato = 'dati personali';
+    // versione dello shop: nuova verifica non bloccante (15/12/2026) o vecchia chiamata sincrona
+    esito.versione = await page.evaluate(() => { const h = document.documentElement.outerHTML; return h.includes('verificaClienteOk') ? 'nuova (verifica asincrona)' : /async:\s*false/.test(h) ? 'vecchia (verifica sincrona)' : 'non riconosciuta'; });
 
     // Continua a vuoto: deve comparire il messaggio di errore
     await clic('Continua dati personali (vuoti)', page.locator('#divPanelSSO button:has-text("Continua"):visible'), visibile('#msgErroreSSO'), 6000);
@@ -213,6 +215,7 @@ righe.push('controlli dati personali senza IperFiber Mobile: ' + tempiPer('contr
 righe.push('== PANNELLI DOPO CLIC VELOCI ==', JSON.stringify(conta(esiti.filter(e => e.pannelliDopoClicVeloci), e => e.pannelliDopoClicVeloci), null, 1));
 righe.push('== MESSAGGI IPERFIBER MOBILE ==', JSON.stringify(conta(esiti.filter(e => e.messaggio), e => e.messaggio), null, 1));
 righe.push('== PAGAMENTO SCELTO ==', JSON.stringify(conta(esiti.filter(e => e.pagamentoScelto), e => e.pagamentoScelto), null, 1));
+righe.push('== VERSIONE DELLO SHOP ==', JSON.stringify(conta(esiti.filter(e => e.versione), e => e.versione), null, 1));
 righe.push('== METODI DI PAGAMENTO VISTI ==', JSON.stringify(conta(esiti.flatMap(e => e.metodi || []), x => x), null, 1));
 writeFileSync(`${OUT}/riepilogo.txt`, righe.join('\n'));
 console.log('\n' + righe.join('\n'));

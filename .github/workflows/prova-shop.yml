@@ -27,7 +27,7 @@ jobs:
       - name: Prova
         working-directory: strumenti/prova-shop
         env:
-          GIRI: ${{ github.event.inputs.giri || '40' }}
+          GIRI: ${{ github.event.inputs.giri || '33' }}
           PARALLELI: '2'
         run: node prova.mjs
       - uses: actions/upload-artifact@v4
