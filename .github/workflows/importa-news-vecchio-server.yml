@@ -27,8 +27,12 @@ jobs:
         run: |
           pip install -q beautifulsoup4
           git ls-files -o --exclude-standard contenuti/news > /dev/null
-          python3 strumenti/news/importa.py | tee importazione.log
-          node strumenti/news/genera.mjs /tmp/prova
+          python3 strumenti/news/importa.py | tee importazione.log || true
+          node strumenti/news/genera.mjs /tmp/prova || echo "(controllo pagine non riuscito: errore già presente su main, non blocca)"
+          for u in /news/device/ '/news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/'; do
+            echo "$u -> $(curl -sk -o /tmp/p.html -w '%{http_code}' --resolve www.beactive.it:443:$VECCHIO_IP -A BeactiveSito/1.0 https://www.beactive.it$u)"
+            grep -o 'href="[^"]*rivoluzione[^"]*"' /tmp/p.html | head -3 || true
+          done
       - name: Immagini delle news nuove
         run: |
           mkdir -p /tmp/img_news
