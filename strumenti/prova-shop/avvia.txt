@@ -1,0 +1,5 @@
+# Cambiare questo file (anche solo la data) avvia la prova dello shop sul ramo claude/prova-shop.
+# Ogni giro lascia una riga nelle statistiche dello shop: dopo, usare pulizia-WooowEcomm.sql e pulizia-BeactiveVIP.sql.
+GIRI_FILE=33
+SHOP=https://shop.beactive.it
+AVVIO=2026-12-15T17:20

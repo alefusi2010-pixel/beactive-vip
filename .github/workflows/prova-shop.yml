@@ -8,7 +8,7 @@ on:
       giri: { description: 'Numero di giri', default: '100' }
   push:
     branches: ['claude/prova-shop*']
-    paths: ['strumenti/prova-shop/**', '.github/workflows/prova-shop.yml']
+    paths: ['strumenti/prova-shop/avvia.txt']   # si avvia solo cambiando questo file (giri e indirizzo dello shop)
 
 jobs:
   prova:
@@ -26,10 +26,9 @@ jobs:
           npx playwright install --with-deps chromium webkit
       - name: Prova
         working-directory: strumenti/prova-shop
-        env:
-          GIRI: ${{ github.event.inputs.giri || '33' }}
-          PARALLELI: '2'
-        run: node prova.mjs
+        run: |
+          set -a; . ./avvia.txt; set +a
+          GIRI="${{ github.event.inputs.giri }}" ; export GIRI="${GIRI:-$GIRI_FILE}" PARALLELI=2; node prova.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
