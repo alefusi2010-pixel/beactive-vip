@@ -60,6 +60,7 @@
   function dettaglio(n) {
     var d = PASSI[n];
     if (n >= 3 && c.of) d += ' \u00b7 ' + (OFFERTE[c.of] || c.of);
+    if (n >= 3 && c.tc) d += ' \u00b7 tecnologia ' + c.tc;
     if (n === 7 || n === 8) {
       var p = document.querySelector('input[name="PagVox"]:checked');
       var desc = p && (p.getAttribute('data-desc') || '');
@@ -76,11 +77,28 @@
     if (corrente > 0 && s > 0) ev('shop-tempo', corrente + ' ' + PASSI[corrente] + (ultimoCampo ? ' \u00b7 ultimo campo: ' + ultimoCampo : ''), s);
     accumulato = 0; attivoDa = document.visibilityState === 'visible' ? Date.now() : 0;
   }
+  /* risposte del riepilogo a «numero da mantenere» e «connettività da migrare» (Sì/No, anche quando restano quelle proposte dallo shop):
+     si registrano entrando nel riepilogo, a ogni cambio e quando si lascia la pagina, solo se diverse dall'ultima volta */
+  function risposta(nome) {
+    var r = document.getElementsByName(nome);
+    if (!r || r.length < 2) return 'domanda assente';
+    return r[0].checked ? 'S\u00ec' : r[1].checked ? 'No' : 'non risposto';
+  }
+  function scelte() {
+    if (corrente !== 7) return;
+    var d = 'numero da mantenere: ' + risposta('DomandaMigNumeroTelefono') + ' \u00b7 connettivit\u00e0 da migrare: ' + risposta('DomandaMigConnettivita')
+      + (c.tc ? ' \u00b7 tecnologia ' + c.tc : '');
+    if (ss('be-shop-scelte-' + c.s) === d) return;
+    ss('be-shop-scelte-' + c.s, d);
+    ev('shop-scelte', d);
+  }
   function nuovoPasso(n) {
+    scelte();
     chiudiPasso();
     corrente = n; ultimoCampo = '';
     // lo stesso passo ricaricato (postback, aggiornamento) non si ripete nella sequenza
     if (n > 0 && ss('be-shop-passo-' + c.s) !== String(n)) { ss('be-shop-passo-' + c.s, String(n)); ev('shop-passo', dettaglio(n), n); invia(); }
+    if (n === 7) setTimeout(function () { scelte(); invia(); }, 800); // dopo che lo shop ha proposto le risposte predefinite
   }
   function controlla() {
     var n = passo();
@@ -129,10 +147,14 @@
 
   // ---------- avvio e uscita ----------
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'hidden') { if (attivoDa) { accumulato += Date.now() - attivoDa; attivoDa = 0; } invia(); }
+    if (document.visibilityState === 'hidden') { scelte(); if (attivoDa) { accumulato += Date.now() - attivoDa; attivoDa = 0; } invia(); }
     else if (!attivoDa) attivoDa = Date.now();
   });
-  window.addEventListener('pagehide', function () { chiudiPasso(); invia(); });
+  window.addEventListener('pagehide', function () { scelte(); chiudiPasso(); invia(); });
+  document.addEventListener('change', function (e) {
+    var t = e.target;
+    if (t && (t.name === 'DomandaMigNumeroTelefono' || t.name === 'DomandaMigConnettivita')) setTimeout(scelte, 0);
+  }, true);
   function avvia() {
     var err = el('PanelErrore');
     if (vis(err)) { var t = (err.innerText || '').replace(/[\u00d7\s]+/g, ' ').trim(); if (t) ev('shop-errore', t.slice(0, 200)); }

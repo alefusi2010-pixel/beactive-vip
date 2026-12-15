@@ -32,6 +32,7 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     public List<(string Pagina, int Viste, int SecondiMedi, int ScrollMedio)> Pagine { get; private set; } = [];
     public List<(int Passo, int Visite, int SecondiMedi)> Shop { get; private set; } = [];
     public List<(string Errore, int Volte, int Visite)> ErroriShop { get; private set; } = [];
+    public List<Servizi.Visite.FermaRiepilogo> FermeRiepilogo { get; private set; } = [];
 
     public void OnGet()
     {
@@ -52,6 +53,7 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         Fasce = CalcolaFasce(Tutte);
         Shop = visite.ShopGiorno(Scelto);
         ErroriShop = visite.ErroriShopGiorno(Scelto);
+        FermeRiepilogo = visite.FermeAlRiepilogo(Tutte.Where(x => x.ShopPasso == 7));
         IEnumerable<Servizi.Visite.Sessione> e = Tutte;
         e = Filtro switch
         {

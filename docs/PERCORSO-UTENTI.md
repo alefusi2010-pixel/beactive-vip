@@ -35,10 +35,11 @@ Il sito (`assets/provenienza.js`) aggiunge a ogni link e modulo verso `shop.beac
 
 | Tipo | Dettaglio | Valore |
 |---|---|---|
-| `shop-passo` | nome del passo, offerta, metodo di pagamento | 1 Offerte, 2 Indirizzo, 3 Esito copertura, 4 Dati personali, 5 Migrazione, 6 Pagamento, 7 Riepilogo, 8 Ordine fatto |
+| `shop-passo` | nome del passo, offerta, tecnologia della copertura (ADSL, FTTC, FTTH, FTTH CD; dal passo 3), metodo di pagamento | 1 Offerte, 2 Indirizzo, 3 Esito copertura, 4 Dati personali, 5 Migrazione, 6 Pagamento, 7 Riepilogo, 8 Ordine fatto |
 | `shop-tempo` | `<passo> <nome> · ultimo campo: <campo>` | secondi attivi sul passo |
 | `shop-campo` | nome del campo (per le scelte: `campo = opzione`), mai il testo digitato | 1 compilato, 0 vuoto |
 | `shop-errore` | messaggio mostrato (alert o riquadro di errore) | |
 | `clic` | testo del pulsante | |
+| `shop-scelte` | al riepilogo: `numero da mantenere: Sì/No · connettività da migrare: Sì/No · tecnologia FTTH` (anche le risposte proposte dallo shop) | |
 
 Chi entra direttamente nello shop riceve un codice nuovo (`sh…`) e una visita con ingresso `shop.beactive.it/Shop_Plus.aspx`. In Visite: colonna/filtri «Arrivate nello shop», «Nello shop senza ordine», «Con ordine completato», tabella del giorno «Nello shop, passo per passo» (visite arrivate e tempo medio per passo) e «Messaggi di errore nello shop». Nessuna modifica alle tabelle: il passo massimo e il tempo nello shop si calcolano da `VisiteEventi`.

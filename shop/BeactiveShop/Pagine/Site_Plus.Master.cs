@@ -156,7 +156,8 @@ namespace ECommerce
                     Func<string, string> js = x => HttpUtility.JavaScriptStringEncode(x ?? "", true);
                     return "{s:" + js(s) + ",v:" + js(v) + ",u:" + js(url) + ",n:" + (soloShop ? "true" : "false")
                         + ",of:" + js(System.Text.RegularExpressions.Regex.IsMatch(offerta, "^f_[0-9]{1,2}$") ? offerta : "")
-                        + ",cr:" + js(codRiv.Length > 40 ? codRiv.Substring(0, 40) : codRiv) + "}";
+                        + ",cr:" + js(codRiv.Length > 40 ? codRiv.Substring(0, 40) : codRiv)
+                        + ",tc:" + js(session["BeVisitaTecnologia"] as string ?? "") + "}";
                 } catch
                 {
                     return "";

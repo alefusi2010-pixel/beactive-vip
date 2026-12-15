@@ -406,5 +406,16 @@
     aggiorna();
   });
 
+  // --- Visite: riga «Riepilogo» espandibile
+  $$('.vis-espandi').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var r = document.getElementById(b.getAttribute('aria-controls'));
+      if (!r) return;
+      var apri = r.hidden;
+      r.hidden = !apri;
+      b.setAttribute('aria-expanded', apri ? 'true' : 'false');
+    });
+  });
+
   if (form) { ['Categoria', 'NuovoSlug'].forEach(function (id) { var c = document.getElementById(id); if (c) c.addEventListener('input', aggiornaTutto); }); aggiornaTutto(); }
 })();
