@@ -22,8 +22,8 @@ jobs:
         working-directory: strumenti/prova-shop
         run: |
           npm init -y >/dev/null
-          npm i playwright@1.49.1 >/dev/null
-          npx playwright install --with-deps chromium webkit >/dev/null
+          npm i playwright@latest >/dev/null
+          npx playwright install --with-deps chromium webkit
       - name: Prova
         working-directory: strumenti/prova-shop
         env:
