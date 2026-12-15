@@ -216,3 +216,12 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .vis-grafico{width:100%;height:auto;background:#fff;border-radius:14px;padding:8px 4px;box-shadow:0 1px 0 var(--linea);margin-bottom:18px}
 .vis-legenda{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13.5px;margin:6px 0 8px}
 .vis-legenda svg{margin-right:6px;vertical-align:-1px}
+
+/* Visite: riga del riepilogo espandibile */
+.vis-espandi{background:none;border:0;padding:0;font:inherit;color:#145a43;font-weight:700;cursor:pointer;text-decoration:underline dotted}
+.vis-espandi::before{content:"\25B8 ";display:inline-block;transition:transform .15s}
+.vis-espandi[aria-expanded="true"]::before{transform:rotate(90deg)}
+.vis-dettaglio>td{background:#f6f9f8;padding:12px 14px}
+.vis-dettaglio .elenco{margin:8px 0}
+.vis-riassunto{display:flex;flex-wrap:wrap;gap:12px 28px;margin-top:8px}
+.vis-riassunto div{display:flex;flex-direction:column;gap:2px}.vis-riassunto small{font-weight:700;color:#5b6b65}

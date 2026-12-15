@@ -2079,6 +2079,14 @@ namespace ECommerce
                 inc_utility.FunctionUpdateNuovoOrdineStat_Copertura(Convert.ToInt32(Session["IdStatisticheFiber"]), objCopertura.ComuneOUT, objCopertura.IndirizzoOUT, objCopertura.CivicoOUT, "OK", tecnologia);
             }
 
+            // SHOP PROVA (Visite): tecnologia della copertura per le visite nel back office (ADSL, FTTC, FTTH, FTTH CD), letta da Site_Plus.Master
+            try
+            {
+                int velocitaVisita = Convert.ToInt32(drProdottoFromCopertura["MaxVelocitaProfilo"]);
+                Session["BeVisitaTecnologia"] = velocitaVisita <= 20 ? "ADSL" : velocitaVisita < 1000 ? "FTTC" : (objCopertura.AreaBiancaOpen == "SI" ? "FTTH CD" : "FTTH");
+            }
+            catch { }
+
         }
 
 

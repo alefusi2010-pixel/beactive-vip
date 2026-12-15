@@ -339,6 +339,59 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         GROUP BY e.Valore ORDER BY e.Valore
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2)));
 
+    /// <summary>Visita ferma al riepilogo dello shop (passo 7, senza ordine) con le scelte fatte fin lì.</summary>
+    public sealed record FermaRiepilogo(string Sessione, DateTime Ora, string Offerta, string Tecnologia, string Numero, string Connettivita, string Pagamento);
+
+    static readonly string[] OfferteFiberEvolution = ["Base", "Full", "IperFiber", "IperFiber Mobile"];
+
+    /// <summary>Per le visite indicate (quelle con passo massimo 7): offerta, tecnologia della copertura, risposta a «numero da mantenere»
+    /// e «connettività da migrare» e metodo di pagamento, ricostruiti dagli eventi dello shop. Le risposte valgono come ultima scelta fatta;
+    /// per Base, Full, IperFiber e IperFiber Mobile lo shop parte da «No» su entrambe le domande, quindi senza un clic resta quella.</summary>
+    public List<FermaRiepilogo> FermeAlRiepilogo(IEnumerable<Sessione> sessioni)
+    {
+        var elenco = sessioni.ToList();
+        if (!Disponibile || elenco.Count == 0) return [];
+        var ids = elenco.Select(x => x.Id).Where(Id).Take(500).ToList();
+        if (ids.Count == 0) return [];
+        var par = ids.Select((id, i) => ("@s" + i, (object?)id)).ToArray();
+        var eventi = Leggi($"""
+            SELECT Sessione, Tipo, Dettaglio, Valore FROM dbo.VisiteEventi
+            WHERE Sessione IN ({string.Join(",", par.Select(p => p.Item1))}) AND Tipo IN ('shop-passo', 'shop-campo', 'shop-scelte')
+            ORDER BY Sessione, Ora, Id
+            """, par, r => (Sessione: r.GetString(0), Tipo: r.GetString(1), Dettaglio: r.IsDBNull(2) ? "" : r.GetString(2), Valore: r.IsDBNull(3) ? (int?)null : r.GetInt32(3)))
+            .GroupBy(e => e.Sessione).ToDictionary(g => g.Key, g => g.ToList());
+        var fuori = new List<FermaRiepilogo>();
+        foreach (var se in elenco)
+        {
+            if (!eventi.TryGetValue(se.Id, out var ev)) ev = [];
+            string offerta = "", tecnologia = "", pagamento = "", numero = "", conn = "";
+            foreach (var e in ev)
+            {
+                foreach (var parte in e.Dettaglio.Split(" \u00b7 ", StringSplitOptions.TrimEntries))
+                {
+                    if (parte.StartsWith("tecnologia ", StringComparison.OrdinalIgnoreCase)) tecnologia = parte[11..];
+                    else if (parte.StartsWith("pagamento ", StringComparison.OrdinalIgnoreCase)) pagamento = parte[10..];
+                    else if (parte.StartsWith("numero da mantenere: ", StringComparison.OrdinalIgnoreCase)) numero = parte[21..];
+                    else if (parte.StartsWith("connettività da migrare: ", StringComparison.OrdinalIgnoreCase)) conn = parte[25..];
+                }
+                if (e.Tipo == "shop-passo" && e.Valore >= 3)
+                {
+                    var p = e.Dettaglio.Split(" \u00b7 ", StringSplitOptions.TrimEntries);
+                    if (p.Length > 1 && !p[1].StartsWith("pagamento ") && !p[1].StartsWith("tecnologia ")) offerta = p[1];
+                }
+                if (e.Tipo == "shop-campo")
+                {
+                    if (e.Dettaglio.StartsWith("DomandaMigNumeroTelefono = ")) numero = e.Dettaglio.EndsWith("= 1") ? "Sì" : "No";
+                    else if (e.Dettaglio.StartsWith("DomandaMigConnettivita = ")) conn = e.Dettaglio.EndsWith("= 1") ? "Sì" : "No";
+                }
+            }
+            var predefinito = OfferteFiberEvolution.Contains(offerta) ? "No (predefinito)" : "non risposto";
+            fuori.Add(new(se.Id, se.Inizio, offerta == "" ? "–" : offerta, tecnologia == "" ? "non registrata" : tecnologia,
+                numero == "" ? predefinito : numero, conn == "" ? predefinito : conn, pagamento == "" ? "–" : pagamento));
+        }
+        return fuori;
+    }
+
     /// <summary>Errori mostrati nello shop nel giorno (messaggi, mai dati del cliente).</summary>
     public List<(string Errore, int Volte, int Visite)> ErroriShopGiorno(DateOnly g) => !Disponibile ? [] : Leggi("""
         SELECT TOP (20) e.Dettaglio, COUNT(*), COUNT(DISTINCT e.Sessione)
