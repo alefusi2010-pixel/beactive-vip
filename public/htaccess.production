@@ -61,7 +61,7 @@ RewriteRule ^e-comm/vox/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,
 RewriteRule ^(contatti|contacts?|about|chi-siamo)/?$ /company/ [R=301,L,NC]
 RewriteRule ^e-comm/.*\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
 RewriteRule ^newmanager\.asp$ /lavora-con-noi/ [R=301,L,NC]
-RewriteRule ^partner\.asp$ /accesso-bp/ [R=301,L,NC]
+RewriteRule ^(partner\.asp|partners-admin(/.*)?)$ /accesso-bp/ [R=301,L,NC]
 RewriteRule ^(accesso-areariservata-servizi-fibra|vox_areariservata|adsl_areariservata)\.asp$ https://accedi.beactive.it/app [R=301,L,NC]
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
