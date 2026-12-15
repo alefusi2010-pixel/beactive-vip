@@ -11,6 +11,8 @@ Uso: python3 strumenti/news/importa.py   (richiede beautifulsoup4)
 Opzioni (variabili d'ambiente):
   LISTA=strumenti/news/da-importare-vecchio-sito.txt   elenco da importare (una news per riga)
   WAYBACK=1                                            legge le pagine dalla Wayback Machine (il vecchio server non è più su www.beactive.it)
+  VECCHIO_IP=46.31.105.49                              legge le pagine dal vecchio server, ancora acceso su quell'indirizzo
+  NUOVE_IN_ELENCHI=1                                   mette negli elenchi di categoria anche le news che non sono nell'archivio
   CLIC=strumenti/migrazione/gsc-news-clic-....tsv      clic da Search Console degli ultimi 12 mesi (fino a un mese fa):
                                                        sotto SOGLIA clic in tutto la news ha noindex (resta visibile sul sito),
                                                        tranne quelle pubblicate da meno di RECENTI giorni
@@ -41,7 +43,18 @@ if os.environ.get('LOCALE'):
         LOCALE[chiave] = f
 
 
+VECCHIO_IP = os.environ.get('VECCHIO_IP', '')
+
+
 def get(url):
+    if VECCHIO_IP:
+        # vecchio server ancora acceso: lo si chiama con l'host www.beactive.it sul suo indirizzo IP
+        import subprocess
+        r = subprocess.run(['curl', '-skfL', '--max-time', '40', '--retry', '2', '--resolve', f'www.beactive.it:443:{VECCHIO_IP}',
+                            '-A', UA, urllib.parse.quote(url, safe=':/?&=%,()-')], capture_output=True)
+        if r.returncode != 0:
+            raise RuntimeError(f'{url}: curl {r.returncode} dal vecchio server {VECCHIO_IP}')
+        return decodifica(r.stdout)
     if LOCALE:
         k = urllib.parse.unquote(url.replace('https://www.beactive.it', '')).rstrip('/').lower()
         if k not in LOCALE:
@@ -200,6 +213,8 @@ for r in righe:
         n = estrai(get(f'https://www.beactive.it/news/{cat}/{slug}/'), cat, slug)
         if len(n['corpo']) < 300:
             raise ValueError(f'testo troppo corto ({len(n["corpo"])} caratteri)')
+        if os.environ.get('NUOVE_IN_ELENCHI') == '1' and n['data']:
+            n['inElenchi'] = True   # news pubblicate dopo la copia dell'archivio: vanno negli elenchi di categoria
         if not n['data']:
             n['inElenchi'] = False
         if (ni := noindex(n)) is not None:

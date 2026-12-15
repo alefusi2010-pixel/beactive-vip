@@ -1,0 +1,90 @@
+# Importa nei contenuti le news elencate in strumenti/news/da-importare-vecchio-server.txt leggendole dal vecchio server
+# (ancora acceso su 46.31.105.49) e copia le loro immagini /img_news/ mancanti nei siti della VPS OVH (anteprima e produzione).
+name: Importa news dal vecchio server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['strumenti/news/da-importare-vecchio-server.txt']
+
+permissions:
+  contents: write
+
+concurrency: { group: importa-news-vecchio-server, cancel-in-progress: false }
+
+jobs:
+  importa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env: { VECCHIO_IP: 46.31.105.49 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Importa le news
+        env: { LISTA: strumenti/news/da-importare-vecchio-server.txt, NUOVE_IN_ELENCHI: '1' }
+        run: |
+          pip install -q beautifulsoup4
+          git ls-files -o --exclude-standard contenuti/news > /dev/null
+          python3 strumenti/news/importa.py | tee importazione.log
+          node strumenti/news/genera.mjs /tmp/prova
+      - name: Immagini delle news nuove
+        run: |
+          mkdir -p /tmp/img_news
+          git add -N contenuti/news
+          for f in $(git diff --name-only -- contenuti/news); do
+            python3 - "$f" >> /tmp/img.txt <<'PY'
+          import json, re, sys, urllib.parse
+          n = json.load(open(sys.argv[1], encoding='utf-8'))
+          testo = ' '.join([n.get('immagine', ''), n.get('miniatura', ''), n.get('corpo', '')])
+          for m in set(re.findall(r'/img_news/([^"\s<>?#]+)', testo)):
+              print(urllib.parse.unquote(m))
+          PY
+          done
+          sort -u /tmp/img.txt -o /tmp/img.txt; echo "Immagini: $(wc -l < /tmp/img.txt)"
+          while read -r nome; do
+            enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$nome")
+            mkdir -p "/tmp/img_news/$(dirname "$nome")"
+            if curl -skfL --max-time 60 --resolve "www.beactive.it:443:$VECCHIO_IP" -A 'BeactiveSito/1.0 (+https://www.beactive.it)' \
+                 -o "/tmp/img_news/$nome" "https://www.beactive.it/img_news/$enc" && file -b --mime-type "/tmp/img_news/$nome" | grep -q '^image/'; then
+              echo "ok  $nome"
+            else echo "KO  $nome"; rm -f "/tmp/img_news/$nome"; fi
+          done < /tmp/img.txt
+          tar -czf /tmp/img_news.tgz -C /tmp/img_news .
+      - name: Copia le immagini sul server (senza sovrascrivere)
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+          PORT: ${{ secrets.VPS_PORT || '22' }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          scp -i ~/.ssh/deploy_key -P "$PORT" /tmp/img_news.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/img_news.tgz"
+          SSH="ssh -i $HOME/.ssh/deploy_key -p $PORT $USER@$HOST"
+          ps() { $SSH powershell -NoProfile -EncodedCommand "$(printf '%s' "$1" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"; }
+          ps '$ErrorActionPreference = "Stop"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; $tmp = "$inc\img_news"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory $tmp | Out-Null
+          tar -xzf "$inc\img_news.tgz" -C $tmp
+          foreach ($sito in "C:\inetpub\BeactiveVIP", "C:\inetpub\BeactiveIT") {
+            if (-not (Test-Path $sito)) { continue }
+            New-Item -ItemType Directory -Force "$sito\img_news" | Out-Null
+            robocopy $tmp "$sito\img_news" /E /XC /XN /XO /NFL /NDL /NJH /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "robocopy errore $LASTEXITCODE" }
+            "$sito\img_news: " + (Get-ChildItem "$sito\img_news" -File -Recurse).Count + " immagini"
+          }
+          Remove-Item $tmp -Recurse -Force; Remove-Item "$inc\img_news.tgz" -Force'
+      - name: Salva i contenuti nel ramo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add contenuti/news
+          git diff --cached --quiet && { echo "Nessuna news nuova"; exit 0; }
+          git commit -q -m "News importate dal vecchio server di www.beactive.it
+
+          $(tail -n 12 importazione.log)"
+          git pull --rebase -q && git push

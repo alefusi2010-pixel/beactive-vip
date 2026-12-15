@@ -1,0 +1,7 @@
+# News pubblicate sul vecchio server dopo l'ultima importazione (controllo del 15/12/2026)
+/news/curiosity/AI-e-sostenibilita-ambientale-un-uso-consapevole/
+/news/curiosity/Regali-di-Natale-con-Gemini-Perche-no/
+/news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/
+/news/entertainment/Lera-delle-live-infinite-perche-la-fibra-e-strategica/
+/news/web/Che-cosa-sono-i-Distributed-Fiber-Optic-Sensing/
+/news/web/Perche-una-videochiamata-si-blocca-anche-con-1-Giga/
