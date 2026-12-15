@@ -3090,7 +3090,6 @@ __w.Write(@"
                             } catch (e) { /* resta la selezione statica */ }
                         })();
                     </script>
-                    <p class=""fine"">Una selezione di recensioni a 5 e 4 stelle pubblicate su Trustpilot, riportate senza modifiche. La selezione cambia ogni settimana.</p>
                 </section>
             </div>
                 ");
