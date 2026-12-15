@@ -197,7 +197,9 @@ else
 {
   var nt = lg.SelectMany(g => g.NonTrovati).GroupBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
       .Select(x => (Percorso: x.Key, Persone: x.Sum(y => y.Value.Persone), Google: x.Sum(y => y.Value.Google), Esito: x.Last().Value.Esito))
-      .OrderByDescending(x => x.Persone + x.Google).Take(150).ToList();
+      .OrderByDescending(x => x.Persone + x.Google).ToList();
+  var ntAuto = nt.Where(x => LogIis.RichiestaAutomatica(x.Percorso)).ToList();
+  var ntVeri = nt.Where(x => !LogIis.RichiestaAutomatica(x.Percorso)).Take(150).ToList();
   var ingressi = lg.SelectMany(g => g.IngressiMotori).GroupBy(x => x.Key, StringComparer.OrdinalIgnoreCase)
       .Select(x => (Percorso: x.Key, N: x.Sum(y => y.Value))).OrderByDescending(x => x.N).Take(40).ToList();
   <h2>Indirizzi non trovati o in errore</h2>
@@ -205,9 +207,23 @@ else
   <table class="elenco numeri">
     <thead><tr><th>Indirizzo</th><th>Esito</th><th>Visite di persone</th><th>Richieste di Googlebot</th></tr></thead>
     <tbody>
-    @foreach (var r in nt) { <tr><td class="url">@r.Percorso</td><td>@r.Esito</td><td>@PercorsoModel.N(r.Persone)</td><td>@PercorsoModel.N(r.Google)</td></tr> }
+    @foreach (var r in ntVeri) { <tr><td class="url">@r.Percorso</td><td>@r.Esito</td><td>@PercorsoModel.N(r.Persone)</td><td>@PercorsoModel.N(r.Google)</td></tr> }
     </tbody>
   </table>
+  <p class="meta">I 410 di <code>/verifica-copertura/copertura-adsl-fibra/&lt;comune&gt;/</code> sono voluti: indirizzi inventati dal vecchio sito, che Google deve dimenticare (se il comune ha la sua pagina, l'indirizzo porta lì con un 301).</p>
+  @if (ntAuto.Count > 0)
+  {
+    <details>
+      <summary>Richieste automatiche di bot, nascoste: @PercorsoModel.N(ntAuto.Count) indirizzi, @PercorsoModel.N(ntAuto.Sum(x => x.Persone + x.Google)) richieste</summary>
+      <p class="sub">Programmi che provano indirizzi di WordPress, PHP, file di configurazione (.git, .env) o pannelli di debug per cercare falle, più i file che i browser chiedono da soli (/.well-known/...). Non sono pagine del vecchio sito: il 404 è la risposta giusta e non serve fare niente.</p>
+      <table class="elenco numeri">
+        <thead><tr><th>Indirizzo</th><th>Esito</th><th>Richieste</th><th>Richieste di Googlebot</th></tr></thead>
+        <tbody>
+        @foreach (var r in ntAuto.Take(100)) { <tr><td class="url">@r.Percorso</td><td>@r.Esito</td><td>@PercorsoModel.N(r.Persone)</td><td>@PercorsoModel.N(r.Google)</td></tr> }
+        </tbody>
+      </table>
+    </details>
+  }
 
   <h2>Pagine d'ingresso dai motori di ricerca</h2>
   <table class="elenco numeri">
