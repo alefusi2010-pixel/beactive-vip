@@ -1632,18 +1632,7 @@
                 }
 
 
-                var resCheckNum = CheckNumero_Riv(document.getElementById("SSO_CodiceFiscale").value.trim(), document.getElementById("SSO_Telefono").value.trim());
-                if (resCheckNum == "ERR") {
-                    // errore tecnico: prima veniva mostrato "cliente già registrato" e l'utente restava bloccato
-                    alert("Non è stato possibile completare la verifica dei dati. Riprova tra qualche istante.");
-                    TracciaEventoActive_ErrDatiAna("11");
-                    return;
-                }
-                if (resCheckNum == "NO") {
-                    alert("Siamo spiacenti il cliente risulta già registrato!");
-                    TracciaEventoActive_ErrDatiAna("4");
-                    return;
-                }
+                // (15/12/2026) la verifica cliente già registrato si fa in fondo, dopo i controlli locali, senza bloccare la pagina
 
 
 
@@ -1786,6 +1775,37 @@
 
                 // IperFiber Mobile: dati della SIM (il blocco c'è solo con l'offerta f_5)
                 if (typeof CheckSimIper === "function" && !CheckSimIper()) {
+                    return;
+                }
+
+                // (15/12/2026) verifica "cliente già registrato" (codice fiscale + cellulare) sul server.
+                // Prima era una chiamata sincrona (async: false): la pagina restava bloccata finché il server rispondeva
+                // (da 1 a 5 secondi nelle prove, di più su rete mobile lenta) e i clic andavano persi.
+                // Ora la pagina resta viva, il pulsante mostra "Verifica in corso…" e la verifica non si ripete
+                // se codice fiscale e cellulare non sono cambiati.
+                var chiaveVerifica = document.getElementById("SSO_CodiceFiscale").value.trim().toUpperCase() + "|" + document.getElementById("SSO_Telefono").value.trim();
+                if (verificaClienteOk !== chiaveVerifica) {
+                    if (verificaClienteInCorso) { return; }
+                    verificaClienteInCorso = true;
+                    AttesaVerificaSSO(true);
+                    CheckNumero_Riv(document.getElementById("SSO_CodiceFiscale").value.trim(), document.getElementById("SSO_Telefono").value.trim(), function (resCheckNum) {
+                        verificaClienteInCorso = false;
+                        AttesaVerificaSSO(false);
+                        if (resCheckNum == "ERR") {
+                            // errore tecnico: prima veniva mostrato "cliente già registrato" e l'utente restava bloccato
+                            alert("Non è stato possibile completare la verifica dei dati. Riprova tra qualche istante.");
+                            TracciaEventoActive_ErrDatiAna("11");
+                            return;
+                        }
+                        if (resCheckNum == "NO") {
+                            alert("Siamo spiacenti il cliente risulta già registrato!");
+                            TracciaEventoActive_ErrDatiAna("4");
+                            return;
+                        }
+                        verificaClienteOk = chiaveVerifica;
+                        origineConfermaSSO = origine;
+                        ClickConfermaSSO(); // stessi controlli, ora la verifica risulta fatta e si prosegue
+                    });
                     return;
                 }
 
@@ -2115,34 +2135,46 @@
 
             }
 
-            // Restituisce "SI" (ok), "NO" (già registrato) oppure "ERR" (errore tecnico / rete)
-            function CheckNumero_Riv(CodiceFiscale,Numero) {
-
-                var res = "ERR";
+            // Passa a fatto() "SI" (ok), "NO" (già registrato) oppure "ERR" (errore tecnico, rete o nessuna risposta in 20 secondi).
+            // (15/12/2026) asincrona: prima era async:false e bloccava la pagina durante l'attesa.
+            function CheckNumero_Riv(CodiceFiscale, Numero, fatto) {
 
                 $.ajax({
                     type: "POST",
                     contentType: "application/json; charset=utf-8",
-                    async: false,
                     url: "Shop_Plus.aspx/API_CheckNumeroRivenditore",
                     dataType: "json",
+                    timeout: 20000,
                     data: JSON.stringify({ sTelefono: Numero, sPartitaIVA: CodiceFiscale }),
                     success: function (ris) {
-
-                        if (ris.d == "SI" || ris.d == "NO") {
-                            res = ris.d;
-                        }
-                        // "KO" o risposta inattesa: resta "ERR"
-
+                        // "KO" o risposta inattesa: "ERR"
+                        fatto(ris && (ris.d == "SI" || ris.d == "NO") ? ris.d : "ERR");
                     },
                     error: function (err) {
                         console.log(err);
-
+                        fatto("ERR");
                     }
                 });
 
-                return res;
+            }
 
+            var verificaClienteOk = "", verificaClienteInCorso = false;
+
+            // pulsanti Continua dei dati personali (e quello dello scontrino su cellulare) durante la verifica
+            function AttesaVerificaSSO(attesa) {
+                var pulsanti = document.querySelectorAll("#divPanelSSO button.btnVerificaCopertura, #btnScontrinoProcedi");
+                for (var i = 0; i < pulsanti.length; i++) {
+                    var b = pulsanti[i];
+                    if (attesa) {
+                        if (b.getAttribute("data-testo") === null) { b.setAttribute("data-testo", b.innerHTML); }
+                        b.disabled = true;
+                        b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Verifica in corso…';
+                    } else if (b.getAttribute("data-testo") !== null) {
+                        b.innerHTML = b.getAttribute("data-testo");
+                        b.removeAttribute("data-testo");
+                        b.disabled = false;
+                    }
+                }
             }
 
             function CheckDatiMigrazione(sCodiceFiscale, sComune, sIndirizzo, sCivico, sCodiceProdotto) {
