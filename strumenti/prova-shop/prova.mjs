@@ -102,6 +102,13 @@ async function giro(n, tipo, ind) {
     await page.fill('#SSO_Nome', 'PROVA'); await page.fill('#SSO_Cognome', 'AUTOMATICA');
     await page.fill('#SSO_CodiceFiscale', cf(n)); await page.locator('#SSO_CodiceFiscale').blur();
     await page.fill('#SSO_Telefono', '3000' + String(100000 + n).slice(-6)); await page.fill('#SSO_Email', `prova.automatica+${n}@example.com`);
+    if (esito.offerta === 'f_5') {
+      // IperFiber Mobile chiede il documento d'identità per la SIM: non si inseriscono documenti, si controlla solo che l'errore compaia
+      await clic('Continua dati personali (IperFiber Mobile, senza documento SIM)', page.locator('#divPanelSSO button:has-text("Continua"):visible'), visibile('#msgErroreSSO'), 8000);
+      esito.messaggio = (await page.locator('#msgErroreSSO').innerText().catch(() => '')).slice(0, 120);
+      esito.arrivato = 'dati personali (IperFiber Mobile: fermato al documento SIM)';
+      return esito;
+    }
     const tCont = Date.now();
     const ok = await clic('Continua dati personali', page.locator('#divPanelSSO button:has-text("Continua"):visible'),
       ms => page.waitForFunction(() => [...document.querySelectorAll('#divTitleDatiPagamento,#divTitleDatiMigrazione')].some(e => e.offsetParent && /divTitleActive/.test(e.className)), null, { timeout: ms }), 20000);
@@ -112,13 +119,35 @@ async function giro(n, tipo, ind) {
       await clic('Procedi migrazione', page.locator('#divPanelMigrazione button:has-text("Procedi"):visible'), attivo('divTitleDatiPagamento'));
 
     // metodo senza dati bancari (carta o PayPal); con il solo SDD ci si ferma: non si inseriscono IBAN
-    const metodi = await page.$$eval('input[name="PagVox"]', l => l.map(i => ({ id: i.id, d: i.getAttribute('data-desc') || '' })));
-    const libero = metodi.find(m => /carta|paypal|credit/i.test(m.d));
-    esito.metodi = metodi.map(m => m.d);
-    if (!libero) { esito.arrivato = 'pagamento (solo SDD: fermato, niente IBAN)'; return esito; }
-    await page.locator('#' + libero.id).check({ force: true });
+    await page.waitForTimeout(700);
+    const metodi = await page.$$eval('input[name="PagVox"]', l => l.map(i => ({ id: i.id, d: i.getAttribute('data-desc') || '', vis: !!(i.closest('.divpagamenti') || i).offsetParent })));
+    esito.metodi = metodi.map(m => m.d + (m.vis ? '' : ' (nascosto)'));
+    const libero = metodi.find(m => m.vis && /carta|paypal|credit|bonifico/i.test(m.d));
+    if (!libero) { esito.arrivato = 'pagamento (solo SDD visibile: fermato, niente IBAN)'; return esito; }
+    esito.pagamentoScelto = libero.d;
+    if (!(await clic('scelta pagamento ' + libero.d, page.locator(`label[for="${libero.id}"]:visible`), ms => page.waitForFunction(i => document.getElementById(i).checked, libero.id, { timeout: ms }), 4000))) return esito;
     if (!(await clic('Procedi e vai al riepilogo', page.locator('button:has-text("Procedi e vai al riepilogo"):visible'), attivo('divTitleDatiRiepilogo')))) return esito;
     esito.arrivato = 'riepilogo';
+
+    // coperture invisibili: al centro di ogni pulsante visibile deve esserci il pulsante stesso
+    esito.coperti = await page.evaluate(() => [...document.querySelectorAll('button, .divTitleDati, input[type=submit], a.btn')].filter(b => b.offsetParent && b.getBoundingClientRect().width > 0 && b.id !== 'ButtonConfermaDatiOrdine').map(b => {
+      const r = b.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      if (y < 0 || y > innerHeight || x < 0 || x > innerWidth) return null;
+      const e = document.elementFromPoint(x, y); return e && e !== b && !b.contains(e) ? `${(b.innerText || b.id).trim().slice(0, 40)} coperto da ${e.tagName}#${e.id}.${String(e.className).slice(0, 40)}` : null;
+    }).filter(Boolean));
+    if (esito.coperti.length) esito.problemi.push({ dove: 'riepilogo', tipo: 'pulsante coperto da un altro elemento', dettaglio: esito.coperti.join(' ; ').slice(0, 260), foto: await foto('coperto') });
+    // utente impaziente: due clic veloci sui titoli durante le animazioni
+    for (let k = 0; k < 3; k++) {
+      await page.locator('#divTitleDatiPagamento:visible').first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(120);
+      await page.locator('#divTitleDatiRiepilogo:visible').first().click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(120);
+    }
+    await page.waitForTimeout(1500);
+    const pannelli = await page.evaluate(() => ['divPanelSSO', 'divPanelMigrazione', 'divPanelPagamenti', 'divPanelRiepilogo'].map(id => { const e = document.getElementById(id); const s = e && getComputedStyle(e); return e ? `${id}:${s.display}/${s.opacity}/${Math.round(e.getBoundingClientRect().height)}` : id + ':-'; }));
+    esito.pannelliDopoClicVeloci = pannelli.join(' ');
+    const aperti = pannelli.filter(p => !/:none\//.test(p) && !/\/0\/0$/.test(p) && !/\/0$/.test(p));
+    if (aperti.length !== 1) esito.problemi.push({ dove: 'clic veloci sui titoli', tipo: aperti.length ? 'più pannelli aperti insieme' : 'nessun pannello visibile', dettaglio: pannelli.join(' '), foto: await foto('pannelli') });
 
     // avanti e indietro come fanno gli utenti (mai «Conferma Ordine»)
     const giroTitoli = [['divTitleDatiPersonali', '#SSO_Nome'], ['divTitleDatiPagamento', null], ['divTitleDatiRiepilogo', null]];
@@ -145,6 +174,7 @@ async function giro(n, tipo, ind) {
   return esito;
 }
 
+const tempiPer = (k, f) => { const v = esiti.filter(f).map(e => e.ms[k]).filter(x => x != null).sort((a, b) => a - b); return v.length ? `n=${v.length} mediana=${v[v.length >> 1]} p90=${v[Math.floor(v.length * .9)]} max=${v[v.length - 1]}` : '-'; };
 const pool = await indirizzi(Math.max(40, Math.ceil(GIRI / 2)));
 console.log('indirizzi trovati:', pool.length);
 const tipi = TIPI.slice(0, GIRI);
@@ -175,6 +205,10 @@ righe.push('== ERRORI JS ==', JSON.stringify(conta(esiti.flatMap(e => e.erroriJs
 righe.push('== RICHIESTE KO ==', JSON.stringify(conta(esiti.flatMap(e => e.richiesteKo), x => x), null, 1));
 const tempi = k => { const v = esiti.map(e => e.ms[k]).filter(x => x != null).sort((a, b) => a - b); return v.length ? `n=${v.length} mediana=${v[v.length >> 1]} p90=${v[Math.floor(v.length * .9)]} max=${v[v.length - 1]}` : '-'; };
 righe.push('== TEMPI (ms) ==', ...['apertura', 'CONTINUA (esito copertura)', 'controlli dati personali (XHR sincrono)', 'Procedi e vai al riepilogo'].map(k => k + ': ' + tempi(k)));
+righe.push('controlli dati personali senza IperFiber Mobile: ' + tempiPer('controlli dati personali (XHR sincrono)', e => e.offerta !== 'f_5'));
+righe.push('== PANNELLI DOPO CLIC VELOCI ==', JSON.stringify(conta(esiti.filter(e => e.pannelliDopoClicVeloci), e => e.pannelliDopoClicVeloci), null, 1));
+righe.push('== MESSAGGI IPERFIBER MOBILE ==', JSON.stringify(conta(esiti.filter(e => e.messaggio), e => e.messaggio), null, 1));
+righe.push('== PAGAMENTO SCELTO ==', JSON.stringify(conta(esiti.filter(e => e.pagamentoScelto), e => e.pagamentoScelto), null, 1));
 righe.push('== METODI DI PAGAMENTO VISTI ==', JSON.stringify(conta(esiti.flatMap(e => e.metodi || []), x => x), null, 1));
 writeFileSync(`${OUT}/riepilogo.txt`, righe.join('\n'));
 console.log('\n' + righe.join('\n'));
