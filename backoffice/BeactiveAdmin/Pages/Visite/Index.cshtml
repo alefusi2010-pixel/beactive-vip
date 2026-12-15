@@ -149,15 +149,15 @@ else
           {
             <tr id="vis-ferme-riepilogo" class="vis-dettaglio" hidden><td colspan="5">
               <p class="nota">@Model.FermeRiepilogo.Count visite arrivate al riepilogo che non hanno completato l'ordine. Per Base, Full, IperFiber e IperFiber Mobile lo shop propone «No» alle due domande: «No (predefinito)» vuol dire che il cliente non l'ha cambiato. La tecnologia si registra dalle visite successive all'aggiornamento dello shop.</p>
-              <table class="elenco"><thead><tr><th>Ora</th><th>Offerta</th><th>Tecnologia</th><th>Numero da mantenere</th><th>Connettività da migrare</th><th>Pagamento</th><th></th></tr></thead><tbody>
+              <table class="elenco"><thead><tr><th>Ora</th><th>Dispositivo</th><th>Indietro</th><th>Offerta</th><th>Tecnologia</th><th>Numero da mantenere</th><th>Connettività da migrare</th><th>Pagamento</th><th></th></tr></thead><tbody>
               @foreach (var f in Model.FermeRiepilogo)
               {
-                <tr><td>@BeactiveAdmin.Servizi.Visite.Locale(f.Ora).ToString("HH:mm")</td><td>@f.Offerta</td><td>@f.Tecnologia</td><td>@f.Numero</td><td>@f.Connettivita</td><td>@f.Pagamento</td>
+                <tr><td>@BeactiveAdmin.Servizi.Visite.Locale(f.Ora).ToString("HH:mm")</td><td title="@f.Browser">@f.Dispositivo</td><td>@f.Indietro</td><td>@f.Offerta</td><td>@f.Tecnologia</td><td>@f.Numero</td><td>@f.Connettivita</td><td>@f.Pagamento</td>
                   <td><a asp-page="/Visite/Sessione" asp-route-id="@f.Sessione">Dettaglio</a></td></tr>
               }
               </tbody></table>
               @{
-                var gruppi = new (string Titolo, Func<BeactiveAdmin.Servizi.Visite.FermaRiepilogo, string> Campo)[] { ("Tecnologia", x => x.Tecnologia), ("Numero da mantenere", x => x.Numero), ("Connettività da migrare", x => x.Connettivita) };
+                var gruppi = new (string Titolo, Func<BeactiveAdmin.Servizi.Visite.FermaRiepilogo, string> Campo)[] { ("Dispositivo", x => x.Dispositivo), ("Tecnologia", x => x.Tecnologia), ("Numero da mantenere", x => x.Numero), ("Connettività da migrare", x => x.Connettivita) };
               }
               <div class="vis-riassunto">
               @foreach (var gr in gruppi)

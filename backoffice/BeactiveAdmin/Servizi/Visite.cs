@@ -340,7 +340,7 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], r => (r.GetInt32(0), r.GetInt32(1), r.GetInt32(2)));
 
     /// <summary>Visita ferma al riepilogo dello shop (passo 7, senza ordine) con le scelte fatte fin lì.</summary>
-    public sealed record FermaRiepilogo(string Sessione, DateTime Ora, string Offerta, string Tecnologia, string Numero, string Connettivita, string Pagamento);
+    public sealed record FermaRiepilogo(string Sessione, DateTime Ora, string Dispositivo, string Browser, int Indietro, string Offerta, string Tecnologia, string Numero, string Connettivita, string Pagamento);
 
     static readonly string[] OfferteFiberEvolution = ["Base", "Full", "IperFiber", "IperFiber Mobile"];
 
@@ -386,7 +386,7 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
                 }
             }
             var predefinito = OfferteFiberEvolution.Contains(offerta) ? "No (predefinito)" : "non risposto";
-            fuori.Add(new(se.Id, se.Inizio, offerta == "" ? "–" : offerta, tecnologia == "" ? "non registrata" : tecnologia,
+            fuori.Add(new(se.Id, se.Inizio, se.Dispositivo is { Length: > 0 } d ? d : "–", se.Browser ?? "", se.Indietro, offerta == "" ? "–" : offerta, tecnologia == "" ? "non registrata" : tecnologia,
                 numero == "" ? predefinito : numero, conn == "" ? predefinito : conn, pagamento == "" ? "–" : pagamento));
         }
         return fuori;
