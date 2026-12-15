@@ -1,6 +1,7 @@
 {
   "_nota": "Copia in C:\\BeactiveVIP-shop\\config\\shop.json sul server (la crea setup-shop-prova.ps1). Mai nel repository con i valori veri.",
   "ShopProva": {
+    "SenzaPassword": false,
     "Utente": "silvia",
     "Password": "almeno-10-caratteri",
     "ApiUrl": "https://api.beactive.it",

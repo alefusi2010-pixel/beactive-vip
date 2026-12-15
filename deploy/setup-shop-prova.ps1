@@ -11,9 +11,13 @@
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1                 prima installazione
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Configura      chiede utente, password, indirizzo e chiave dell'API
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Sito BeactiveVIP   sito IIS scelto a mano
+#   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -SenzaPassword  shop aperto a tutti (resta noindex)
+#   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -ConPassword    torna a chiedere utente e password
 param(
   [string] $Sito = '',
-  [switch] $Configura
+  [switch] $Configura,
+  [switch] $SenzaPassword,
+  [switch] $ConPassword
 )
 $ErrorActionPreference = 'Stop'
 Import-Module WebAdministration
@@ -30,6 +34,18 @@ $ShopJson   = "$ConfigDir\shop.json"
 function Leggi-Segreto([string] $domanda) {
   $sec = Read-Host $domanda -AsSecureString
   return [Runtime.InteropServices.Marshal]::PtrToStringBSTR([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
+}
+
+# 0a. Shop aperto o con password (ShopProva:SenzaPassword in shop.json; lo shop rilegge il file da solo, vale subito)
+if ($SenzaPassword -or $ConPassword) {
+  if ($SenzaPassword -and $ConPassword) { throw 'Scegli -SenzaPassword oppure -ConPassword, non tutti e due.' }
+  if (-not (Test-Path $ShopJson)) { throw 'Manca shop.json: lancia prima setup-shop-prova.ps1 senza opzioni.' }
+  $cfg = Get-Content -Raw -Encoding UTF8 $ShopJson | ConvertFrom-Json
+  $cfg.ShopProva | Add-Member -Force -NotePropertyName SenzaPassword -NotePropertyValue ([bool]$SenzaPassword)
+  $cfg | ConvertTo-Json -Depth 5 | Set-Content -Encoding UTF8 $ShopJson
+  if ($SenzaPassword) { Write-Output 'Shop di prova aperto a tutti, senza password (resta noindex).' }
+  else { Write-Output 'Shop di prova di nuovo con utente e password.' }
+  exit 0
 }
 
 # 0. Configurazione riservata: utente/password dello shop di prova e API di api.beactive.it (ShopProvaController)

@@ -43,6 +43,7 @@ Esempio di ingresso dal sito: `/shop/?o=f_2`.
 | `EmailSysAdmin` | `false` | gli errori vanno nel log (`C:\BeactiveVIP-shop\config\log`), non a sysadmin@ |
 | `Tracciamento` | `false` | niente Google Tag Manager/Analytics, OpenAI Ads, sostariffe: gli ordini di prova non diventano conversioni |
 | `Utente` / `Password` | vuoti | accesso con password del browser; senza, lo shop risponde "non configurato" |
+| `SenzaPassword` | `false` | `true` = shop aperto a tutti, senza chiedere utente e password (resta `noindex, nofollow` e in `Disallow: /shop/` nel robots.txt del sito). Vale subito, senza riavvio |
 | `ApiUrl` / `ApiChiave` | `https://api.beactive.it` / vuota | API che esegue i comandi SQL; la chiave è la stessa di `ShopProva_Chiave` nel Web.config dell'API |
 
 Inoltre l'API non accetta i comandi dell'email di conferma, del flusso RID e delle statistiche, anche se si accendessero qui.
