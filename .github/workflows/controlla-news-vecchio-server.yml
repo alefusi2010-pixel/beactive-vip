@@ -1,0 +1,27 @@
+# Controlla (solo lettura) se sul vecchio server di www.beactive.it ci sono news non ancora importate nel nuovo sito.
+name: Controlla news sul vecchio server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/controlla-news-vecchio-server]
+    paths: ['strumenti/news/controlla_vecchio_server.py', '.github/workflows/controlla-news-vecchio-server.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: IP del vecchio server
+        run: |
+          ips=""
+          for h in shop.beactive.it accedi.beactive.it copertura.beactive.it blog.beactive.it; do ips="$ips $(dig +short $h A | grep -E '^[0-9.]+$')"; done
+          echo "IP_VECCHI=$(echo $ips | tr ' ' '\n' | sort -u | tr '\n' ' ')" >> "$GITHUB_ENV"
+      - name: Confronta
+        run: python3 strumenti/news/controlla_vecchio_server.py
+      - uses: actions/upload-artifact@v4
+        with: { name: nuove-news, path: nuove-news.txt, if-no-files-found: ignore }
