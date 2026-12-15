@@ -14,7 +14,7 @@ const OFFERTE = ['f_1', 'f_2', 'f_4', 'f_5'];
 const CITTA = ['MILANO', 'ROMA', 'TORINO', 'NAPOLI', 'BOLOGNA', 'FIRENZE', 'VITERBO', 'BARI', 'PALERMO', 'GENOVA'];
 const SIGLE = ['VIA A', 'VIA B', 'VIA C', 'VIA D', 'VIA F', 'VIA G', 'VIA M', 'VIA P', 'VIA R', 'VIA S', 'VIA T', 'VIALE', 'CORSO', 'PIAZZA'];
 const TIPI = [
-  ...Array(50).fill({ nome: 'computer', motore: chromium, opz: { viewport: { width: 1366, height: 800 } } }),
+  ...Array(+(process.env.N_PC || 50)).fill({ nome: 'computer', motore: chromium, opz: { viewport: { width: 1366, height: 800 } } }),
   ...Array(25).fill({ nome: 'iPhone 13', motore: webkit, opz: devices['iPhone 13'] }),
   ...Array(25).fill({ nome: 'Pixel 7', motore: chromium, opz: devices['Pixel 7'] }),
 ];
@@ -159,11 +159,15 @@ async function giro(n, tipo, ind) {
         ms => page.waitForFunction(() => [...document.querySelectorAll('#divTitleDatiPagamento,#divTitleDatiRiepilogo,#divTitleDatiMigrazione')].some(e => e.offsetParent && /divTitleActive/.test(e.className)), null, { timeout: ms }), 20000);
     }
     // risposte del riepilogo: «No» poi «Sì» e di nuovo «No» sulle due domande
-    for (const nome of ['DomandaMigNumeroTelefono', 'DomandaMigConnettivita'])
-      for (const v of ['0', '1', '0']) {
-        const r = page.locator(`input[name="${nome}"][value="${v}"]`);
-        if (await r.count()) await r.first().check({ force: true, timeout: 3000 }).catch(e => esito.problemi.push({ dove: nome + ' = ' + v, tipo: 'scelta non registrata', dettaglio: String(e.message).split('\n')[0].slice(0, 200) }));
+    // si clicca l'etichetta Sì/No come farebbe una persona; chi sceglie «Sì» deve vedere i campi del codice migrazione
+    for (const [nome, si, no, campo] of [['DomandaMigNumeroTelefono', 'toggle-on2', 'toggle-off2', '#NumeroDaPortare'], ['DomandaMigConnettivita', 'toggle-on', 'toggle-off', '#CodiceMigrazioneInternet']]) {
+      if (!(await page.locator(`label[for="${no}"]:visible`).count())) { esito.domande = (esito.domande || '') + nome + ' non visibile; '; continue; }
+      for (const [id, val] of [[si, '1'], [no, '0']]) {
+        await clic(`${nome} = ${val === '1' ? 'Sì' : 'No'}`, page.locator(`label[for="${id}"]:visible`),
+          ms => page.waitForFunction(([n, v]) => [...document.getElementsByName(n)].some(r => r.checked && r.value === v), [nome, val], { timeout: ms }), 4000);
+        if (val === '1' && !(await page.locator(campo + ':visible').count())) esito.problemi.push({ dove: nome + ' = Sì', tipo: 'campo del codice non comparso', dettaglio: campo });
       }
+    }
     esito.confermaVisibile = await page.locator('#ButtonConfermaDatiOrdine:visible').count() > 0;
     esito.arrivato = 'riepilogo (giro completo)';
   } catch (e) {
@@ -177,7 +181,7 @@ async function giro(n, tipo, ind) {
 const tempiPer = (k, f) => { const v = esiti.filter(f).map(e => e.ms[k]).filter(x => x != null).sort((a, b) => a - b); return v.length ? `n=${v.length} mediana=${v[v.length >> 1]} p90=${v[Math.floor(v.length * .9)]} max=${v[v.length - 1]}` : '-'; };
 const pool = await indirizzi(Math.max(40, Math.ceil(GIRI / 2)));
 console.log('indirizzi trovati:', pool.length);
-const tipi = TIPI.slice(0, GIRI);
+const tipi = GIRI >= TIPI.length ? TIPI : Array.from({ length: GIRI }, (_, i) => TIPI[Math.floor(i * TIPI.length / GIRI)]);
 const esiti = []; let prossimo = 0;
 async function lavoratore() {
   while (prossimo < tipi.length) {
