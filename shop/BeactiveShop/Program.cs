@@ -74,8 +74,15 @@ app.Use(async (ctx, next) =>
 });
 
 // Accesso solo con utente e password (ShopProva:Utente / ShopProva:Password in shop.json). Senza: shop chiuso.
+// ShopProva:SenzaPassword = true apre lo shop a tutti (resta noindex: X-Robots-Tag qui sopra e Disallow: /shop/ nel robots.txt del sito).
+// shop.json si rilegge da solo: la modifica vale subito, senza riavviare.
 app.Use(async (ctx, next) =>
 {
+    if (string.Equals(cfg["ShopProva:SenzaPassword"], "true", StringComparison.OrdinalIgnoreCase))
+    {
+        await next();
+        return;
+    }
     string utente = cfg["ShopProva:Utente"], password = cfg["ShopProva:Password"];
     if (string.IsNullOrEmpty(utente) || string.IsNullOrEmpty(password) || password.Length < 10)
     {

@@ -419,7 +419,7 @@ if (site.preview) {
   // Niente Disallow: Google deve poter leggere l'header X-Robots-Tag noindex (impostato in .htaccess/web.config).
   writeFileSync(join(OUT, 'robots.txt'), '# Anteprima riservata: protetta da password e da X-Robots-Tag: noindex, nofollow\nUser-agent: *\nAllow: /\n');
 } else {
-  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\nDisallow: /supporto-offerte-fibra-adsl/\n\nSitemap: ${site.url}/sitemap.xml\n`);
+  writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\nDisallow: /shop/\nDisallow: /supporto-offerte-fibra-adsl/\n\nSitemap: ${site.url}/sitemap.xml\n`);
   const xmlEsc = (s) => s.replace(/&/g, '&amp;');
   writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${indexable.map((p) => `  <url><loc>${xmlEsc(abs(p.path))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
