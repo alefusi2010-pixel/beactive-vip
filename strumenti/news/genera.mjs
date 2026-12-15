@@ -55,6 +55,16 @@ for (const cat of readdirSync(CONT)) {
   }
 }
 
+// Categorie usate dalle news ma assenti da _categorie.json (es. beactivelab, vintech): si aggiungono con i valori
+// predefiniti, come fa il back office (GeneratoreNews.NomeCategoriaPredefinito), così ognuna ha la sua pagina di elenco.
+const NOMI_PREDEFINITI = { beactivelab: 'BeactiveLab', vintech: 'Vintech', 'social-network': 'Social network' };
+for (const id of [...new Set(news.map((n) => n.categoria))]) {
+  if (categorie.some((c) => c.id === id)) continue;
+  const nome = NOMI_PREDEFINITI[id] ?? (id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, ' '));
+  categorie.push({ id, nome, h1: `News ${nome}`, titoloSeo: `News ${nome} | Beactive`,
+    descrizione: `Le news ${nome} di Beactive: guide e approfondimenti su fibra ottica, tecnologia e connessione.`, robots: '' });
+}
+
 // Ordine: data più recente prima; a parità di data prima le news nuove (le più recenti in cima), poi l'ordine originale
 const chiave = (x) => [x.data || '0000-00-00', x.importata === false || x.ordine === undefined ? 1 : 0, x.creata || '', -(x.ordine ?? 0)];
 function confronta(a, b) {
@@ -132,6 +142,7 @@ for (const c of categorie) {
     canonical: `${BASE}/news/${c.id}/`,
     briciole: briciole([['Home', '/'], ['News', '/news/'], [c.nome]]),
     h1: escTesto(c.h1),
+    intro: escTesto(`Guide e notizie della categoria ${c.nome}: ${elenchi[c.id].length} articoli della redazione Beactive.`),
     bottoni,
     schede: elenchi[c.id].map(scheda).join(''),
   }));
@@ -149,6 +160,7 @@ scrivi('', riempi(modello('indice.html'), {
   canonical: `${BASE}/news/`,
   briciole: briciole([['Home', '/'], ['News']]),
   h1: escTesto(indiceCfg.h1),
+  intro: 'Guide pratiche e notizie su fibra, Wi-Fi, app e tecnologia, scritte dalla redazione Beactive.',
   bottoni,
   schede: voci.map(schedaIndice).join(''),
 }));
