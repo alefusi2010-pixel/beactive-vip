@@ -268,8 +268,53 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
         public TimeSpan Durata => Fine - Inizio;
         /// <summary>false = visitatore senza consenso alle statistiche: codice della sola visita, non riconoscibile nelle visite successive.</summary>
         public bool Riconoscibile => !Visitatore.EndsWith("-a", StringComparison.Ordinal);
-        public string Origine => Mezzo is { Length: > 0 } || Sorgente is { Length: > 0 } ? $"{Sorgente ?? "?"} / {Mezzo ?? "?"}"
-            : Gclid ? "google / cpc" : Referrer is { Length: > 0 } ? Referrer + " / referral" : "diretto";
+        public string Origine => FonteMezzo(Sorgente, Mezzo, Referrer, Gclid);
+    }
+
+    /// <summary>Fonte / mezzo della visita, come in Analytics: parametri utm; altrimenti gclid = google / cpc;
+    /// altrimenti il sito di provenienza (motori di ricerca = organic, social = social, altri = referral); altrimenti (direct) / (none).</summary>
+    public static string FonteMezzo(string? sorgente, string? mezzo, string? referrer, bool gclid)
+    {
+        if (mezzo is { Length: > 0 } || sorgente is { Length: > 0 }) return $"{sorgente ?? "?"} / {mezzo ?? "?"}";
+        if (gclid) return "google / cpc";
+        if (referrer is not { Length: > 0 } r) return "(direct) / (none)";
+        var h = r.ToLowerInvariant();
+        foreach (var (motore, chiave) in Motori) if (h.Contains(chiave, StringComparison.Ordinal)) return $"{motore} / organic";
+        foreach (var (social, chiave) in Social) if (h.Contains(chiave, StringComparison.Ordinal)) return $"{social} / social";
+        return $"{(h.StartsWith("www.", StringComparison.Ordinal) ? h[4..] : h)} / referral";
+    }
+    static readonly (string, string)[] Motori = [("google", "google."), ("bing", "bing."), ("yahoo", "yahoo."), ("duckduckgo", "duckduckgo."),
+        ("ecosia", "ecosia."), ("yandex", "yandex."), ("qwant", "qwant."), ("chatgpt", "chatgpt."), ("perplexity", "perplexity.")];
+    static readonly (string, string)[] Social = [("facebook", "facebook."), ("instagram", "instagram."), ("linkedin", "linkedin."),
+        ("tiktok", "tiktok."), ("youtube", "youtube."), ("x", "t.co"), ("whatsapp", "whatsapp.")];
+
+    /// <summary>Visite per fonte / mezzo in un intervallo di giorni, con quante hanno verificato la copertura e cliccato verso lo shop.</summary>
+    public sealed record Origine(string FonteMezzo, int Visite, int Verifiche, int Shop)
+    {
+        /// <summary>Gruppo del mezzo, per il colore nel grafico.</summary>
+        public string Gruppo => FonteMezzo.Split(" / ").LastOrDefault() switch
+        {
+            "cpc" or "ppc" or "paid" or "paidsearch" => "a pagamento",
+            "organic" => "ricerca organica",
+            "referral" => "altri siti",
+            "social" or "social-network" or "paid-social" => "social",
+            "(none)" => "diretto",
+            "email" or "newsletter" => "email",
+            _ => "altro",
+        };
+    }
+    public List<Origine> Origini(DateOnly da, DateOnly a)
+    {
+        if (!Disponibile) return [];
+        var righe = Leggi("""
+            SELECT Sorgente, Mezzo, Referrer, Gclid, COUNT(*), COALESCE(SUM(CASE WHEN Verifiche > 0 THEN 1 ELSE 0 END), 0), COALESCE(SUM(CASE WHEN Shop > 0 THEN 1 ELSE 0 END), 0)
+            FROM dbo.VisiteSessioni WHERE Giorno BETWEEN @da AND @a
+            GROUP BY Sorgente, Mezzo, Referrer, Gclid
+            """, [("@da", da.ToDateTime(TimeOnly.MinValue)), ("@a", a.ToDateTime(TimeOnly.MinValue))],
+            r => (Fm: FonteMezzo(r.IsDBNull(0) ? null : r.GetString(0), r.IsDBNull(1) ? null : r.GetString(1), r.IsDBNull(2) ? null : r.GetString(2), r.GetBoolean(3)),
+                  V: r.GetInt32(4), C: r.GetInt32(5), S: r.GetInt32(6)));
+        return righe.GroupBy(x => x.Fm).Select(g => new Origine(g.Key, g.Sum(x => x.V), g.Sum(x => x.C), g.Sum(x => x.S)))
+            .OrderByDescending(o => o.Visite).ThenBy(o => o.FonteMezzo, StringComparer.Ordinal).ToList();
     }
     public sealed record Evento(DateTime Ora, string Tipo, string? Pagina, string? Dettaglio, int? Valore);
 

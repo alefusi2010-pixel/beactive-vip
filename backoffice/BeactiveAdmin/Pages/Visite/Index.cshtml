@@ -110,6 +110,47 @@ else
         <line x1="@X0" x2="@X1" y1="@Y1" y2="@Y1" stroke="#9db3a8" />
       </svg>
 
+      <h3 id="origini">Fonte / mezzo delle visite</h3>
+      <nav class="filtri" aria-label="Periodo del grafico fonte / mezzo">
+        @foreach (var (op, nome) in new (int?, string)[] { (null, "Giorno scelto"), (7, "7 giorni"), (30, "30 giorni") })
+        {
+          var par = Model.Parametri(Model.PaginaCorrente); par["op"] = op?.ToString() ?? "";
+          <a class="btn @((op ?? 1) == Model.GiorniOrigini ? "" : "btn-sec")" asp-page="/Visite/Index" asp-all-route-data="par" asp-fragment="origini">@nome</a>
+        }
+      </nav>
+        var orig = Model.Origini;
+        var totO = orig.Sum(o => o.Visite);
+        var mostrate = orig.Take(15).ToList();
+        if (orig.Count > 15) mostrate.Add(new BeactiveAdmin.Servizi.Visite.Origine($"altre {orig.Count - 15} combinazioni", orig.Skip(15).Sum(o => o.Visite), orig.Skip(15).Sum(o => o.Verifiche), orig.Skip(15).Sum(o => o.Shop)));
+        var maxO = Math.Max(1, mostrate.Count == 0 ? 1 : mostrate.Max(o => o.Visite));
+        const double L0 = 250, L1 = 760, RH = 26;
+        var altezza = 12 + RH * mostrate.Count;
+        string NO(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+        var gruppiO = orig.GroupBy(o => o.Gruppo).Select(g => (Nome: g.Key, Visite: g.Sum(o => o.Visite))).OrderByDescending(g => g.Visite).ToList();
+      <p class="nota">@(Model.GiorniOrigini == 1 ? "Visite del giorno scelto" : $"Visite degli ultimi {Model.GiorniOrigini} giorni fino al giorno scelto") per combinazione fonte / mezzo (@totO in tutto). La barra è il numero di visite, il colore il tipo di mezzo; a destra la quota che ha verificato la copertura e che ha cliccato verso lo shop. Senza parametri utm la fonte si ricava dal sito di provenienza: motori di ricerca = organic, social = social, altri siti = referral, nessuno = (direct) / (none).</p>
+      @if (mostrate.Count == 0) { <p class="nota">Nessuna visita nel periodo.</p> }
+      else
+      {
+        <div class="vis-legenda">
+          @foreach (var g in gruppiO) { <span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="@M.Colore(g.Nome)"/></svg>@g.Nome · @g.Visite (@M.Perc(g.Visite, totO))</span> }
+        </div>
+        <svg class="vis-grafico" viewBox="0 0 960 @NO(altezza)" role="img" aria-label="Visite per fonte e mezzo">
+          @for (var i = 0; i < mostrate.Count; i++)
+          {
+            var o = mostrate[i]; var y = 8 + RH * i; var w = Math.Max(2, (L1 - L0) * o.Visite / maxO);
+            var colore = i == 15 ? "#c9d6cf" : M.Colore(o.Gruppo);
+            var etichetta = o.FonteMezzo.Length > 38 ? o.FonteMezzo[..37] + "…" : o.FonteMezzo;
+            <g>
+              <title>@o.FonteMezzo · @o.Visite visite (@M.Perc(o.Visite, totO)) · verifica copertura @o.Verifiche (@M.Perc(o.Verifiche, o.Visite)) · verso lo shop @o.Shop (@M.Perc(o.Shop, o.Visite))</title>
+              <!text x="@NO(L0 - 8)" y="@NO(y + 14)" text-anchor="end" font-size="12" fill="#1e2b25">@etichetta</!text>
+              <rect x="@NO(L0)" y="@NO(y + 2)" width="@NO(w)" height="@NO(RH - 8)" rx="4" fill="@colore" />
+              <!text x="@NO(L0 + w + 6)" y="@NO(y + 14)" font-size="12" fill="#1e2b25" font-weight="600">@o.Visite</!text>
+              <!text x="952" y="@NO(y + 14)" text-anchor="end" font-size="11.5" fill="#5d6f66">@M.Perc(o.Verifiche, o.Visite) copertura · @M.Perc(o.Shop, o.Visite) shop</!text>
+            </g>
+          }
+        </svg>
+      }
+
       <div class="vis-due">
         <div>
           <h3>Da dove arrivano</h3>
@@ -183,6 +224,7 @@ else
         <input type="hidden" name="giorno" value="@Model.Scelto.ToString("yyyy-MM-dd")">
         <input type="hidden" name="filtro" value="@Model.Filtro">
         <input type="hidden" name="q" value="@Model.Q">
+        <input type="hidden" name="op" value="@Model.Op">
         <input type="search" name="pq" value="@Model.Pq" placeholder="Cerca pagina…" aria-label="Cerca pagina">
         <label>Mostra
           <select name="pn" onchange="this.form.submit()">
@@ -225,6 +267,7 @@ else
         </select>
         <input type="hidden" name="pq" value="@Model.Pq">
         <input type="hidden" name="pn" value="@Model.Righe">
+        <input type="hidden" name="op" value="@Model.Op">
         <input type="search" name="q" value="@Model.Q" placeholder="Cerca origine, pagina, codice rivenditore…">
         <button class="btn">Filtra</button>
       </form>

@@ -16,6 +16,10 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     [BindProperty(SupportsGet = true)] public string? Pq { get; set; }
     [BindProperty(SupportsGet = true)] public int? Pn { get; set; }
     [BindProperty(SupportsGet = true)] public int? Pp { get; set; }
+    // grafico fonte / mezzo: giorno scelto (vuoto), 7 o 30 giorni fino al giorno scelto
+    [BindProperty(SupportsGet = true)] public int? Op { get; set; }
+    public int GiorniOrigini => Op is 7 or 30 ? Op.Value : 1;
+    public List<Servizi.Visite.Origine> Origini { get; private set; } = [];
     public static readonly int[] RighePossibili = [10, 50, 100, 200, 500];
     public int Righe => Pn is { } n && RighePossibili.Contains(n) ? n : 50;
     public int PagineTotali { get; private set; }
@@ -42,6 +46,7 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         var oggi = DateOnly.FromDateTime(Servizi.Visite.Locale(DateTime.UtcNow));
         Scelto = DateOnly.TryParseExact(Giorno, "yyyy-MM-dd", out var g) ? g : oggi;
         Consensi = visite.ConsensiGiorno(Scelto);
+        Origini = visite.Origini(Scelto.AddDays(1 - GiorniOrigini), Scelto);
         Tutte = visite.SessioniGiorno(Scelto);
         var pagine = visite.PagineGiorno(Scelto);
         PagineTotali = pagine.Count;
@@ -96,8 +101,13 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     /// <summary>Parametri della pagina corrente, per i link della tabella "Pagine viste".</summary>
     public Dictionary<string, string> Parametri(int pagina) => new()
     {
-        ["giorno"] = Scelto.ToString("yyyy-MM-dd"), ["filtro"] = Filtro ?? "", ["q"] = Q ?? "", ["pq"] = Pq ?? "", ["pn"] = Righe.ToString(), ["pp"] = pagina.ToString(),
+        ["giorno"] = Scelto.ToString("yyyy-MM-dd"), ["filtro"] = Filtro ?? "", ["q"] = Q ?? "", ["pq"] = Pq ?? "", ["pn"] = Righe.ToString(), ["pp"] = pagina.ToString(), ["op"] = Op?.ToString() ?? "",
     };
+
+    /// <summary>Colori dei gruppi di mezzo nel grafico fonte / mezzo.</summary>
+    public static readonly (string Gruppo, string Colore)[] ColoriGruppi = [("a pagamento", "#ff5e13"), ("ricerca organica", "#145a43"),
+        ("diretto", "#8a9a92"), ("altri siti", "#2f6fdc"), ("social", "#9a4dcc"), ("email", "#d4a017"), ("altro", "#5d6f66")];
+    public static string Colore(string gruppo) => ColoriGruppi.FirstOrDefault(c => c.Gruppo == gruppo).Colore ?? "#5d6f66";
 
     public static string Durata(int secondi) => secondi < 60 ? $"{secondi} s" : secondi < 3600 ? $"{secondi / 60} min {secondi % 60:00} s" : $"{secondi / 3600} h {secondi % 3600 / 60} min";
     public static string Perc(int n, int tot) => tot == 0 ? "–" : (100.0 * n / tot).ToString("0", It) + "%";
