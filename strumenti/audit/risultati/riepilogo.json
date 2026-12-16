@@ -1,46 +1,41 @@
 {
- "pagine_lette": 6887,
- "pagine_html_200": 6878,
+ "pagine_lette": 6892,
+ "pagine_html_200": 6886,
  "stati": {
-  "200": 6878,
-  "301": 7,
-  "403": 2
+  "200": 6886,
+  "301": 6
  },
- "url_in_sitemap": 6172,
+ "url_in_sitemap": 6181,
  "noindex": {
-  "totale": 679,
+  "totale": 678,
   "in_sitemap": 0,
   "per_sezione": {
-   "/news": 679
+   "/news": 678
   }
  },
  "canonical": {
-  "pagine_controllate": 6878,
+  "pagine_controllate": 6886,
   "problemi": {
-   "verso altra pagina": 2,
    "altro dominio": 23,
-   "verso pagina noindex": 5,
+   "verso altra pagina": 2,
+   "verso pagina noindex": 4,
    "senza parametri (normale)": 1
   },
-  "sitemap_con_canonical_altrove": 1
+  "sitemap_con_canonical_altrove": 0
  },
  "anchor": {
-  "link_interni": 333606,
-  "link_esterni": 43249,
+  "link_interni": 340939,
+  "link_esterni": 36432,
   "problemi": {
-   "senza testo né alternativa (immagine senza alt, icona senza aria-label)": 107,
-   "URL al posto del testo": 21,
+   "senza testo né alternativa (immagine senza alt, icona senza aria-label)": 111,
+   "URL al posto del testo": 12,
    "testo troppo lungo (oltre 120 caratteri)": 31,
-   "testo generico che non descrive la destinazione": 26
+   "testo generico che non descrive la destinazione": 20
   },
   "testi_generici_piu_usati": [
    [
     "qui",
     16
-   ],
-   [
-    "leggi",
-    6
    ],
    [
     "continua a leggere",
@@ -54,11 +49,11 @@
   "stesso_testo_verso_molte_pagine": [
    [
     "leggi →",
-    881
+    886
    ],
    [
     "fibra ottica",
-    27
+    28
    ],
    [
     "intelligenza artificiale",
@@ -129,11 +124,11 @@
     10
    ],
    [
-    "gaming",
+    "piano bul",
     10
    ],
    [
-    "piano bul",
+    "gaming",
     10
    ],
    [
@@ -155,27 +150,27 @@
   ],
   "link_interni_verso_404_o_errori": 0,
   "destinazioni_rotte": 0,
-  "link_interni_verso_redirect": 6895,
-  "destinazioni_redirect": 7,
-  "link_interni_verso_noindex": 6258,
-  "destinazioni_noindex": 679,
+  "link_interni_verso_redirect": 16,
+  "destinazioni_redirect": 6,
+  "link_interni_verso_noindex": 6262,
+  "destinazioni_noindex": 678,
   "link_affiliati_senza_sponsored": 0,
   "link_verso_altri_domini_beactive": {
-   "accedi.beactive.it": 7845,
-   "shop.beactive.it": 27545,
-   "blog.beactive.it": 952
+   "accedi.beactive.it": 7863,
+   "shop.beactive.it": 27569,
+   "blog.beactive.it": 958
   }
  },
  "tracciamenti": {
   "id_tag_manager": {
-   "GTM-MKSW3XG (via consenso.js)": 6878
+   "GTM-MKSW3XG (via consenso.js)": 6886
   },
   "id_ga4": {},
   "pagine_senza_tag_manager": 0,
   "pagine_senza_nessun_tracciamento": 0,
   "pagine_con_tag_manager_e_gtag_insieme": 0,
   "pagine_con_vecchio_universal_analytics": 0,
-  "pagine_tag_manager_senza_noscript": 6878,
+  "pagine_tag_manager_senza_noscript": 6886,
   "pagine_senza_consent_mode": 0,
   "senza_tag_manager_per_sezione": {},
   "pagine_senza_consenso_js": 0,
@@ -183,15 +178,15 @@
   "script_piu_usati": [
    [
     "/assets/assistente.js",
-    6878
+    6886
    ],
    [
     "/assets/consenso.js",
-    6878
+    6886
    ],
    [
     "/assets/provenienza.js",
-    5989
+    5991
    ],
    [
     "velocita.js",
@@ -203,14 +198,14 @@
    ],
    [
     "/assets/site.js",
-    961
+    969
    ],
    [
     "/assets/copertura.js",
     2
    ]
   ],
-  "pagine_senza_datalayer": 6878
+  "pagine_senza_datalayer": 6886
  },
  "altro": {
   "url_sitemap_non_200_o_noindex": 0,
