@@ -1,3 +1,4 @@
+using System.Net.Http.Json;
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -18,7 +19,7 @@ public sealed class UscitaNews
 
 /// <summary>Genera le pagine news dal database: articoli, elenchi di categoria e pagina /news/.
 /// Stessa logica di strumenti/news/genera.mjs (che usava i file JSON del repository), con i modelli in ModelliNews.</summary>
-public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzioni> opzioni, IWebHostEnvironment env, ILogger<GeneratoreNews> log)
+public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzioni> opzioni, IWebHostEnvironment env, ILogger<GeneratoreNews> log, IHttpClientFactory http)
 {
     const string Base = "https://www.beactive.it";
     static readonly string[] Mesi = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
@@ -511,8 +512,40 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             xml.Append("</urlset>\n");
             var fs = Path.Combine(outNews, "sitemap.xml"); // in /news/: il back office scrive solo lì e la pubblicazione non la cancella
             var nuova = Encoding.UTF8.GetBytes(xml.ToString());
-            if (!File.Exists(fs) || !File.ReadAllBytes(fs).AsSpan().SequenceEqual(nuova)) File.WriteAllBytes(fs, nuova);
+            if (!File.Exists(fs) || !File.ReadAllBytes(fs).AsSpan().SequenceEqual(nuova))
+            {
+                var prima = File.Exists(fs) ? File.ReadAllText(fs) : null;
+                File.WriteAllBytes(fs, nuova);
+                if (prima != null) AvvisaIndexNow(u.Cartella, prima, xml.ToString());
+            }
         }
+    }
+
+    /// <summary>IndexNow (Bing e altri motori): invia le news nuove, cambiate (lastmod) o tolte rispetto alla sitemap precedente.
+    /// La chiave è il file &lt;32 cifre esadecimali&gt;.txt nella radice del sito di produzione. Non blocca la generazione.</summary>
+    void AvvisaIndexNow(string cartellaSito, string prima, string dopo)
+    {
+        static Dictionary<string, string> Voci(string x) => VoceSitemap().Matches(x).ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
+        var v = Voci(prima); var n = Voci(dopo);
+        if (v.Count == 0) return; // prima sitemap senza confronto possibile
+        var urls = n.Where(x => !v.TryGetValue(x.Key, out var lm) || (x.Value.Length > 0 && x.Value != lm)).Select(x => x.Key)
+            .Concat(v.Keys.Where(k => !n.ContainsKey(k))).Select(System.Net.WebUtility.HtmlDecode).Take(10000).ToList();
+        if (urls.Count == 0) return;
+        var chiave = Directory.EnumerateFiles(cartellaSito, "*.txt").Select(Path.GetFileNameWithoutExtension).FirstOrDefault(f => f != null && ChiaveIndexNow().IsMatch(f));
+        if (chiave == null) { log.LogInformation("IndexNow: chiave non trovata in {Cartella}", cartellaSito); return; }
+        var host = new Uri(SitoPubblico).Host;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var c = http.CreateClient();
+                c.Timeout = TimeSpan.FromSeconds(30);
+                var r = await c.PostAsJsonAsync("https://api.indexnow.org/indexnow",
+                    new { host, key = chiave, keyLocation = $"{SitoPubblico}/{chiave}.txt", urlList = urls });
+                log.LogInformation("IndexNow: {Numero} news inviate, risposta {Stato}", urls.Count, (int)r.StatusCode);
+            }
+            catch (Exception e) { log.LogWarning(e, "IndexNow non raggiungibile"); }
+        });
     }
 
     const string SitoPubblico = "https://www.beactive.it";
@@ -635,6 +668,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     [GeneratedRegex(@"\balt\s*=\s*""([^""]*)""", RegexOptions.IgnoreCase)]
     private static partial Regex AltImg();
     [GeneratedRegex(@"^\d{4}-\d{2}-\d{2}$")] private static partial Regex DataValida();
+    [GeneratedRegex(@"<loc>([^<]+)</loc>(?:<lastmod>([^<]+)</lastmod>)?")] private static partial Regex VoceSitemap();
+    [GeneratedRegex(@"^[0-9a-f]{32}$")] private static partial Regex ChiaveIndexNow();
     [GeneratedRegex(@"/assets/site\.css\?v=[0-9a-f]+")] private static partial Regex VersioneCss();
     [GeneratedRegex(@"/assets/site\.js\?v=[0-9a-f]+")] private static partial Regex VersioneJs();
     [GeneratedRegex("<meta name=\"robots\" content=\"[^\"]*\">\n?")] private static partial Regex RobotsMeta();
