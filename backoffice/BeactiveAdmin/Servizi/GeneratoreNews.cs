@@ -69,9 +69,10 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
     public string GeneraDa(IReadOnlyList<News> tutte, JsonArray categorie, JsonObject indiceCfg, JsonObject archivioJson, List<(string Nome, byte[] Contenuto)> immagini, JsonArray? guide = null)
     {
         var pagine = Componi(tutte, categorie, indiceCfg, archivioJson, guide, out var riepilogo);
+        var ultimaModifica = UltimeModifiche(tutte);
         foreach (var u in opzioni.Value.Uscite())
         {
-            try { Scrivi(u, pagine, categorie, immagini); }
+            try { Scrivi(u, pagine, categorie, immagini, ultimaModifica); }
             catch (Exception e) { log.LogError(e, "Pagine news non scritte in {Cartella}", u.Cartella); }
         }
         log.LogInformation("{Riepilogo}", riepilogo);
@@ -411,7 +412,31 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
 
     // ---------------------------------------------------------------- scrittura su disco
 
-    void Scrivi(UscitaNews u, Dictionary<string, string> pagine, JsonArray categorie, List<(string Nome, byte[] Contenuto)> immagini)
+    /// <summary>Data dell'ultima modifica per la sitemap (lastmod), per chiave di pagina ("cat/slug", "cat", "" = /news/):
+    /// news = ultima modifica dal back office o, se manca, data di pubblicazione; elenchi e /news/ = la news più recente che contengono.</summary>
+    static Dictionary<string, string> UltimeModifiche(IReadOnlyList<News> tutte)
+    {
+        var ultimaModifica = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Piu(string chiave, string data)
+        {
+            if (!ultimaModifica.TryGetValue(chiave, out var x) || string.CompareOrdinal(data, x) > 0) ultimaModifica[chiave] = data;
+        }
+        foreach (var n in tutte)
+        {
+            if (n.Stato != "pubblicata") continue;
+            var dm = DateTime.TryParse(n.Modificata, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var m)
+                ? m.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+            var dp = DataValida().IsMatch(n.Data ?? "") ? n.Data : null;
+            var d = dm != null && (dp == null || string.CompareOrdinal(dm, dp) > 0) ? dm : dp;
+            if (d == null) continue;
+            Piu($"{n.Categoria}/{n.Slug}", d);
+            Piu(n.Categoria, d);
+            Piu("", d);
+        }
+        return ultimaModifica;
+    }
+
+    void Scrivi(UscitaNews u, Dictionary<string, string> pagine, JsonArray categorie, List<(string Nome, byte[] Contenuto)> immagini, Dictionary<string, string> ultimaModifica)
     {
         var radice = opzioni.Value.RadiceSito;
         var outNews = Path.Combine(u.Cartella, "news");
@@ -435,25 +460,6 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
         var generate = pagine.Keys.Select(k => k.Length == 0 ? "/news/" : $"/news/{k}/").ToHashSet();
         var perSitemap = new List<string>();
-        // data dell'ultima modifica per la sitemap (lastmod): news = ultima modifica dal back office o, se manca, data di
-        // pubblicazione; elenco di categoria e /news/ = la news più recente che contengono
-        var ultimaModifica = new Dictionary<string, string>(StringComparer.Ordinal);
-        void Piu(string chiave, string data)
-        {
-            if (!ultimaModifica.TryGetValue(chiave, out var x) || string.CompareOrdinal(data, x) > 0) ultimaModifica[chiave] = data;
-        }
-        foreach (var n in tutte)
-        {
-            if (n.Stato != "pubblicata") continue;
-            var dm = DateTime.TryParse(n.Modificata, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var m)
-                ? m.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
-            var dp = DataValida().IsMatch(n.Data ?? "") ? n.Data : null;
-            var d = dm != null && (dp == null || string.CompareOrdinal(dm, dp) > 0) ? dm : dp;
-            if (d == null) continue;
-            Piu($"{n.Categoria}/{n.Slug}", d);
-            Piu(n.Categoria, d);
-            Piu("", d);
-        }
 
         foreach (var (rel, testo) in pagine)
         {
