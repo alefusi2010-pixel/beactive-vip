@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
 // Pubblica il nuovo sito Beactive dalle pagine statiche in sito/ (201 pagine: 178 di www.beactive.it e 23 del blog).
 //   npm run build           -> dist/ per la produzione (www.beactive.it)
 //   npm run build:preview   -> dist/ per l'anteprima protetta (www.beactive.vip): noindex ovunque, niente sitemap
@@ -74,6 +75,26 @@ const provenienza = tagProvenienza(OUT);
 
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
 const urls = [];
+// data dell'ultima modifica di ogni pagina (lastmod della sitemap): l'ultimo commit che ha cambiato il suo file in sito/www.
+// Serve la storia completa del repository (checkout con fetch-depth: 0); con un checkout parziale si lascia senza lastmod.
+const ultimaModifica = new Map();
+if (!PREVIEW) {
+  try {
+    if (execFileSync('git', ['rev-parse', '--is-shallow-repository'], { cwd: ROOT, encoding: 'utf8' }).trim() === 'false') {
+      const log = execFileSync('git', ['log', '--format=@%cs', '--name-only', '--no-renames', '--', 'sito/www'],
+        { cwd: ROOT, encoding: 'utf8', maxBuffer: 512 * 1024 * 1024 });
+      let data = '';
+      for (const riga of log.split('\n')) {
+        if (riga.startsWith('@')) data = riga.slice(1);
+        else if (riga.startsWith('sito/www/') && riga.endsWith('.html')) {
+          const rel = riga.slice('sito/www/'.length).split('/').join(sep);
+          if (!ultimaModifica.has(rel)) ultimaModifica.set(rel, data);
+        }
+      }
+    } else console.log('Checkout parziale: sitemap senza lastmod');
+  } catch (e) { console.log(`Storia git non disponibile, sitemap senza lastmod: ${e.message}`); }
+}
+const lastmodUrl = new Map();
 for (const f of files) {
   const isBlog = relative(OUT, f).startsWith('blog' + sep);
   let html = readFileSync(f, 'utf8');
@@ -89,7 +110,11 @@ for (const f of files) {
   html = aggiungiProvenienza(html, provenienza);
   html = aggiornaVersioni(html, OUT);
   writeFileSync(f, html);
-  if (!isBlog && !/name="robots" content="noindex/.test(html)) urls.push(urlPath(f));
+  if (!isBlog && !/name="robots" content="noindex/.test(html)) {
+    urls.push(urlPath(f));
+    const lm = ultimaModifica.get(relative(OUT, f));
+    if (lm) lastmodUrl.set(urlPath(f), lm);
+  }
 }
 
 // 404
@@ -112,9 +137,11 @@ if (PREVIEW) {
   // le news hanno la loro sitemap (/news/sitemap.xml), scritta dal back office quando le genera sul server
   writeFileSync(join(OUT, 'robots.txt'), `User-agent: *\nDisallow: /accesso-areariservata/\nDisallow: /accesso-bp/\nDisallow: /shop/\n\nSitemap: ${WWW}/sitemap.xml\nSitemap: ${WWW}/news/sitemap.xml\n`);
   // nella sitemap solo le pagine indicizzabili: niente news (sul server), niente cartelle escluse da robots.txt;
-  // niente lastmod: la data della build non è la data di modifica della pagina
+  // lastmod = data dell'ultimo commit che ha cambiato la pagina (non la data della build)
   const inSitemap = urls.filter((u) => !SUL_SERVER.test(u) && !/^\/(accesso-areariservata|accesso-bp)\//.test(u)).sort();
-  writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${inSitemap.map((u) => `  <url><loc>${WWW}${encodeURI(u)}</loc></url>`).join('\n')}\n</urlset>\n`);
+  const voce = (u) => `  <url><loc>${WWW}${encodeURI(u)}</loc>${lastmodUrl.has(u) ? `<lastmod>${lastmodUrl.get(u)}</lastmod>` : ''}</url>`;
+  writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${inSitemap.map(voce).join('\n')}\n</urlset>\n`);
+  console.log(`Sitemap: ${inSitemap.length} pagine, ${inSitemap.filter((u) => lastmodUrl.has(u)).length} con lastmod`);
 }
 cpSync(join(ROOT, 'public', PREVIEW ? 'htaccess.preview' : 'htaccess.production'), join(OUT, '.htaccess'));
 cpSync(join(ROOT, 'public', PREVIEW ? 'web.preview.config' : 'web.production.config'), join(OUT, 'web.config'));

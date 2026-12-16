@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json.Nodes;
@@ -434,6 +435,25 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
         var generate = pagine.Keys.Select(k => k.Length == 0 ? "/news/" : $"/news/{k}/").ToHashSet();
         var perSitemap = new List<string>();
+        // data dell'ultima modifica per la sitemap (lastmod): news = ultima modifica dal back office o, se manca, data di
+        // pubblicazione; elenco di categoria e /news/ = la news più recente che contengono
+        var ultimaModifica = new Dictionary<string, string>(StringComparer.Ordinal);
+        void Piu(string chiave, string data)
+        {
+            if (!ultimaModifica.TryGetValue(chiave, out var x) || string.CompareOrdinal(data, x) > 0) ultimaModifica[chiave] = data;
+        }
+        foreach (var n in tutte)
+        {
+            if (n.Stato != "pubblicata") continue;
+            var dm = DateTime.TryParse(n.Modificata, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var m)
+                ? m.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) : null;
+            var dp = DataValida().IsMatch(n.Data ?? "") ? n.Data : null;
+            var d = dm != null && (dp == null || string.CompareOrdinal(dm, dp) > 0) ? dm : dp;
+            if (d == null) continue;
+            Piu($"{n.Categoria}/{n.Slug}", d);
+            Piu(n.Categoria, d);
+            Piu("", d);
+        }
 
         foreach (var (rel, testo) in pagine)
         {
@@ -452,7 +472,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 html = html.Replace("<meta charset=\"utf-8\">", "<meta charset=\"utf-8\">\n<meta name=\"robots\" content=\"noindex, nofollow\">");
                 html = LinkAnteprima(html, p => generate.Contains(p) || EsisteNelSito(radice, p));
             }
-            if (!u.Anteprima && !NoIndex().IsMatch(html)) perSitemap.Add(rel.Length == 0 ? "/news/" : $"/news/{rel}/");
+            if (!u.Anteprima && !NoIndex().IsMatch(html)) perSitemap.Add(rel);
             var f = Path.Combine(outNews, rel.Replace('/', Path.DirectorySeparatorChar), "index.html");
             Directory.CreateDirectory(Path.GetDirectoryName(f)!);
             var nuovo = Encoding.UTF8.GetBytes(html);
@@ -475,8 +495,13 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         if (!u.Anteprima)
         {
             var xml = new StringBuilder("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n");
-            foreach (var pag in perSitemap.Order(StringComparer.Ordinal))
-                xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(SitoPubblico + CodificaUrl(pag))).Append("</loc></url>\n");
+            foreach (var rel in perSitemap.Order(StringComparer.Ordinal))
+            {
+                var pag = rel.Length == 0 ? "/news/" : $"/news/{rel}/";
+                xml.Append("  <url><loc>").Append(System.Security.SecurityElement.Escape(SitoPubblico + CodificaUrl(pag))).Append("</loc>");
+                if (ultimaModifica.TryGetValue(rel, out var lm)) xml.Append("<lastmod>").Append(lm).Append("</lastmod>");
+                xml.Append("</url>\n");
+            }
             xml.Append("</urlset>\n");
             var fs = Path.Combine(outNews, "sitemap.xml"); // in /news/: il back office scrive solo lì e la pubblicazione non la cancella
             var nuova = Encoding.UTF8.GetBytes(xml.ToString());
