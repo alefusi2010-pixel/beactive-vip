@@ -41,6 +41,9 @@ jobs:
           echo "Pagine: $(grep -c '<loc>' dist/sitemap.xml) nella sitemap"
           echo "Immagini ancora sul vecchio server: $(grep -rhoE '(src|poster)="https://www\.beactive\.it/[^"]*"' dist --include=*.html | sort -u | wc -l)"
 
+      - name: Sitemap pubblicata prima di questa pubblicazione (per IndexNow)
+        run: curl -sf --max-time 30 -A 'BeactiveSito/1.0 (+https://www.beactive.it)' https://www.beactive.it/sitemap.xml -o /tmp/sitemap-prima.xml || rm -f /tmp/sitemap-prima.xml
+
       - name: Pubblica su C:\inetpub\BeactiveIT
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
@@ -54,3 +57,11 @@ jobs:
           tar -czf prod.tgz -C dist .
           scp -i ~/.ssh/deploy_key -P "$PORT" prod.tgz "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/prod.tgz"
           ssh -i ~/.ssh/deploy_key -p "$PORT" "$USER@$HOST" powershell -NoProfile -ExecutionPolicy Bypass -File C:\\BeactiveVIP-deploy\\publish-prod.ps1
+
+      - name: IndexNow (Bing) - pagine nuove, cambiate o tolte
+        continue-on-error: true
+        run: |
+          sleep 20
+          code=$(curl -s -o /dev/null -w '%{http_code}' https://www.beactive.it/$(ls sito/www | grep -E '^[0-9a-f]{32}\.txt$'))
+          [ "$code" = 200 ] || { echo "File della chiave IndexNow non raggiungibile (HTTP $code): nessun invio"; exit 0; }
+          python3 strumenti/indexnow/invia.py /tmp/sitemap-prima.xml dist/sitemap.xml
