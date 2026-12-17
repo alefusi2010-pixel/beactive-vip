@@ -1,0 +1,30 @@
+# Controllo (solo lettura) dei certificati HTTPS dei domini beactive.it e del record DNS CAA:
+# serve a scegliere un record CAA che non blocchi i rinnovi di nessun sottodominio.
+name: Controlla certificati
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/tls-certificati]
+    paths: ['.github/workflows/controlla-certificati.yml']
+
+permissions:
+  contents: read
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Emittenti dei certificati e record CAA
+        run: |
+          for h in beactive.it www.beactive.it shop.beactive.it accedi.beactive.it blog.beactive.it copertura.beactive.it bp.beactive.it whs.beactive.it api.beactive.it beactive.vip www.beactive.vip; do
+            ip=$(dig +short "$h" A | grep -E '^[0-9.]+$' | head -1)
+            [ -z "$ip" ] && { printf '%-24s nessun record A\n' "$h"; continue; }
+            out=$(echo | timeout 15 openssl s_client -servername "$h" -connect "$h:443" 2>/dev/null | openssl x509 -noout -issuer -enddate 2>/dev/null)
+            iss=$(echo "$out" | sed -n 's/^issuer=.*O *= *\([^,]*\).*CN *= *\([^,]*\).*/\1 | \2/p')
+            fine=$(echo "$out" | sed -n 's/^notAfter=//p')
+            printf '%-24s %-15s %-55s scade %s\n' "$h" "$ip" "${iss:-(nessun certificato https)}" "$fine"
+          done
+          echo "--- CAA beactive.it:"; dig +short beactive.it CAA; echo "(fine)"
+          echo "--- CAA www.beactive.it:"; dig +short www.beactive.it CAA; echo "(fine)"
