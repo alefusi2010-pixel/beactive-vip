@@ -93,6 +93,8 @@
         {
           ("Clienti a fine anno – totale", a => a.AttiviTotali, "n", true),
           ("Nuovi clienti nell'anno", a => a.Nuovi, "n", false),
+          ("Aumento cumulato dei ricavi ricorrenti", a => a.FattoreRicavi - 1, "p", false),
+          ("Aumento cumulato dei costi variabili", a => a.FattoreCosti - 1, "p", false),
           ("Ricavi canoni", a => a.RicaviCanoni, "e", false),
           ("Ricavi attivazioni", a => a.RicaviAttivazioni, "e", false),
           ("Ricavi cessazioni", a => a.RicaviCessazioni, "e", false),
@@ -128,7 +130,7 @@
     </tbody>
   </table>
   </div>
-  <p class="meta">Margine lordo ed EBITDA: vista economica (costi nel mese in cui maturano). Flusso di cassa: costi pagati con il ritardo indicato nelle variabili, deposito cauzionale incassato all'attivazione e restituito alla cessazione.</p>
+  <p class="meta">Margine lordo ed EBITDA: vista economica (costi nel mese in cui maturano), con gli aumenti di ricavi ricorrenti e costi variabili indicati nelle variabili. Flusso di cassa: costi pagati con il ritardo indicato nelle variabili, deposito cauzionale incassato all'attivazione e restituito alla cessazione.</p>
 }
 
 @if (sch == "margini")
@@ -159,7 +161,7 @@
     </table>
     </div>
   }
-  <p class="meta">In grigio le combinazioni con mix 0%. Margine su N mesi = margine una tantum + mesi di promo + mesi a regime, senza cessazioni (N nelle variabili).</p>
+  <p class="meta">In grigio le combinazioni con mix 0%. Margine su N mesi = margine una tantum + mesi di promo + mesi a regime, senza cessazioni (N nelle variabili). Valori ai prezzi e costi dell'anno 1: gli aumenti nel tempo di ricavi ricorrenti e costi variabili sono applicati nel piano e nel riepilogo.</p>
 
   <h2>Dettaglio per servizio e tecnologia (€ per cliente)</h2>
   @for (var s = 0; s < 4; s++)
