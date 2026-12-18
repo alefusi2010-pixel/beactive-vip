@@ -37,6 +37,8 @@ public sealed class VariabiliBp
     /// <summary>Aumento dei ricavi ricorrenti (canoni, spese di incasso, Gaming) ogni IntervalloRicavi anni.</summary>
     public double CrescitaRicavi { get; set; } = 0.02;
     public int IntervalloRicavi { get; set; } = 2;
+    /// <summary>Mesi su cui si riscontano nel conto economico i costi una tantum di attivazione e commerciali (0 = tutti nel mese).</summary>
+    public int MesiRisconto { get; set; } = 96;
     public double GamingPrezzo { get; set; } = 1.50;  // IVA inclusa
     public double GamingQuota { get; set; } = 0.08;
     public double GamingModem { get; set; } = 70;
@@ -181,7 +183,7 @@ public sealed class MeseBp
     public int Mese, Anno;
     public DateOnly Data;
     public double[] Nuovi = new double[4], Cessati = new double[4], Attivi = new double[4], InPromo = new double[4];
-    public double AttiviTotali, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiDisattivazione,
+    public double AttiviTotali, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiUnaTantumCompetenza, Risconti, CostiDisattivazione,
         MargineLordo, CostiFissi, Ebitda, EbitdaCumulato, CanoneModem, CostiRicorrentiCassa, UnaTantumCassa, DepositoIncassato, DepositoRestituito,
         FlussoCassa, FlussoCumulato, DepositoInGaranzia, FattoreRicavi = 1, FattoreCosti = 1;
     public double MargineLordoPerc => Ricavi == 0 ? 0 : MargineLordo / Ricavi;
@@ -191,7 +193,7 @@ public sealed class AnnoBp
 {
     public int Anno;
     public double[] AttiviFine = new double[4];
-    public double AttiviTotali, Nuovi, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiDisattivazione,
+    public double AttiviTotali, Nuovi, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiUnaTantumCompetenza, Risconti, CostiDisattivazione,
         MargineLordo, CostiFissi, Ebitda, EbitdaCumulato, Arpu, CostiRicorrentiCassa, UnaTantumCassa, DepositoIncassato, DepositoRestituito,
         FlussoCassa, FlussoCumulato, DepositoInGaranzia, FattoreRicavi = 1, FattoreCosti = 1;
     public double MargineLordoPerc => Ricavi == 0 ? 0 : MargineLordo / Ricavi;
@@ -327,7 +329,16 @@ public static class CalcoloBp
             r.CostiUnaTantum *= r.FattoreCosti;
             r.CostiDisattivazione *= r.FattoreCosti;
             r.CanoneModem = canoneModem * r.FattoreCosti;
-            r.MargineLordo = r.Ricavi - r.CostiRicorrenti - r.CostiUnaTantum - r.CostiDisattivazione;
+            // Costi una tantum (attivazione e commerciali): sostenuti nel mese, nel conto economico ripartiti in quote uguali su MesiRisconto mesi
+            if (v.MesiRisconto > 1)
+            {
+                var quota = r.CostiUnaTantum / v.MesiRisconto;
+                for (var k = Math.Max(1, mese - v.MesiRisconto + 1); k < mese; k++) quota += piano[k - 1].CostiUnaTantum / v.MesiRisconto;
+                r.CostiUnaTantumCompetenza = quota;
+            }
+            else r.CostiUnaTantumCompetenza = r.CostiUnaTantum;
+            r.Risconti = (piano.Count > 0 ? piano[^1].Risconti : 0) + r.CostiUnaTantum - r.CostiUnaTantumCompetenza;
+            r.MargineLordo = r.Ricavi - r.CostiRicorrenti - r.CostiUnaTantumCompetenza - r.CostiDisattivazione;
             r.CostiFissi = v.FissiMese * Math.Pow(1 + v.CrescitaFissi, r.Anno - 1);
             r.Ebitda = r.MargineLordo - r.CostiFissi;
             r.EbitdaCumulato = (piano.Count > 0 ? piano[^1].EbitdaCumulato : 0) + r.Ebitda;
@@ -357,6 +368,8 @@ public static class CalcoloBp
                 Ricavi = m.Sum(x => x.Ricavi),
                 CostiRicorrenti = m.Sum(x => x.CostiRicorrenti),
                 CostiUnaTantum = m.Sum(x => x.CostiUnaTantum),
+                CostiUnaTantumCompetenza = m.Sum(x => x.CostiUnaTantumCompetenza),
+                Risconti = fine.Risconti,
                 CostiDisattivazione = m.Sum(x => x.CostiDisattivazione),
                 MargineLordo = m.Sum(x => x.MargineLordo),
                 CostiFissi = m.Sum(x => x.CostiFissi),
@@ -527,6 +540,7 @@ public static class ImportaExcelBp
         if (TrovaRiga(ip, "Crescita annua dei costi variabili") is not null || TrovaRiga(ip, "Crescita dei ricavi ricorrenti") is not null) note.Add("Crescite lette dal file.");
         if (TrovaRiga(ip, "Crescita annua dei costi variabili") is not null) v.CrescitaCostiVariabili = Ip("Crescita annua dei costi variabili") ?? v.CrescitaCostiVariabili;
         if (TrovaRiga(ip, "Crescita dei ricavi ricorrenti") is not null) v.CrescitaRicavi = Ip("Crescita dei ricavi ricorrenti") ?? v.CrescitaRicavi;
+        if (TrovaRiga(ip, "Mesi di risconto") is not null) v.MesiRisconto = (int)Math.Round(Ip("Mesi di risconto") ?? v.MesiRisconto);
         if (TrovaRiga(ip, "Intervallo degli aumenti dei ricavi") is not null) v.IntervalloRicavi = (int)Math.Round(Ip("Intervallo degli aumenti dei ricavi") ?? v.IntervalloRicavi);
 
         // --- Listino: una riga per servizio (righe 4-7)

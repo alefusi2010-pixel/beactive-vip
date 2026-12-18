@@ -100,7 +100,7 @@
           ("Ricavi cessazioni", a => a.RicaviCessazioni, "e", false),
           ("Ricavi totali", a => a.Ricavi, "e", true),
           ("Costi industriali ricorrenti", a => -a.CostiRicorrenti, "e", false),
-          ("Costi una tantum (attivazione, modem, acquisizione)", a => -a.CostiUnaTantum, "e", false),
+          (V.MesiRisconto > 1 ? $"Costi di attivazione e commerciali – quota di competenza (risconto in {V.MesiRisconto} mesi)" : "Costi una tantum (attivazione, modem, acquisizione)", a => -a.CostiUnaTantumCompetenza, "e", false),
           ("Costi di disattivazione", a => -a.CostiDisattivazione, "e", false),
           ("Margine lordo", a => a.MargineLordo, "e", true),
           ("Margine lordo %", a => a.MargineLordoPerc, "p", false),
@@ -110,6 +110,8 @@
           ("ARPU mensile medio (ricavi canoni / clienti medi)", a => a.Arpu, "e2", false),
           ("Costi industriali ricorrenti – cassa (posticipati, incl. canone modem)", a => -a.CostiRicorrentiCassa, "e", false),
           ("Costi una tantum – cassa (posticipati)", a => -a.UnaTantumCassa, "e", false),
+          ("Costi di attivazione e commerciali sostenuti nell'anno", a => -a.CostiUnaTantum, "e", false),
+          ("Risconti attivi a fine anno (costi già sostenuti da imputare agli anni successivi)", a => a.Risconti, "e", false),
           ("Deposito cauzionale modem incassato", a => a.DepositoIncassato, "e", false),
           ("Deposito cauzionale modem restituito", a => -a.DepositoRestituito, "e", false),
           ("Flusso di cassa", a => a.FlussoCassa, "e", true),
@@ -130,7 +132,7 @@
     </tbody>
   </table>
   </div>
-  <p class="meta">Margine lordo ed EBITDA: vista economica (costi nel mese in cui maturano), con gli aumenti di ricavi ricorrenti e costi variabili indicati nelle variabili. Flusso di cassa: costi pagati con il ritardo indicato nelle variabili, deposito cauzionale incassato all'attivazione e restituito alla cessazione.</p>
+  <p class="meta">Margine lordo ed EBITDA: vista economica, con i costi di attivazione e commerciali riscontati sui mesi indicati nelle variabili e con gli aumenti di ricavi ricorrenti e costi variabili. Flusso di cassa: costi pagati con il ritardo indicato nelle variabili, deposito cauzionale incassato all'attivazione e restituito alla cessazione.</p>
 }
 
 @if (sch == "margini")
@@ -210,13 +212,13 @@
   <div class="filtri"><a class="btn btn-piccolo btn-sec" href="@Url.Page("/BusinessPlan/Index", "Csv")">Scarica il piano mensile (CSV per Excel)</a></div>
   <div class="bp-tab alto">
   <table class="elenco bp">
-    <thead><tr><th>Mese</th>@foreach (var s in V.Servizi) { <th>@s.Nome<small>attivi</small></th> }<th>Clienti</th><th>Ricavi</th><th>Costi ricorrenti</th><th>Una tantum</th><th>Margine lordo</th><th>Costi fissi</th><th>EBITDA</th><th>EBITDA cumulato</th><th>Flusso di cassa</th><th>Cassa cumulata</th><th>Deposito in garanzia</th></tr></thead>
+    <thead><tr><th>Mese</th>@foreach (var s in V.Servizi) { <th>@s.Nome<small>attivi</small></th> }<th>Clienti</th><th>Ricavi</th><th>Costi ricorrenti</th><th>Una tantum<small>di competenza</small></th><th>Margine lordo</th><th>Costi fissi</th><th>EBITDA</th><th>EBITDA cumulato</th><th>Flusso di cassa</th><th>Cassa cumulata</th><th>Deposito in garanzia</th></tr></thead>
     <tbody>
     @foreach (var m in R.Piano)
     {
       <tr class="@(m.Mese % 12 == 0 ? "tot" : "")"><td class="nowrap">@m.Data.ToString("MMM yyyy", IndexModel.It)</td>
         @for (var s = 0; s < 4; s++) { <td>@IndexModel.Num(m.Attivi[s])</td> }
-        <td>@IndexModel.Num(m.AttiviTotali)</td><td>@IndexModel.Euro(m.Ricavi)</td><td>@IndexModel.Euro(m.CostiRicorrenti)</td><td>@IndexModel.Euro(m.CostiUnaTantum)</td>
+        <td>@IndexModel.Num(m.AttiviTotali)</td><td>@IndexModel.Euro(m.Ricavi)</td><td>@IndexModel.Euro(m.CostiRicorrenti)</td><td>@IndexModel.Euro(m.CostiUnaTantumCompetenza)</td>
         <td class="@IndexModel.Neg(m.MargineLordo)">@IndexModel.Euro(m.MargineLordo)</td><td>@IndexModel.Euro(m.CostiFissi)</td>
         <td class="@IndexModel.Neg(m.Ebitda)">@IndexModel.Euro(m.Ebitda)</td><td class="@IndexModel.Neg(m.EbitdaCumulato)">@IndexModel.Euro(m.EbitdaCumulato)</td>
         <td class="@IndexModel.Neg(m.FlussoCassa)">@IndexModel.Euro(m.FlussoCassa)</td><td class="@IndexModel.Neg(m.FlussoCumulato)">@IndexModel.Euro(m.FlussoCumulato)</td><td>@IndexModel.Euro(m.DepositoInGaranzia)</td>
