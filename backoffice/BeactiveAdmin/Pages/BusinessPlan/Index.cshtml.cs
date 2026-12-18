@@ -45,6 +45,7 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
         new("CrescitaFissi", "Crescita annua dei costi fissi", Tipo.Perc, v => v.CrescitaFissi, (v, x) => v.CrescitaFissi = (double)x, "Applicata dall'anno 2"),
         new("CrescitaCostiVariabili", "Crescita annua dei costi variabili", Tipo.Perc, v => v.CrescitaCostiVariabili, (v, x) => v.CrescitaCostiVariabili = (double)x, "Costi industriali ricorrenti, una tantum e di disattivazione, dall'anno 2"),
         new("CrescitaRicavi", "Crescita dei ricavi ricorrenti a ogni aumento", Tipo.Perc, v => v.CrescitaRicavi, (v, x) => v.CrescitaRicavi = (double)x, "Canoni, spese di incasso e Gaming dei clienti attivi"),
+        new("MesiRisconto", "Mesi di risconto dei costi di attivazione e commerciali", Tipo.Intero, v => v.MesiRisconto, (v, x) => v.MesiRisconto = (int)(double)x, "96 = 8 anni. Solo conto economico (margine, EBITDA): la cassa resta al pagamento. 0 = tutto nel mese"),
         new("IntervalloRicavi", "Intervallo degli aumenti dei ricavi (anni)", Tipo.Intero, v => v.IntervalloRicavi, (v, x) => v.IntervalloRicavi = (int)(double)x, "2 = aumento all'inizio degli anni 3, 5, 7, 9; 0 = nessun aumento"),
         new("GamingPrezzo", "Opzione Gaming – prezzo (€/mese, IVA inclusa)", Tipo.Euro, v => v.GamingPrezzo, (v, x) => v.GamingPrezzo = (double)x),
         new("GamingQuota", "Opzione Gaming – quota di clienti che la prende", Tipo.Perc, v => v.GamingQuota, (v, x) => v.GamingQuota = (double)x),
@@ -153,7 +154,7 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
         var testa = new List<string> { "Mese", "Data", "Anno" };
         foreach (var n in nomi) testa.AddRange([$"{n} nuovi", $"{n} cessati", $"{n} attivi", $"{n} in promo"]);
         testa.AddRange(["Clienti attivi", "Ricavi canoni", "Ricavi attivazioni", "Ricavi cessazioni", "Ricavi totali", "Costi industriali ricorrenti",
-            "Costi una tantum", "Costi di disattivazione", "Margine lordo", "Costi fissi", "EBITDA", "EBITDA cumulato", "Canone modem",
+            "Costi una tantum sostenuti", "Costi una tantum di competenza", "Risconti attivi", "Costi di disattivazione", "Margine lordo", "Costi fissi", "EBITDA", "EBITDA cumulato", "Canone modem",
             "Costi ricorrenti cassa", "Costi una tantum cassa", "Deposito incassato", "Deposito restituito", "Flusso di cassa", "Flusso di cassa cumulato", "Deposito in garanzia"]);
         sb.AppendLine(string.Join(';', testa));
         static string N(double x) => x.ToString("0.##", It);
@@ -161,7 +162,7 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
         {
             var c = new List<string> { m.Mese.ToString(It), m.Data.ToString("MM/yyyy", It), m.Anno.ToString(It) };
             for (var s = 0; s < 4; s++) c.AddRange([N(m.Nuovi[s]), N(m.Cessati[s]), N(m.Attivi[s]), N(m.InPromo[s])]);
-            c.AddRange(new[] { m.AttiviTotali, m.RicaviCanoni, m.RicaviAttivazioni, m.RicaviCessazioni, m.Ricavi, m.CostiRicorrenti, m.CostiUnaTantum,
+            c.AddRange(new[] { m.AttiviTotali, m.RicaviCanoni, m.RicaviAttivazioni, m.RicaviCessazioni, m.Ricavi, m.CostiRicorrenti, m.CostiUnaTantum, m.CostiUnaTantumCompetenza, m.Risconti,
                 m.CostiDisattivazione, m.MargineLordo, m.CostiFissi, m.Ebitda, m.EbitdaCumulato, m.CanoneModem, m.CostiRicorrentiCassa, m.UnaTantumCassa,
                 m.DepositoIncassato, m.DepositoRestituito, m.FlussoCassa, m.FlussoCumulato, m.DepositoInGaranzia }.Select(N));
             sb.AppendLine(string.Join(';', c));
@@ -224,6 +225,7 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
                 v.CrescitaCostiVariabili = attuali.CrescitaCostiVariabili;
                 v.CrescitaRicavi = attuali.CrescitaRicavi;
                 v.IntervalloRicavi = attuali.IntervalloRicavi;
+                v.MesiRisconto = attuali.MesiRisconto;
             }
             var nome = Path.GetFileName(file.FileName);
             await archivio.Salva(v, User.Identity!.Name!, "Importato da " + nome, ct);
