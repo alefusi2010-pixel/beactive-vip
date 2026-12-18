@@ -32,6 +32,11 @@ public sealed class VariabiliBp
     public double FissiMarketing { get; set; } = 4000;
     public double FissiAltri { get; set; } = 3000;
     public double CrescitaFissi { get; set; } = 0.05;
+    /// <summary>Aumento annuo dei costi variabili (ricorrenti, una tantum, disattivazione), dall'anno 2.</summary>
+    public double CrescitaCostiVariabili { get; set; } = 0.004;
+    /// <summary>Aumento dei ricavi ricorrenti (canoni, spese di incasso, Gaming) ogni IntervalloRicavi anni.</summary>
+    public double CrescitaRicavi { get; set; } = 0.02;
+    public int IntervalloRicavi { get; set; } = 2;
     public double GamingPrezzo { get; set; } = 1.50;  // IVA inclusa
     public double GamingQuota { get; set; } = 0.08;
     public double GamingModem { get; set; } = 70;
@@ -178,7 +183,7 @@ public sealed class MeseBp
     public double[] Nuovi = new double[4], Cessati = new double[4], Attivi = new double[4], InPromo = new double[4];
     public double AttiviTotali, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiDisattivazione,
         MargineLordo, CostiFissi, Ebitda, EbitdaCumulato, CanoneModem, CostiRicorrentiCassa, UnaTantumCassa, DepositoIncassato, DepositoRestituito,
-        FlussoCassa, FlussoCumulato, DepositoInGaranzia;
+        FlussoCassa, FlussoCumulato, DepositoInGaranzia, FattoreRicavi = 1, FattoreCosti = 1;
     public double MargineLordoPerc => Ricavi == 0 ? 0 : MargineLordo / Ricavi;
 }
 
@@ -188,7 +193,7 @@ public sealed class AnnoBp
     public double[] AttiviFine = new double[4];
     public double AttiviTotali, Nuovi, RicaviCanoni, RicaviAttivazioni, RicaviCessazioni, Ricavi, CostiRicorrenti, CostiUnaTantum, CostiDisattivazione,
         MargineLordo, CostiFissi, Ebitda, EbitdaCumulato, Arpu, CostiRicorrentiCassa, UnaTantumCassa, DepositoIncassato, DepositoRestituito,
-        FlussoCassa, FlussoCumulato, DepositoInGaranzia;
+        FlussoCassa, FlussoCumulato, DepositoInGaranzia, FattoreRicavi = 1, FattoreCosti = 1;
     public double MargineLordoPerc => Ricavi == 0 ? 0 : MargineLordo / Ricavi;
 }
 
@@ -312,10 +317,16 @@ public static class CalcoloBp
                 modemAnziani += modem * anziani;
                 canoneModem += modem * (r.Attivi[s] - anziani);
             }
+            // Aumenti nel tempo: ricavi ricorrenti a gradini ogni IntervalloRicavi anni, costi variabili ogni anno (dall'anno 2)
+            r.FattoreRicavi = FattoreRicavi(v, r.Anno);
+            r.FattoreCosti = Math.Pow(1 + v.CrescitaCostiVariabili, r.Anno - 1);
+            r.RicaviCanoni *= r.FattoreRicavi;
             r.RicaviCessazioni = r.Cessati.Sum() * v.RicavoCessazione / iv;
             r.Ricavi = r.RicaviCanoni + r.RicaviAttivazioni + r.RicaviCessazioni;
-            r.CostiRicorrenti -= modemAnziani;
-            r.CanoneModem = canoneModem;
+            r.CostiRicorrenti = (r.CostiRicorrenti - modemAnziani) * r.FattoreCosti;
+            r.CostiUnaTantum *= r.FattoreCosti;
+            r.CostiDisattivazione *= r.FattoreCosti;
+            r.CanoneModem = canoneModem * r.FattoreCosti;
             r.MargineLordo = r.Ricavi - r.CostiRicorrenti - r.CostiUnaTantum - r.CostiDisattivazione;
             r.CostiFissi = v.FissiMese * Math.Pow(1 + v.CrescitaFissi, r.Anno - 1);
             r.Ebitda = r.MargineLordo - r.CostiFissi;
@@ -358,6 +369,8 @@ public static class CalcoloBp
                 FlussoCassa = m.Sum(x => x.FlussoCassa),
                 FlussoCumulato = fine.FlussoCumulato,
                 DepositoInGaranzia = fine.DepositoInGaranzia,
+                FattoreRicavi = fine.FattoreRicavi,
+                FattoreCosti = fine.FattoreCosti,
             };
             for (var s = 0; s < 4; s++) y.AttiviFine[s] = fine.Attivi[s];
             var medi = m.Average(x => x.AttiviTotali);
@@ -366,6 +379,10 @@ public static class CalcoloBp
         }
         return new RisultatoBp(v, margini, medie, piano, anni);
     }
+
+    /// <summary>Moltiplicatore dei ricavi ricorrenti nell'anno: (1 + crescita) elevato al numero di aumenti già scattati.</summary>
+    public static double FattoreRicavi(VariabiliBp v, int anno) =>
+        v.IntervalloRicavi > 0 ? Math.Pow(1 + v.CrescitaRicavi, (anno - 1) / v.IntervalloRicavi) : 1;
 }
 
 /// <summary>Variabili del business plan nel database BeactiveVIP (dbo.BusinessPlan e dbo.BusinessPlanVersioni).</summary>
@@ -506,6 +523,11 @@ public static class ImportaExcelBp
         if (Ip("marketing di marca") is { } x8) v.FissiMarketing = x8;
         if (Ip("altri costi generali") is { } x9) v.FissiAltri = x9;
         if (Ip("Crescita annua dei costi fissi") is { } x10) v.CrescitaFissi = x10;
+        // facoltative: se il file non le ha restano i valori predefiniti
+        if (TrovaRiga(ip, "Crescita annua dei costi variabili") is not null || TrovaRiga(ip, "Crescita dei ricavi ricorrenti") is not null) note.Add("Crescite lette dal file.");
+        if (TrovaRiga(ip, "Crescita annua dei costi variabili") is not null) v.CrescitaCostiVariabili = Ip("Crescita annua dei costi variabili") ?? v.CrescitaCostiVariabili;
+        if (TrovaRiga(ip, "Crescita dei ricavi ricorrenti") is not null) v.CrescitaRicavi = Ip("Crescita dei ricavi ricorrenti") ?? v.CrescitaRicavi;
+        if (TrovaRiga(ip, "Intervallo degli aumenti dei ricavi") is not null) v.IntervalloRicavi = (int)Math.Round(Ip("Intervallo degli aumenti dei ricavi") ?? v.IntervalloRicavi);
 
         // --- Listino: una riga per servizio (righe 4-7)
         var li = F("Listino");

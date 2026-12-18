@@ -43,6 +43,9 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
         new("FissiMarketing", "Costi fissi mensili anno 1 – marketing di marca (€)", Tipo.Euro, v => v.FissiMarketing, (v, x) => v.FissiMarketing = (double)x),
         new("FissiAltri", "Costi fissi mensili anno 1 – altri costi generali (€)", Tipo.Euro, v => v.FissiAltri, (v, x) => v.FissiAltri = (double)x),
         new("CrescitaFissi", "Crescita annua dei costi fissi", Tipo.Perc, v => v.CrescitaFissi, (v, x) => v.CrescitaFissi = (double)x, "Applicata dall'anno 2"),
+        new("CrescitaCostiVariabili", "Crescita annua dei costi variabili", Tipo.Perc, v => v.CrescitaCostiVariabili, (v, x) => v.CrescitaCostiVariabili = (double)x, "Costi industriali ricorrenti, una tantum e di disattivazione, dall'anno 2"),
+        new("CrescitaRicavi", "Crescita dei ricavi ricorrenti a ogni aumento", Tipo.Perc, v => v.CrescitaRicavi, (v, x) => v.CrescitaRicavi = (double)x, "Canoni, spese di incasso e Gaming dei clienti attivi"),
+        new("IntervalloRicavi", "Intervallo degli aumenti dei ricavi (anni)", Tipo.Intero, v => v.IntervalloRicavi, (v, x) => v.IntervalloRicavi = (int)(double)x, "2 = aumento all'inizio degli anni 3, 5, 7, 9; 0 = nessun aumento"),
         new("GamingPrezzo", "Opzione Gaming – prezzo (€/mese, IVA inclusa)", Tipo.Euro, v => v.GamingPrezzo, (v, x) => v.GamingPrezzo = (double)x),
         new("GamingQuota", "Opzione Gaming – quota di clienti che la prende", Tipo.Perc, v => v.GamingQuota, (v, x) => v.GamingQuota = (double)x),
         new("GamingModem", "Opzione Gaming – costo in più del FRITZ!Box 4690 (€ una tantum)", Tipo.Euro, v => v.GamingModem, (v, x) => v.GamingModem = (double)x),
@@ -214,6 +217,14 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
             await s.CopyToAsync(copia, ct);
             copia.Position = 0;
             var v = ImportaExcelBp.Leggi(copia, out var note);
+            // il file Excel non ha gli aumenti nel tempo: se mancano, restano quelli già impostati nel back office
+            var attuali = (await archivio.Leggi(ct)).Variabili;
+            if (!note.Any(n => n.StartsWith("Crescite lette", StringComparison.Ordinal)))
+            {
+                v.CrescitaCostiVariabili = attuali.CrescitaCostiVariabili;
+                v.CrescitaRicavi = attuali.CrescitaRicavi;
+                v.IntervalloRicavi = attuali.IntervalloRicavi;
+            }
             var nome = Path.GetFileName(file.FileName);
             await archivio.Salva(v, User.Identity!.Name!, "Importato da " + nome, ct);
             registro.Scrivi(User.Identity!.Name!, "Business plan: importato " + nome);
