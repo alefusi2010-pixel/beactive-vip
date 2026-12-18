@@ -95,6 +95,7 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizePage("/Percorso", "Amministratore");
     o.Conventions.AuthorizeFolder("/Bea", "Amministratore");
     o.Conventions.AuthorizeFolder("/Visite", "Amministratore");
+    o.Conventions.AuthorizeFolder("/BusinessPlan", "Amministratore");
 });
 builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
@@ -109,6 +110,7 @@ builder.Services.AddSingleton<BeaDb>();
 builder.Services.AddSingleton<AddestramentoBea>();
 builder.Services.AddSingleton<ConversazioniBea>();
 builder.Services.AddSingleton<Visite>();
+builder.Services.AddSingleton<ArchivioBusinessPlan>();
 builder.Services.AddHostedService<PuliziaVisite>();
 builder.Services.AddHttpClient<Assistente>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
