@@ -270,3 +270,30 @@ CREATE TABLE dbo.VisiteConsensi (
   CONSTRAINT PK_VisiteConsensi PRIMARY KEY (Giorno, Scelta)
 );
 GO
+
+-- =====================================================================================================
+-- Business plan dei 4 servizi (back office → Business plan, solo amministratori).
+-- Variabili del modello in JSON: i costi reali stanno solo qui, mai nel repository.
+IF OBJECT_ID(N'dbo.BusinessPlan', N'U') IS NULL
+CREATE TABLE dbo.BusinessPlan (
+  Nome         nvarchar(50)  NOT NULL CONSTRAINT PK_BusinessPlan PRIMARY KEY,   -- principale
+  Dati         nvarchar(max) NOT NULL CONSTRAINT CK_BusinessPlan_Dati CHECK (ISJSON(Dati) = 1),
+  Modificata   datetime2(0)  NOT NULL CONSTRAINT DF_BusinessPlan_Modificata DEFAULT SYSUTCDATETIME(),
+  ModificataDa nvarchar(100) NULL
+);
+GO
+
+-- Copia delle variabili a ogni salvataggio o importazione (il back office tiene le ultime 50)
+IF OBJECT_ID(N'dbo.BusinessPlanVersioni', N'U') IS NULL
+CREATE TABLE dbo.BusinessPlanVersioni (
+  Id     int IDENTITY(1,1) NOT NULL CONSTRAINT PK_BusinessPlanVersioni PRIMARY KEY,
+  Nome   nvarchar(50)  NOT NULL,
+  Quando datetime2(0)  NOT NULL CONSTRAINT DF_BusinessPlanVersioni_Quando DEFAULT SYSUTCDATETIME(),
+  Autore nvarchar(100) NULL,
+  Nota   nvarchar(200) NULL,
+  Dati   nvarchar(max) NOT NULL CONSTRAINT CK_BusinessPlanVersioni_Dati CHECK (ISJSON(Dati) = 1)
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BusinessPlanVersioni_Nome' AND object_id = OBJECT_ID(N'dbo.BusinessPlanVersioni'))
+  CREATE INDEX IX_BusinessPlanVersioni_Nome ON dbo.BusinessPlanVersioni (Nome, Id DESC);
+GO

@@ -1,0 +1,361 @@
+@page
+@model BeactiveAdmin.Pages.BusinessPlan.IndexModel
+@using BeactiveAdmin.Pages.BusinessPlan
+@using BeactiveAdmin.Servizi
+@{
+    ViewData["Titolo"] = "Business plan";
+    var sch = Model.SchedaAttiva;
+    var R = Model.R;
+    var V = R?.V;
+}
+<div class="intesta">
+  <h1>Business plan dei 4 servizi</h1>
+  <nav class="schede" aria-label="Schede">
+    <a href="@Model.Link("riepilogo")" class="@(sch == "riepilogo" ? "attiva" : "")">Riepilogo</a>
+    <a href="@Model.Link("margini")" class="@(sch == "margini" ? "attiva" : "")">Margini per tecnologia</a>
+    <a href="@Model.Link("piano")" class="@(sch == "piano" ? "attiva" : "")">Piano mensile</a>
+    <a href="@Model.Link("variabili")" class="@(sch == "variabili" ? "attiva" : "")">Variabili</a>
+    <a href="@Model.Link("versioni")" class="@(sch == "versioni" ? "attiva" : "")">Versioni</a>
+  </nav>
+</div>
+
+@if (!Model.Disponibile || R is null || V is null || Model.Stato is null)
+{
+  <p class="avviso errore">Le tabelle del business plan non ci sono ancora nel database: sul server lanciare <code>deploy\setup-admin.ps1 -Database</code> (esegue <code>database/beactive-vip.sql</code>).</p>
+  return;
+}
+
+<p class="sub">
+  Importi IVA esclusa. 10 anni dal @V.DataInizio.ToString("MMMM yyyy", IndexModel.It).
+  @if (Model.Stato.Esempio) { <strong>Valori di esempio: importa il tuo Excel o inserisci le variabili nella scheda Variabili.</strong> }
+  else { <span>Ultima modifica @Model.Stato.Modificata?.ToLocalTime().ToString("d MMM yyyy HH:mm", IndexModel.It) di @Model.Stato.ModificataDa.</span> }
+</p>
+@if (Model.Avvisi.Count > 0)
+{
+  <div class="avviso errore"><ul>@foreach (var a in Model.Avvisi) { <li>@a</li> }</ul></div>
+}
+
+@if (sch == "riepilogo")
+{
+  var anni = R.Anni;
+  var a5 = anni[4]; var a10 = anni[^1];
+  var pareggio = R.Piano.FirstOrDefault(m => m.Mese > 1 && m.EbitdaCumulato >= 0 && R.Piano.Skip(m.Mese - 1).All(x => x.EbitdaCumulato >= 0));
+  var minimo = R.Piano.MinBy(m => m.FlussoCumulato)!;
+  <div class="bp-kpi">
+    <div><small>Clienti a fine anno 5</small><strong>@IndexModel.Num(a5.AttiviTotali)</strong></div>
+    <div><small>Clienti a fine anno 10</small><strong>@IndexModel.Num(a10.AttiviTotali)</strong></div>
+    <div><small>EBITDA anno 5</small><strong class="@IndexModel.Neg(a5.Ebitda)">@IndexModel.Euro(a5.Ebitda)</strong></div>
+    <div><small>EBITDA cumulato in 10 anni</small><strong class="@IndexModel.Neg(a10.EbitdaCumulato)">@IndexModel.Euro(a10.EbitdaCumulato)</strong></div>
+    <div><small>Fabbisogno massimo di cassa</small><strong class="@IndexModel.Neg(minimo.FlussoCumulato)">@IndexModel.Euro(Math.Min(0, minimo.FlussoCumulato))</strong><small>@(minimo.FlussoCumulato < 0 ? "a " + minimo.Data.ToString("MMMM yyyy", IndexModel.It) : "mai sotto zero")</small></div>
+    <div><small>Pareggio dell'EBITDA cumulato</small><strong>@(pareggio is null ? "oltre 10 anni" : pareggio.Data.ToString("MMM yyyy", IndexModel.It))</strong></div>
+  </div>
+
+  @* grafico: ricavi, margine lordo ed EBITDA per anno *@
+  {
+    var serie = new (string Nome, string Classe, Func<AnnoBp, double> Val)[] { ("Ricavi", "g1", a => a.Ricavi), ("Margine lordo", "g2", a => a.MargineLordo), ("EBITDA", "g3", a => a.Ebitda) };
+    var max = Math.Max(1, anni.Max(a => serie.Max(s => s.Val(a))));
+    var min = Math.Min(0, anni.Min(a => serie.Min(s => s.Val(a))));
+    double W = 1000, H = 260, top = 10, bas = 30, sx = 70;
+    double Y(double x) => top + (max - x) / (max - min) * (H - top - bas);
+    var passo = (W - sx) / anni.Count;
+    static string F(double x) => x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture);
+    static string Etichetta(double x, double y, string ancora, string testo) =>
+        $"<text x=\"{x.ToString(System.Globalization.CultureInfo.InvariantCulture)}\" y=\"{y.ToString(System.Globalization.CultureInfo.InvariantCulture)}\" class=\"etic\" text-anchor=\"{ancora}\">{System.Net.WebUtility.HtmlEncode(testo)}</text>";
+    <figure class="bp-grafico">
+      <svg viewBox="0 0 @F(W) @F(H)" role="img" aria-label="Ricavi, margine lordo ed EBITDA per anno">
+        <line x1="@F(sx)" x2="@F(W)" y1="@F(Y(0))" y2="@F(Y(0))" class="asse" />
+        @Html.Raw(Etichetta(sx - 6, Y(max), "end", IndexModel.Euro(max)))
+        @if (min < 0) { @Html.Raw(Etichetta(sx - 6, Y(min), "end", IndexModel.Euro(min))) }
+        @for (var i = 0; i < anni.Count; i++)
+        {
+          var x0 = sx + i * passo + passo * 0.15;
+          var lb = passo * 0.7 / serie.Length;
+          for (var k = 0; k < serie.Length; k++)
+          {
+            var val = serie[k].Val(anni[i]);
+            var y1 = Y(Math.Max(0, val)); var y2 = Y(Math.Min(0, val));
+            <rect x="@F(x0 + k * lb)" y="@F(y1)" width="@F(lb - 2)" height="@F(Math.Max(0.5, y2 - y1))" class="@serie[k].Classe"><title>@serie[k].Nome anno @(i + 1): @IndexModel.Euro(val)</title></rect>
+          }
+          @Html.Raw(Etichetta(sx + i * passo + passo / 2, H - 8, "middle", $"Anno {i + 1}"))
+        }
+      </svg>
+      <figcaption>@foreach (var s in serie) { <span class="leg @s.Classe">@s.Nome</span> }</figcaption>
+    </figure>
+  }
+
+  <div class="bp-tab">
+  <table class="elenco bp">
+    <thead><tr><th>Voce</th>@foreach (var a in anni) { <th>Anno @a.Anno</th> }</tr></thead>
+    <tbody>
+      @for (var s = 0; s < 4; s++) { var ss = s; <tr><td>Clienti a fine anno – @V.Servizi[s].Nome</td>@foreach (var a in anni) { <td>@IndexModel.Num(a.AttiviFine[ss])</td> }</tr> }
+      @{
+        var righe = new (string Nome, Func<AnnoBp, double> Val, string Fmt, bool Tot)[]
+        {
+          ("Clienti a fine anno – totale", a => a.AttiviTotali, "n", true),
+          ("Nuovi clienti nell'anno", a => a.Nuovi, "n", false),
+          ("Ricavi canoni", a => a.RicaviCanoni, "e", false),
+          ("Ricavi attivazioni", a => a.RicaviAttivazioni, "e", false),
+          ("Ricavi cessazioni", a => a.RicaviCessazioni, "e", false),
+          ("Ricavi totali", a => a.Ricavi, "e", true),
+          ("Costi industriali ricorrenti", a => -a.CostiRicorrenti, "e", false),
+          ("Costi una tantum (attivazione, modem, acquisizione)", a => -a.CostiUnaTantum, "e", false),
+          ("Costi di disattivazione", a => -a.CostiDisattivazione, "e", false),
+          ("Margine lordo", a => a.MargineLordo, "e", true),
+          ("Margine lordo %", a => a.MargineLordoPerc, "p", false),
+          ("Costi fissi", a => -a.CostiFissi, "e", false),
+          ("EBITDA", a => a.Ebitda, "e", true),
+          ("EBITDA cumulato", a => a.EbitdaCumulato, "e", false),
+          ("ARPU mensile medio (ricavi canoni / clienti medi)", a => a.Arpu, "e2", false),
+          ("Costi industriali ricorrenti – cassa (posticipati, incl. canone modem)", a => -a.CostiRicorrentiCassa, "e", false),
+          ("Costi una tantum – cassa (posticipati)", a => -a.UnaTantumCassa, "e", false),
+          ("Deposito cauzionale modem incassato", a => a.DepositoIncassato, "e", false),
+          ("Deposito cauzionale modem restituito", a => -a.DepositoRestituito, "e", false),
+          ("Flusso di cassa", a => a.FlussoCassa, "e", true),
+          ("Flusso di cassa cumulato", a => a.FlussoCumulato, "e", false),
+          ("Deposito in garanzia da restituire (fine anno)", a => a.DepositoInGaranzia, "e", false),
+        };
+      }
+      @foreach (var r in righe)
+      {
+        <tr class="@(r.Tot ? "tot" : "")"><td>@r.Nome</td>
+          @foreach (var a in anni)
+          {
+            var x = r.Val(a);
+            <td class="@IndexModel.Neg(x)">@(r.Fmt switch { "n" => IndexModel.Num(x), "p" => IndexModel.Perc(x), "e2" => IndexModel.Euro(x, 2), _ => IndexModel.Euro(x) })</td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+  </div>
+  <p class="meta">Margine lordo ed EBITDA: vista economica (costi nel mese in cui maturano). Flusso di cassa: costi pagati con il ritardo indicato nelle variabili, deposito cauzionale incassato all'attivazione e restituito alla cessazione.</p>
+}
+
+@if (sch == "margini")
+{
+  var mesiN = V.MesiAnalisi;
+  var tabelle = new (string Titolo, Func<MargineBp, string> Val, Func<MargineBp, string> Classe)[]
+  {
+    ("Margine mensile a regime per cliente (€)", m => IndexModel.Euro(m.MargineRegime, 2), m => IndexModel.Neg(m.MargineRegime)),
+    ($"Margine su {mesiN} mesi per cliente (€)", m => IndexModel.Euro(m.MargineN), m => IndexModel.Neg(m.MargineN)),
+    ("Payback per cliente (mesi)", m => m.Payback is { } p ? IndexModel.Num(p, 1) : "non rientra", m => m.Payback is null ? "neg" : ""),
+  };
+  foreach (var tb in tabelle)
+  {
+    <h2>@tb.Titolo</h2>
+    <div class="bp-tab">
+    <table class="elenco bp">
+      <thead><tr><th>Servizio</th>@foreach (var t in V.Tecnologie) { <th>@t.Codice @t.Nome<small>@t.Fornitore</small></th> }<th>Media sul mix</th></tr></thead>
+      <tbody>
+      @for (var s = 0; s < 4; s++)
+      {
+        var md = R.Medie[s];
+        <tr><td>@V.Servizi[s].Nome</td>
+          @for (var t = 0; t < 6; t++) { var m = R.Margine(s, t); <td class="@tb.Classe(m) @(m.Mix == 0 ? "spento" : "")" title="Mix @IndexModel.Perc(m.Mix)">@tb.Val(m)</td> }
+          <td class="tot">@(tb.Titolo.StartsWith("Margine mensile") ? IndexModel.Euro(md.MargineRegime, 2) : tb.Titolo.StartsWith("Margine su") ? IndexModel.Euro(md.MargineN) : "")</td>
+        </tr>
+      }
+      </tbody>
+    </table>
+    </div>
+  }
+  <p class="meta">In grigio le combinazioni con mix 0%. Margine su N mesi = margine una tantum + mesi di promo + mesi a regime, senza cessazioni (N nelle variabili).</p>
+
+  <h2>Dettaglio per servizio e tecnologia (€ per cliente)</h2>
+  @for (var s = 0; s < 4; s++)
+  {
+    <details class="bea-blocco" open="@(s == 0)">
+      <summary><strong>@V.Servizi[s].Nome</strong> <span class="conta">margine medio a regime @IndexModel.Euro(R.Medie[s].MargineRegime, 2) al mese</span></summary>
+      <div class="bp-tab">
+      <table class="elenco bp">
+        <thead><tr><th>Voce</th>@foreach (var t in V.Tecnologie) { <th>@t.Codice<small>@t.Nome</small></th> }</tr></thead>
+        <tbody>
+        @{
+          var det = new (string Nome, Func<MargineBp, double?> Val, string Fmt)[]
+          {
+            ("Mix", m => m.Mix, "p"), ("Canone promo netto", m => m.CanonePromoNetto, "e"), ("Canone regime netto", m => m.CanoneRegimeNetto, "e"),
+            ("Gaming netto (media)", m => m.Gaming, "e"), ("Sconto Flexy (regime)", m => m.ScontoFlexy, "e"),
+            ("Ricavo mensile promo", m => m.RicavoPromo, "e"), ("Ricavo mensile regime", m => m.RicavoRegime, "e"),
+            ("Accesso", m => m.Accesso, "e"), ("Banda", m => m.Banda, "e"), ("QoS", m => m.QoS, "e"),
+            ("Voce, SIM, assistenza, app, modem, altri", m => m.Servizi, "e"), ("Commissioni incasso (regime)", m => m.Commissioni, "e"),
+            ("Costo mensile regime", m => m.CostoRegime, "e"), ("Margine mensile regime", m => m.MargineRegime, "e"), ("Margine %", m => m.MarginePerc, "p"),
+            ("Margine mensile promo", m => m.MarginePromo, "e"), ("Attivazione netta", m => m.Attivazione, "e"), ("Costi una tantum", m => m.CostiUnaTantum, "e"),
+            ("Margine una tantum", m => m.MargineUnaTantum, "e"), ($"Margine su {mesiN} mesi", m => m.MargineN, "e"), ("Payback (mesi)", m => m.Payback, "n"),
+            ("Costo disattivazione", m => m.Disattivazione, "e"),
+          };
+        }
+        @foreach (var d in det)
+        {
+          <tr class="@(d.Nome.StartsWith("Margine mensile regime") || d.Nome.StartsWith("Margine su") ? "tot" : "")"><td>@d.Nome</td>
+            @for (var t = 0; t < 6; t++)
+            {
+              var x = d.Val(R.Margine(s, t));
+              <td class="@(x is { } xx ? IndexModel.Neg(xx) : "neg")">@(x is null ? "non rientra" : d.Fmt == "p" ? IndexModel.Perc(x.Value) : d.Fmt == "n" ? IndexModel.Num(x.Value, 1) : IndexModel.Euro(x.Value, 2))</td>
+            }
+          </tr>
+        }
+        @{ var avvisi = Enumerable.Range(0, 6).Select(t => R.Margine(s, t).Avviso).ToList(); }
+        @if (avvisi.Any(a => a.Length > 0)) { <tr><td>Avviso</td>@foreach (var a in avvisi) { <td class="neg">@a</td> }</tr> }
+        </tbody>
+      </table>
+      </div>
+    </details>
+  }
+}
+
+@if (sch == "piano")
+{
+  <div class="filtri"><a class="btn btn-piccolo btn-sec" href="@Url.Page("/BusinessPlan/Index", "Csv")">Scarica il piano mensile (CSV per Excel)</a></div>
+  <div class="bp-tab alto">
+  <table class="elenco bp">
+    <thead><tr><th>Mese</th>@foreach (var s in V.Servizi) { <th>@s.Nome<small>attivi</small></th> }<th>Clienti</th><th>Ricavi</th><th>Costi ricorrenti</th><th>Una tantum</th><th>Margine lordo</th><th>Costi fissi</th><th>EBITDA</th><th>EBITDA cumulato</th><th>Flusso di cassa</th><th>Cassa cumulata</th><th>Deposito in garanzia</th></tr></thead>
+    <tbody>
+    @foreach (var m in R.Piano)
+    {
+      <tr class="@(m.Mese % 12 == 0 ? "tot" : "")"><td class="nowrap">@m.Data.ToString("MMM yyyy", IndexModel.It)</td>
+        @for (var s = 0; s < 4; s++) { <td>@IndexModel.Num(m.Attivi[s])</td> }
+        <td>@IndexModel.Num(m.AttiviTotali)</td><td>@IndexModel.Euro(m.Ricavi)</td><td>@IndexModel.Euro(m.CostiRicorrenti)</td><td>@IndexModel.Euro(m.CostiUnaTantum)</td>
+        <td class="@IndexModel.Neg(m.MargineLordo)">@IndexModel.Euro(m.MargineLordo)</td><td>@IndexModel.Euro(m.CostiFissi)</td>
+        <td class="@IndexModel.Neg(m.Ebitda)">@IndexModel.Euro(m.Ebitda)</td><td class="@IndexModel.Neg(m.EbitdaCumulato)">@IndexModel.Euro(m.EbitdaCumulato)</td>
+        <td class="@IndexModel.Neg(m.FlussoCassa)">@IndexModel.Euro(m.FlussoCassa)</td><td class="@IndexModel.Neg(m.FlussoCumulato)">@IndexModel.Euro(m.FlussoCumulato)</td><td>@IndexModel.Euro(m.DepositoInGaranzia)</td>
+      </tr>
+    }
+    </tbody>
+  </table>
+  </div>
+}
+
+@if (sch == "variabili")
+{
+  <form method="post" asp-page-handler="Importa" enctype="multipart/form-data" class="bea-prova">
+    <strong>Importa dal file Excel</strong>
+    <p class="meta">Carica il file «Beactive-business-plan-4-servizi.xlsx»: legge le celle gialle dei fogli Ipotesi, Listino, Tecnologie, Componenti e Vendite e sostituisce tutte le variabili (la versione attuale resta nelle Versioni). Il file non viene conservato.</p>
+    <div class="bea-prova-riga"><input type="file" name="file" accept=".xlsx" required><button class="btn btn-piccolo">Importa</button></div>
+  </form>
+
+  <form method="post" asp-page-handler="Salva" class="bp-modulo">
+    <div class="bea-barra"><button class="btn">Salva e ricalcola</button><span class="conta">Costi IVA esclusa, listino IVA inclusa. Percentuali in % (22 = 22%). Decimali con la virgola.</span></div>
+
+    <fieldset><legend>Ipotesi generali</legend>
+      <div class="bp-campi">
+      @foreach (var c in IndexModel.CampiIpotesi)
+      {
+        <label>@c.Etichetta
+          <input name="i.@c.Chiave" value="@IndexModel.Valore(c.Tipo, c.Leggi(V))" type="@(c.Tipo == IndexModel.Tipo.Data ? "date" : "text")" inputmode="@(c.Tipo == IndexModel.Tipo.Data ? null : "decimal")">
+          @if (c.Nota.Length > 0) { <small>@c.Nota</small> }
+        </label>
+      }
+      </div>
+      <p class="meta">Costi fissi mensili anno 1: @IndexModel.Euro(V.FissiMese)</p>
+    </fieldset>
+
+    <fieldset><legend>Listino e costi per servizio</legend>
+      <div class="bp-tab">
+      <table class="elenco bp bp-input">
+        <thead><tr><th>Voce</th>@foreach (var s in V.Servizi) { <th>@s.Nome</th> }</tr></thead>
+        <tbody>
+          <tr class="sez"><td colspan="5">Listino (IVA inclusa)</td></tr>
+          @foreach (var c in IndexModel.CampiListino)
+          {
+            <tr><td>@c.Etichetta</td>@for (var s = 0; s < 4; s++) { <td><input name="s@(s).@c.Chiave" value="@IndexModel.Valore(c.Tipo, c.Leggi(V.Servizi[s]))" inputmode="@(c.Tipo == IndexModel.Tipo.Testo ? null : "decimal")"></td> }</tr>
+          }
+          <tr class="sez"><td colspan="5">Costi per servizio (IVA esclusa)</td></tr>
+          @foreach (var c in IndexModel.CampiComponenti)
+          {
+            <tr><td>@c.Etichetta</td>
+              @for (var s = 0; s < 4; s++)
+              {
+                var val = c.Leggi(V.Servizi[s]);
+                if (c.Tipo == IndexModel.Tipo.SiNo)
+                {
+                  <td><input type="hidden" name="s@(s).@c.Chiave" value="false"><input type="checkbox" name="s@(s).@c.Chiave" value="true" checked="@((bool)val)" aria-label="@c.Etichetta @V.Servizi[s].Nome"></td>
+                }
+                else
+                {
+                  <td><input name="s@(s).@c.Chiave" value="@IndexModel.Valore(c.Tipo, val)" inputmode="decimal"></td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      </div>
+      <p class="meta">Il canone modem vale per i mesi indicati in «Durata del canone modem». QoS: applica il costo QoS della tecnologia. Flexy riduce il canone per i giorni indicati (massimo 40).</p>
+    </fieldset>
+
+    <fieldset><legend>Costi per tecnologia e fornitore (IVA esclusa)</legend>
+      <div class="bp-tab">
+      <table class="elenco bp bp-input">
+        <thead><tr><th>Voce</th>@foreach (var t in V.Tecnologie) { <th>@t.Codice</th> }</tr></thead>
+        <tbody>
+          @foreach (var c in IndexModel.CampiTecnologie)
+          {
+            <tr><td>@c.Etichetta</td>
+              @for (var t = 0; t < 6; t++)
+              {
+                var val = c.Leggi(V.Tecnologie[t]);
+                if (c.Tipo == IndexModel.Tipo.SiNo)
+                {
+                  <td><input type="hidden" name="t@(t).@c.Chiave" value="false"><input type="checkbox" name="t@(t).@c.Chiave" value="true" checked="@((bool)val)" aria-label="@c.Etichetta @V.Tecnologie[t].Codice"></td>
+                }
+                else
+                {
+                  <td><input name="t@(t).@c.Chiave" value="@IndexModel.Valore(c.Tipo, val)" inputmode="@(c.Tipo == IndexModel.Tipo.Testo ? null : "decimal")"></td>
+                }
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      </div>
+      <p class="meta">Costo della banda per cliente = Mbps medi in ora di punta del servizio × costo per Mbps della tecnologia (kit di consegna, backhaul, transito IP).</p>
+    </fieldset>
+
+    <fieldset><legend>Vendite: nuovi clienti al mese</legend>
+      <div class="bp-tab">
+      <table class="elenco bp bp-input">
+        <thead><tr><th>Servizio</th>@for (var a = 1; a <= VariabiliBp.Anni; a++) { <th>Anno @a</th> }</tr></thead>
+        <tbody>
+        @for (var s = 0; s < 4; s++)
+        {
+          <tr><td>@V.Servizi[s].Nome</td>@for (var a = 0; a < VariabiliBp.Anni; a++) { <td><input name="s@(s).n@(a)" value="@IndexModel.Valore(IndexModel.Tipo.Numero, V.Servizi[s].Nuovi[a])" inputmode="decimal" aria-label="@V.Servizi[s].Nome anno @(a + 1)"></td> }</tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Mix di tecnologie per servizio (% dei nuovi clienti, ogni riga 100%)</legend>
+      <div class="bp-tab">
+      <table class="elenco bp bp-input">
+        <thead><tr><th>Servizio</th>@foreach (var t in V.Tecnologie) { <th>@t.Codice<small>@t.Nome</small></th> }<th>Totale</th></tr></thead>
+        <tbody>
+        @for (var s = 0; s < 4; s++)
+        {
+          var tot = V.Servizi[s].Mix.Sum();
+          <tr><td>@V.Servizi[s].Nome</td>@for (var t = 0; t < 6; t++) { <td><input name="s@(s).m@(t)" value="@IndexModel.Valore(IndexModel.Tipo.Perc, V.Servizi[s].Mix[t])" inputmode="decimal" aria-label="@V.Servizi[s].Nome @V.Tecnologie[t].Codice"></td> }
+            <td class="@(Math.Abs(tot - 1) > 0.0001 ? "neg" : "")">@IndexModel.Perc(tot)</td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+    </fieldset>
+    <button class="btn">Salva e ricalcola</button>
+  </form>
+}
+
+@if (sch == "versioni")
+{
+  <p class="meta">Una copia delle variabili a ogni salvataggio o importazione (le ultime 50). Ripristinare una versione crea a sua volta una nuova versione.</p>
+  <table class="elenco">
+    <thead><tr><th>Quando</th><th>Chi</th><th>Cosa</th><th></th></tr></thead>
+    <tbody>
+    @foreach (var x in Model.Versioni)
+    {
+      <tr><td class="nowrap">@x.Quando.ToLocalTime().ToString("d MMM yyyy HH:mm", IndexModel.It)</td><td>@x.Autore</td><td>@x.Nota</td>
+        <td><form method="post" asp-page-handler="Ripristina" class="inline"><input type="hidden" name="id" value="@x.Id"><button class="link-azione">Ripristina</button></form></td></tr>
+    }
+    @if (Model.Versioni.Count == 0) { <tr><td colspan="4">Nessun salvataggio: si stanno usando i valori di esempio.</td></tr> }
+    </tbody>
+  </table>
+}
