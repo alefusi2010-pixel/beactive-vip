@@ -14,6 +14,7 @@
     <a href="@Model.Link("riepilogo")" class="@(sch == "riepilogo" ? "attiva" : "")">Riepilogo</a>
     <a href="@Model.Link("margini")" class="@(sch == "margini" ? "attiva" : "")">Margini per tecnologia</a>
     <a href="@Model.Link("piano")" class="@(sch == "piano" ? "attiva" : "")">Piano mensile</a>
+    <a href="@Model.Link("reali")" class="@(sch == "reali" ? "attiva" : "")">Dati reali</a>
     <a href="@Model.Link("variabili")" class="@(sch == "variabili" ? "attiva" : "")">Variabili</a>
     <a href="@Model.Link("versioni")" class="@(sch == "versioni" ? "attiva" : "")">Versioni</a>
   </nav>
@@ -227,6 +228,94 @@
     </tbody>
   </table>
   </div>
+}
+
+@if (sch == "reali")
+{
+  <form method="get" class="bea-prova">
+    <input type="hidden" name="scheda" value="reali">
+    <strong>Ordini fatti nello shop</strong>
+    <p class="meta">Dagli ordini arrivati con le statistiche dello shop (pagina Percorso utenti). La tecnologia è quella della verifica di copertura dell'ordine; il pagamento è il metodo scelto. Il confronto è con i nuovi clienti del primo anno del piano.</p>
+    <div class="bp-filtro">
+      <label>Dal <input type="date" name="da" value="@Model.Da?.ToString("yyyy-MM-dd")"></label>
+      <label>al <input type="date" name="a" value="@Model.A?.ToString("yyyy-MM-dd")"></label>
+      <label class="sino"><input type="checkbox" name="solofirmati" value="true" @(Model.SoloFirmati ? "checked" : "")> solo contratti firmati</label>
+      <button class="btn btn-piccolo">Aggiorna</button>
+    </div>
+  </form>
+
+  @if (!Model.OrdiniDisponibili || Model.Reali is null)
+  {
+    <p class="avviso errore">Le statistiche dello shop non sono disponibili (tabella <code>dbo.ShopNavigazione</code> assente o database non raggiungibile).</p>
+  }
+  else
+  {
+    var tutti = Model.Reali.Gruppi.Where(g => !Model.SoloFirmati || g.Firmato).ToList();
+    var tot = tutti.Sum(g => g.Ordini);
+    var firmati = tutti.Where(g => g.Firmato).Sum(g => g.Ordini);
+    <div class="bp-kpi">
+      <div><small>@(Model.SoloFirmati ? "Contratti firmati" : "Ordini")</small><strong>@IndexModel.Num(tot)</strong></div>
+      @if (!Model.SoloFirmati) { <div><small>Contratti firmati</small><strong>@IndexModel.Num(firmati)</strong><small>@IndexModel.Perc(tot == 0 ? 0 : (double)firmati / tot) degli ordini</small></div> }
+      <div><small>Primo ordine</small><strong>@(Model.Reali.Primo?.ToString("d MMM yyyy", IndexModel.It) ?? "—")</strong></div>
+      <div><small>Ultimo ordine</small><strong>@(Model.Reali.Ultimo?.ToString("d MMM yyyy", IndexModel.It) ?? "—")</strong></div>
+    </div>
+
+    @if (tot == 0)
+    {
+      <p class="avviso">Nessun ordine nel periodo scelto.</p>
+    }
+    else
+    {
+      var tabelle = new (string Titolo, List<IndexModel.Quota> Righe)[]
+      {
+        ("Per tipo di servizio", Model.Distribuzione(g => g.Servizio, ArchivioOrdiniReali.Servizi, IndexModel.PianoServizi(V))),
+        ("Per tecnologia", Model.Distribuzione(g => g.Tecnologia, ArchivioOrdiniReali.Tecnologie, IndexModel.PianoTecnologie(V))),
+        ("Per tipo di pagamento", Model.Distribuzione(g => g.Pagamento, [])),
+      };
+      foreach (var t in tabelle)
+      {
+        var conPiano = t.Righe.Any(q => q.Piano is not null);
+        <h2>@t.Titolo</h2>
+        <div class="bp-tab">
+        <table class="elenco bp">
+          <thead><tr><th>Voce</th><th>Ordini</th><th>Quota</th>@if (!Model.SoloFirmati) { <th>Firmati</th> }@if (conPiano) { <th>Piano<small>anno 1</small></th><th>Scarto<small>punti %</small></th> }</tr></thead>
+          <tbody>
+          @foreach (var q in t.Righe)
+          {
+            <tr><td>@q.Voce</td><td>@IndexModel.Num(q.Ordini)</td><td>@IndexModel.Perc(q.Perc)</td>
+              @if (!Model.SoloFirmati) { <td>@IndexModel.Num(q.Firmati)</td> }
+              @if (conPiano)
+              {
+                <td>@(q.Piano is { } p ? IndexModel.Perc(p) : "")</td>
+                <td>@(q.Piano is { } p2 ? ((q.Perc - p2) * 100).ToString("+0.0;-0.0;0.0", IndexModel.It) : "")</td>
+              }
+            </tr>
+          }
+          <tr class="tot"><td>Totale</td><td>@IndexModel.Num(t.Righe.Sum(q => q.Ordini))</td><td>@IndexModel.Perc(1)</td>@if (!Model.SoloFirmati) { <td>@IndexModel.Num(t.Righe.Sum(q => q.Firmati))</td> }@if (conPiano) { <td></td><td></td> }</tr>
+          </tbody>
+        </table>
+        </div>
+      }
+
+      var servizi = ArchivioOrdiniReali.Servizi.Where(x => tutti.Any(g => g.Servizio == x)).Concat(tutti.Select(g => g.Servizio).Where(x => !ArchivioOrdiniReali.Servizi.Contains(x)).Distinct()).ToList();
+      var tecs = ArchivioOrdiniReali.Tecnologie.Where(x => tutti.Any(g => g.Tecnologia == x)).Concat(tutti.Select(g => g.Tecnologia).Where(x => !ArchivioOrdiniReali.Tecnologie.Contains(x)).Distinct()).ToList();
+      <h2>Servizio per tecnologia</h2>
+      <div class="bp-tab">
+      <table class="elenco bp">
+        <thead><tr><th>Servizio</th>@foreach (var x in tecs) { <th>@x</th> }<th>Totale</th></tr></thead>
+        <tbody>
+        @foreach (var sv in servizi)
+        {
+          var riga = tutti.Where(g => g.Servizio == sv).ToList();
+          var n = riga.Sum(g => g.Ordini);
+          <tr><td>@sv</td>@foreach (var x in tecs) { var c = riga.Where(g => g.Tecnologia == x).Sum(g => g.Ordini); <td>@(c == 0 ? "" : $"{IndexModel.Num(c)} ({IndexModel.Perc((double)c / n)})")</td> }<td>@IndexModel.Num(n)</td></tr>
+        }
+        </tbody>
+      </table>
+      </div>
+      <p class="meta">Tra parentesi la quota della tecnologia sugli ordini di quel servizio, da confrontare con il mix della scheda Variabili. Nel piano FTTH comprende FiberCop GPON, FiberCop XGS-PON e Open Fiber; FTTH CD è l'area bianca.</p>
+    }
+  }
 }
 
 @if (sch == "variabili")

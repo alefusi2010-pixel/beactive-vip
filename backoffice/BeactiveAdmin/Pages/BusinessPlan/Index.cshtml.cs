@@ -7,10 +7,10 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 namespace BeactiveAdmin.Pages.BusinessPlan;
 
 /// <summary>Business plan dei 4 servizi: variabili modificabili (nel database) e risultati ricalcolati a ogni apertura.</summary>
-public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogger<IndexModel> log) : PageModel
+public class IndexModel(ArchivioBusinessPlan archivio, ArchivioOrdiniReali ordini, Registro registro, ILogger<IndexModel> log) : PageModel
 {
     public static readonly CultureInfo It = CultureInfo.GetCultureInfo("it-IT");
-    public static readonly string[] Schede = ["riepilogo", "margini", "piano", "variabili", "versioni"];
+    public static readonly string[] Schede = ["riepilogo", "margini", "piano", "reali", "variabili", "versioni"];
 
     [BindProperty(SupportsGet = true)] public string? Scheda { get; set; }
     public string SchedaAttiva => Schede.Contains(Scheda) ? Scheda! : "riepilogo";
@@ -20,6 +20,60 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
     public List<string> Avvisi { get; private set; } = [];
     public List<ArchivioBusinessPlan.Versione> Versioni { get; private set; } = [];
     public string Link(string scheda) => Url.Page("/BusinessPlan/Index", new { scheda })!;
+
+    // ---------- dati reali (ordini dello shop) ----------
+
+    [BindProperty(SupportsGet = true)] public DateOnly? Da { get; set; }
+    [BindProperty(SupportsGet = true)] public DateOnly? A { get; set; }
+    [BindProperty(SupportsGet = true)] public bool SoloFirmati { get; set; }
+    public bool OrdiniDisponibili { get; private set; }
+    public ArchivioOrdiniReali.Risultato? Reali { get; private set; }
+
+    /// <summary>Una riga di distribuzione: ordini reali e quota, con la quota prevista dal piano (anno 1) se c'è.</summary>
+    public sealed record Quota(string Voce, int Ordini, double Perc, int Firmati, double? Piano);
+
+    public List<Quota> Distribuzione(Func<ArchivioOrdiniReali.Gruppo, string> chiave, IEnumerable<string> ordine, Dictionary<string, double>? piano = null)
+    {
+        var g = (Reali?.Gruppi ?? []).Where(x => !SoloFirmati || x.Firmato).ToList();
+        var tot = g.Sum(x => x.Ordini);
+        var voci = ordine.Where(v => piano?.ContainsKey(v) == true || g.Any(x => chiave(x) == v))
+            .Concat(g.Select(chiave).Where(v => !ordine.Contains(v)).Distinct().OrderBy(v => v == ArchivioOrdiniReali.NonIndicato).ThenBy(v => v));
+        return voci.Select(v =>
+        {
+            var n = g.Where(x => chiave(x) == v).Sum(x => x.Ordini);
+            var f = g.Where(x => chiave(x) == v && x.Firmato).Sum(x => x.Ordini);
+            return new Quota(v, n, tot == 0 ? 0 : (double)n / tot, f, piano is not null && piano.TryGetValue(v, out var pv) ? pv : null);
+        }).ToList();
+    }
+
+    /// <summary>Gruppo della tecnologia del piano con le stesse voci dello shop: FTTC, FTTH, FTTH CD (area bianca).</summary>
+    public static string GruppoTecnologia(TecnologiaBp t) =>
+        t.AreaBianca ? "FTTH CD" : t.Nome.Contains("FTTC", StringComparison.OrdinalIgnoreCase) ? "FTTC"
+        : t.Nome.Contains("FTTH", StringComparison.OrdinalIgnoreCase) ? "FTTH" : $"{t.Codice} {t.Nome}".Trim();
+
+    /// <summary>Quote dei nuovi clienti del primo anno del piano, per servizio.</summary>
+    public static Dictionary<string, double> PianoServizi(VariabiliBp v)
+    {
+        var tot = v.Servizi.Sum(s => s.Nuovi[0]);
+        return v.Servizi.Select((s, i) => (Nome: i < 4 ? ArchivioOrdiniReali.Servizi[i] : s.Nome, s.Nuovi[0]))
+            .GroupBy(x => x.Nome).ToDictionary(x => x.Key, x => tot == 0 ? 0 : x.Sum(y => y.Item2) / tot);
+    }
+
+    /// <summary>Quote dei nuovi clienti del primo anno del piano, per tecnologia (mix per servizio pesato sui nuovi).</summary>
+    public static Dictionary<string, double> PianoTecnologie(VariabiliBp v)
+    {
+        var d = new Dictionary<string, double>();
+        double tot = 0;
+        foreach (var s in v.Servizi)
+            for (var t = 0; t < v.Tecnologie.Count && t < s.Mix.Length; t++)
+            {
+                var n = s.Nuovi[0] * s.Mix[t];
+                if (n <= 0) continue;
+                var k = GruppoTecnologia(v.Tecnologie[t]);
+                d[k] = d.GetValueOrDefault(k) + n; tot += n;
+            }
+        return d.ToDictionary(x => x.Key, x => tot == 0 ? 0 : x.Value / tot);
+    }
 
     // ---------- campi del modulo ----------
 
@@ -142,6 +196,11 @@ public class IndexModel(ArchivioBusinessPlan archivio, Registro registro, ILogge
         R = CalcoloBp.Calcola(Stato.Variabili);
         Avvisi = Stato.Variabili.Avvisi();
         if (SchedaAttiva == "versioni") Versioni = await archivio.Versioni(ct);
+        if (SchedaAttiva == "reali")
+        {
+            OrdiniDisponibili = ordini.Disponibile;
+            if (OrdiniDisponibili) Reali = await ordini.Leggi(Da, A?.AddDays(1), ct);
+        }
     }
 
     /// <summary>Piano mensile in CSV (separatore ; e virgola decimale, si apre direttamente in Excel).</summary>
