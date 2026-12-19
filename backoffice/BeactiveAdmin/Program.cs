@@ -19,7 +19,6 @@ var builder = WebApplication.CreateBuilder(args);
 // La cartella si legge DOPO le variabili BEACTIVEADMIN_ dell'application pool (ogni pool ha la sua:
 // config-api, config-produzione...), altrimenti vincerebbe quella di appsettings.json, che è dell'anteprima.
 // percorso.json: chiave dello shop (Percorso:ChiaveShop) scritta dalla pubblicazione dal secret GitHub SHOP_STATISTICHE_CHIAVE
-// e chiave di lettura ordini (Percorso:ChiaveOrdini) dal secret SHOP_ORDINI_CHIAVE
 builder.Configuration.AddJsonFile(Path.Combine(AppContext.BaseDirectory, "percorso.json"), optional: true, reloadOnChange: false);
 builder.Configuration.AddEnvironmentVariables("BEACTIVEADMIN_");
 var cartella = builder.Configuration["Admin:CartellaConfig"] ?? @"C:\BeactiveVIP-admin\config";
@@ -259,15 +258,13 @@ app.MapPost("/api/shop/statistiche", async (HttpContext ctx, ArchivioShop archiv
 }).AllowAnonymous().DisableAntiforgery();
 
 // Ordini FiberEvolution BeActive arrivati con le statistiche dello shop, per il controllo automatico ogni 2 ore
-// (Claude legge da qui e avvisa nel progetto). Niente login: vale la chiave Percorso:ChiaveOrdini, in
-// "Authorization: Bearer <chiave>" oppure nell'header X-Chiave-Ordini. ?giorni=1..14 (predefinito 3).
+// (workflow GitHub "Controllo ordini"). Niente login: vale la stessa chiave dello shop, Percorso:ChiaveShop
+// (secret GitHub SHOP_STATISTICHE_CHIAVE), nell'header X-Chiave-Shop. ?giorni=1..14 (predefinito 3).
 app.MapGet("/api/shop/ordini", async (HttpContext ctx, ArchivioShop archivio, IOptionsMonitor<OpzioniPercorso> opz, int? giorni, CancellationToken ct) =>
 {
-    var chiave = opz.CurrentValue.ChiaveOrdini;
-    var auth = ctx.Request.Headers.Authorization.ToString();
-    var data = auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) ? auth[7..].Trim() : ctx.Request.Headers["X-Chiave-Ordini"].ToString();
-    if (string.IsNullOrEmpty(chiave) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
-            System.Text.Encoding.UTF8.GetBytes(data), System.Text.Encoding.UTF8.GetBytes(chiave)))
+    var chiave = opz.CurrentValue.ChiaveShop;
+    var data = System.Text.Encoding.UTF8.GetBytes(ctx.Request.Headers["X-Chiave-Shop"].ToString());
+    if (string.IsNullOrEmpty(chiave) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(data, System.Text.Encoding.UTF8.GetBytes(chiave)))
         return Results.StatusCode(StatusCodes.Status401Unauthorized);
     if (!archivio.Disponibile) return Results.Json(new { errore = "Tabella ShopNavigazione assente" }, statusCode: StatusCodes.Status503ServiceUnavailable);
     var ordini = await archivio.OrdiniRecentiAsync(Math.Clamp(giorni ?? 3, 1, 14), ct);

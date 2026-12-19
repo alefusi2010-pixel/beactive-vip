@@ -22,9 +22,6 @@ public sealed class OpzioniPercorso
 {
     /// <summary>Chiave condivisa con lo shop (header X-Chiave-Shop). Vuota = ricezione spenta.</summary>
     public string? ChiaveShop { get; set; }
-    /// <summary>Chiave per leggere gli ordini recenti (GET /api/shop/ordini, header Authorization: Bearer o X-Chiave-Ordini),
-    /// usata dal controllo automatico dei nuovi ordini ogni 2 ore. Vuota = lettura spenta.</summary>
-    public string? ChiaveOrdini { get; set; }
     /// <summary>Cartella dei log di IIS (una sottocartella W3SVC&lt;id&gt; per sito).</summary>
     public string RadiceLogIis { get; set; } = @"C:\inetpub\logs\LogFiles";
     /// <summary>Siti da mostrare (nome e cartella dei log). Vuoto = tutte le cartelle W3SVC*, con il nome del sito IIS se leggibile.</summary>

@@ -28,18 +28,16 @@ jobs:
         env:
           # chiave con cui lo shop invia le statistiche alla pagina Percorso utenti (InvioVip_Chiave nel Web.config dello shop)
           SHOP_STATISTICHE_CHIAVE: ${{ secrets.SHOP_STATISTICHE_CHIAVE }}
-          # chiave con cui il controllo automatico legge i nuovi ordini (GET /admin/api/shop/ordini)
-          SHOP_ORDINI_CHIAVE: ${{ secrets.SHOP_ORDINI_CHIAVE }}
         run: |
           dotnet publish backoffice/BeactiveAdmin/BeactiveAdmin.csproj -c Release -o out -nologo
           test -f out/BeactiveAdmin.dll && test -f out/web.config
           ! grep -ri '"TokenGitHub": *"[^"]' out/appsettings.json
-          if [ -n "$SHOP_STATISTICHE_CHIAVE" ] || [ -n "$SHOP_ORDINI_CHIAVE" ]; then
-            python3 -c 'import json,os; p={k: os.environ[v] for k, v in (("ChiaveShop", "SHOP_STATISTICHE_CHIAVE"), ("ChiaveOrdini", "SHOP_ORDINI_CHIAVE")) if os.environ.get(v)}; json.dump({"Percorso": p}, open("out/percorso.json", "w"))'
-            echo "Chiavi incluse in percorso.json."
+          if [ -n "$SHOP_STATISTICHE_CHIAVE" ]; then
+            python3 -c 'import json,os; json.dump({"Percorso": {"ChiaveShop": os.environ["SHOP_STATISTICHE_CHIAVE"]}}, open("out/percorso.json", "w"))'
+            echo "Chiave dello shop inclusa (percorso.json)."
+          else
+            echo "::notice::Secret SHOP_STATISTICHE_CHIAVE assente: la pagina Percorso utenti non riceve le statistiche dello shop."
           fi
-          [ -n "$SHOP_STATISTICHE_CHIAVE" ] || echo "::notice::Secret SHOP_STATISTICHE_CHIAVE assente: la pagina Percorso utenti non riceve le statistiche dello shop."
-          [ -n "$SHOP_ORDINI_CHIAVE" ] || echo "::notice::Secret SHOP_ORDINI_CHIAVE assente: lettura dei nuovi ordini spenta."
           cd out && zip -qr ../admin.zip .
 
       - name: Verifica secret
