@@ -116,6 +116,7 @@ builder.Services.AddHttpClient<Assistente>();
 builder.Services.AddMemoryCache(o => o.SizeLimit = 20_000);
 builder.Services.AddHttpClient<Indirizzi>();
 builder.Services.AddSingleton<ArchivioShop>();
+builder.Services.AddSingleton<ArchivioOrdiniReali>();
 builder.Services.AddSingleton<LogIis>();
 builder.Services.Configure<Microsoft.AspNetCore.Http.Features.FormOptions>(o => o.MultipartBodyLengthLimit = 6 * 1024 * 1024);
 

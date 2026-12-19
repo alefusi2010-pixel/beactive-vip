@@ -21,3 +21,13 @@ Sezione **Business plan** del back office (`/admin/BusinessPlan`, solo amministr
 ## Installazione
 
 Una volta sul server, per creare le tabelle: `deploy\setup-admin.ps1 -Database`. Finché le tabelle mancano, la pagina lo segnala.
+
+## Dati reali
+
+La scheda **Dati reali** mostra come si sono distribuiti gli ordini fatti nello shop, per tipo di servizio, tecnologia e tipo di pagamento, con un filtro per periodo e la possibilità di contare solo i contratti firmati. Accanto alle quote reali di servizio e tecnologia c'è la quota prevista dal piano per i nuovi clienti del primo anno (Vendite: nuovi clienti e mix per tecnologia).
+
+Fonte: `dbo.ShopNavigazione` (le statistiche che lo shop invia al back office), righe con `Ordine = 1`. Codice in `backoffice/BeactiveAdmin/Servizi/OrdiniReali.cs`.
+
+- **Servizio e tecnologia:** dopo la verifica di copertura lo shop scrive in `TipoServizio` «offerta + tecnologia» (es. `IPER FTTH`, `FULL FTTH CD`, `BASE FTTC`; `Shop_Plus.aspx.cs`). PLUS è la vecchia offerta Plus.
+- **Tecnologie del piano:** lo shop distingue solo FTTC, FTTH e FTTH CD; nel confronto le tecnologie del piano si raggruppano così: area bianca → FTTH CD, nome con FTTC → FTTC, nome con FTTH → FTTH (FiberCop GPON, FiberCop XGS-PON e Open Fiber insieme).
+- **Pagamento:** `TipoPagamento` è l'ID del metodo dello shop: 1 carta di credito, 2 bonifico, 9 bonifico prova 4 mesi, 10 addebito su conto (SDD), 18 PayPal, 20 carta con pagamento anticipato; gli altri ID si mostrano come «Metodo n. X».
