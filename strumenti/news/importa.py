@@ -173,9 +173,15 @@ SOGLIA = int(os.environ.get('SOGLIA', '36'))
 LIMITE_RECENTI = (date.today() - timedelta(days=int(os.environ.get('RECENTI', '60')))).isoformat()
 
 
+# news con keyword a potenziale scelte con Search Console (docs/LINK-INTERNI.md): restano sempre indicizzabili
+DA_INDICIZZARE = {x['chiave'] for x in json.loads((ROOT / 'strumenti/news/modelli/da-indicizzare.json').read_text(encoding='utf-8'))['news']}
+
+
 def noindex(n):
     if not CLIC:
         return None
+    if f"{n['categoria']}/{n['slug']}" in DA_INDICIZZARE:
+        return False
     if n.get('data') and n['data'] >= LIMITE_RECENTI:
         return False
     return CLIC.get(f"/news/{n['categoria']}/{n['slug']}/", 0) < SOGLIA

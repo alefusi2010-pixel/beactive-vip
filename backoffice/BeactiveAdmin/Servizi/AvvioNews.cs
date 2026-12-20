@@ -7,7 +7,7 @@ namespace BeactiveAdmin.Servizi;
 /// del repository (contenuti/news), poi legge le news in memoria e rigenera le pagine.
 /// Così la prima apertura del back office non aspetta, e dopo ogni pubblicazione del back office
 /// le pagine news tornano allineate ai modelli e al foglio di stile del sito.</summary>
-public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, GitHub gh, Database db, IOptions<Opzioni> opzioni, ILogger<AvvioNews> log) : BackgroundService
+public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, GitHub gh, Database db, Registro registro, IOptions<Opzioni> opzioni, ILogger<AvvioNews> log) : BackgroundService
 {
     public const string CartellaGitHub = "contenuti/news";
 
@@ -83,33 +83,43 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
     }
 
     /// <summary>News in noindex scelte con Search Console (ModelliNews/da-indicizzare.json): diventano indicizzabili
-    /// una volta sola. Le chiavi già trattate restano nell'impostazione "indicizzateDaSearchConsole",
-    /// così un noindex rimesso dal back office non viene tolto di nuovo alla pubblicazione successiva.</summary>
+    /// una volta per ogni "versione" del file. La versione già applicata resta nell'impostazione "indicizzateDaSearchConsole",
+    /// così un noindex rimesso dal back office non viene tolto di nuovo alla pubblicazione successiva.
+    /// Anche i file del repository (contenuti/news) hanno noindex false: l'importazione dal repository non lo rimette.
+    /// L'esito va nel Registro del back office.</summary>
     async Task RendiIndicizzabili(CancellationToken ct)
     {
         var file = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "da-indicizzare.json");
-        if (!File.Exists(file)) return;
-        var chiavi = (JsonNode.Parse(await File.ReadAllTextAsync(file, ct))?["news"]?.AsArray() ?? [])
+        if (!File.Exists(file)) { log.LogWarning("News da indicizzare: manca {File}", file); return; }
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(file, ct));
+        var versione = json?["versione"]?.GetValue<string>() ?? "";
+        var chiavi = (json?["news"]?.AsArray() ?? [])
             .Select(n => n?["chiave"]?.GetValue<string>()).OfType<string>().ToList();
-        var fatte = ((await archivio.Impostazione("indicizzateDaSearchConsole", ct))?.AsArray() ?? [])
-            .Select(n => n?.GetValue<string>()).OfType<string>().ToHashSet(StringComparer.Ordinal);
-        var nuove = chiavi.Where(c => !fatte.Contains(c)).ToList();
-        if (nuove.Count == 0) return;
+        if (chiavi.Count == 0) return;
+        var fatta = (await archivio.Impostazione("indicizzateDaSearchConsole", ct)) as JsonObject;
+        if (fatta?["versione"]?.GetValue<string>() == versione) return;
         var (news, _) = await archivio.Leggi(false, ct);
-        var perChiave = news.GroupBy(n => n.Chiave).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-        var cambiate = 0;
-        foreach (var c in nuove)
+        var perChiave = news.GroupBy(n => n.Chiave, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        int cambiate = 0, giaIndicizzabili = 0, mancanti = 0;
+        foreach (var c in chiavi)
         {
-            if (!perChiave.TryGetValue(c, out var n) || !n.NonIndicizzata) continue;
+            if (!perChiave.TryGetValue(c, out var n)) { mancanti++; continue; }
+            if (!n.NonIndicizzata) { giaIndicizzabili++; continue; }
             var dati = n.Dati.DeepClone().AsObject();
             dati.Remove("noindex");
             await archivio.Salva(dati, n.Chiave, "Search Console", ct);
             cambiate++;
         }
-        fatte.UnionWith(nuove);
-        await archivio.SalvaImpostazione("indicizzateDaSearchConsole", new JsonArray(fatte.Order(StringComparer.Ordinal).Select(c => (JsonNode)JsonValue.Create(c)!).ToArray()), ct);
+        await archivio.SalvaImpostazione("indicizzateDaSearchConsole", new JsonObject
+        {
+            ["versione"] = versione,
+            ["applicata"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+            ["chiavi"] = new JsonArray(chiavi.Select(k => (JsonNode)JsonValue.Create(k)!).ToArray()),
+        }, ct);
         if (cambiate > 0) await archivio.Leggi(true, ct);
-        log.LogInformation("News rese indicizzabili da Search Console: {N}", cambiate);
+        var esito = $"news rese indicizzabili da Search Console ({versione}): {cambiate} tolte dal noindex, {giaIndicizzabili} già indicizzabili, {mancanti} non trovate";
+        registro.Scrivi("sistema", esito);
+        log.LogInformation("{Esito}", esito);
     }
 
     /// <summary>Copia una tantum le news e le impostazioni dai file del repository nella tabella.</summary>
