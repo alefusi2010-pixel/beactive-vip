@@ -307,6 +307,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
 
         // articoli
         var tplArt = Modello("articolo.html");
+        // link interni automatici verso le pagine da spingere (keyword scelte con Search Console)
+        var linkInterni = LinkInterni.DaFile(Path.Combine(env.ContentRootPath, "ModelliNews", "link-interni.json"), log);
         var titoliPerUrl = news.GroupBy(v => v.Url.ToLowerInvariant()).ToDictionary(g => g.Key, g => TitoloVoce(g.First()));
         foreach (var n in news)
         {
@@ -333,7 +335,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 ["canonical"] = Base + CodificaUrl(n.Url),
                 ["briciole"] = Briciole(("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo.Length > 70 ? titolo[..70] : titolo, null)),
                 ["hero"] = hero,
-                ["corpo"] = AltImmaginiLinkate(n["corpo"] ?? "", titoliPerUrl),
+                ["corpo"] = linkInterni.Applica(AltImmaginiLinkate(n["corpo"] ?? "", titoliPerUrl), n.Url),
                 ["altre"] = boxAltre,
             });
         }

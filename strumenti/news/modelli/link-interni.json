@@ -1,0 +1,66 @@
+{
+  "nota": "Link interni automatici nelle news e nelle guide (blog). Scelti con Search Console, ultimi 90 giorni al 18/12/2026: per ogni pagina da spingere, le keyword con molte impressioni e posizione da migliorare. Il generatore mette al massimo 'massimoPerPagina' link per pagina, uno per destinazione, sulla prima ricorrenza della prima ancora trovata (in ordine di elenco), mai dentro link, titoli o didascalie, e salta le destinazioni già linkate nel testo. Docs: docs/LINK-INTERNI.md",
+  "massimoPerPagina": 3,
+  "regole": [
+    {
+      "url": "/internet-senza-linea-telefonica/",
+      "gsc": "offerte fibra casa senza telefono 8.569 impr. pos. 8,2; internet casa senza linea fissa più conveniente 2.558 pos. 5,2; internet senza linea fissa 2.172 pos. 9,1",
+      "ancore": ["offerte internet casa senza telefono", "offerte fibra casa senza telefono", "internet casa senza linea fissa", "internet senza linea telefonica", "internet senza linea fissa", "fibra senza telefono fisso", "senza linea telefonica fissa", "senza linea telefonica", "senza linea fissa", "senza telefono fisso"]
+    },
+    {
+      "url": "/offerte-fibra/offerte-fibra-casa/",
+      "gsc": "offerte fibra casa 2.568 impr. pos. 22,7; offerte fibra 2.588 pos. 22,2; offerta fibra 1.497 pos. 29,2; fibra casa 1.213 pos. 26,6",
+      "ancore": ["offerte fibra casa", "offerta fibra casa", "offerte fibra per la casa", "offerte fibra", "offerta fibra", "offerte in fibra", "offerta in fibra", "fibra a casa", "fibra in casa", "fibra casa"]
+    },
+    {
+      "url": "/offerte-internet-casa/",
+      "gsc": "offerte internet casa 3.796 impr. pos. 22,0; internet casa 2.775 pos. 17,7; offerta internet casa 1.315 pos. 22,3",
+      "ancore": ["offerte internet casa", "offerta internet casa", "offerte internet", "internet casa", "internet a casa", "internet in casa", "internet di casa", "connessione di casa"]
+    },
+    {
+      "url": "/verifica-copertura/verifica-copertura-fibra/",
+      "gsc": "verifica copertura fibra 3.517 impr. pos. 18,7; copertura fibra 2.959 pos. 22,7",
+      "ancore": ["verifica copertura fibra", "verifica della copertura", "verificare la copertura", "verifica la copertura", "verifica copertura", "copertura fibra", "copertura della fibra"]
+    },
+    {
+      "url": "/verifica-copertura/copertura-open-fiber/",
+      "gsc": "open fiber copertura 7.775 impr. pos. 9,7; openfiber copertura 6.168 pos. 9,3",
+      "ancore": ["copertura open fiber", "copertura di open fiber"]
+    },
+    {
+      "url": "/wi-fi-casa/",
+      "gsc": "wifi casa 2.389 impr. pos. 18,2; offerte wifi casa 2.928 pos. 18,9; mesh network 3.813 pos. 6,1",
+      "ancore": ["wi-fi casa", "wifi casa", "wi-fi di casa", "wifi di casa", "wi-fi in tutta la casa", "rete mesh", "sistema mesh", "sistemi mesh"]
+    },
+    {
+      "url": "/offerte-open-fiber/",
+      "gsc": "open fiber 2.924 impr. pos. 9,2; open fiber offerte 671 pos. 4,3",
+      "ancore": ["offerte open fiber", "rete open fiber", "open fiber"]
+    },
+    {
+      "url": "/copertura-fibra-comuni/",
+      "gsc": "aree bianche 300 impr. pos. 6,4; aree bianche fibra mappa pos. 14,8",
+      "ancore": ["aree bianche", "area bianca"]
+    },
+    {
+      "url": "/gaming-online/",
+      "gsc": "fibra gaming 242 impr. pos. 22,3; fibra per gaming pos. 19,3; internet gaming pos. 15,8",
+      "ancore": ["fibra per il gaming", "gaming online", "gaming on line", "cloud gaming"]
+    },
+    {
+      "url": "/streaming-online/",
+      "gsc": "streaming 580 impr. pos. 50,7; streaming online pos. 29,0",
+      "ancore": ["streaming in 4k", "streaming 4k", "streaming online"]
+    },
+    {
+      "url": "/offerta-internet-casa-plus/",
+      "gsc": "pagina di IperFiber: fibra 2,5 Giga",
+      "ancore": ["fibra 2,5 giga", "fibra a 2,5 giga", "fino a 2,5 giga"]
+    },
+    {
+      "url": "/",
+      "gsc": "internet casa più economico 3.762 impr. pos. 5,7; fibra più economica 2.301 pos. 11,2 (posiziona la home)",
+      "ancore": ["internet casa più economico", "fibra più economica", "fibra economica"]
+    }
+  ]
+}
