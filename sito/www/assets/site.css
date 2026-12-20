@@ -910,3 +910,14 @@ main#main:has(> .pro-band.pg-band){display:block}
 .app-store .btn small{font-weight:500;font-size:13px;opacity:.85}
 .app-store-nota{font-size:15px!important;margin-top:14px}
 .app-store-nota a{color:#7fd8ea}
+
+/* Menu: sottomenu Offerte */
+.nav-drop{position:relative;display:inline-flex;padding-bottom:10px;margin-bottom:-10px}
+.nav-sub{display:none;position:absolute;top:100%;left:-16px;z-index:60;min-width:240px;padding:8px 0;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 24px rgba(20,48,58,.12)}
+.nav-drop:hover .nav-sub,.nav-drop:focus-within .nav-sub{display:block}
+.main-nav .nav-sub a{display:block;padding:9px 16px;font-weight:500;white-space:nowrap}
+@media (max-width:720px){
+  .site-header .nav-drop,.site-header .nav-sub{display:contents}
+  .site-header .nav-drop>a{display:none}
+  .site-header .main-nav .nav-sub a{padding:11px 0;font-weight:600;white-space:normal}
+}
