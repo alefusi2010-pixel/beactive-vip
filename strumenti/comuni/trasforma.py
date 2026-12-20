@@ -149,7 +149,7 @@ NOTE_OFF = ('Prezzi IVA inclusa, riservati ai comuni in area bianca. Attivazione
 
 # ---------- menu ----------
 NAV = ('<nav aria-label="Menu principale">\n'
-       '      <a href="/offerte-internet-casa/">Offerte</a>\n'
+       '      <span class="nav-drop"><a href="/offerte-internet-casa/">Offerte</a><span class="nav-sub"><a href="/offerte-internet-casa/">Offerte internet casa</a><a href="/offerte-fibra/offerte-fibra-casa/">Offerte fibra</a><a href="/internet-senza-linea-telefonica/">Internet senza telefono</a><a href="/wi-fi-casa/">Wi-Fi casa</a></span></span>\n'
        '      <a href="/verifica-copertura/verifica-copertura-fibra/">Copertura</a>\n'
        '      <a href="/copertura-fibra-comuni/">Comuni aree bianche</a>\n'
        '      <a href="/news/">Guide e news</a>\n'

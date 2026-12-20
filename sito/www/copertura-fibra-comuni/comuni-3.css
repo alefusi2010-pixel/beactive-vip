@@ -270,3 +270,9 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .offerta .prezzo{white-space:nowrap}
 .offerta .prezzo small{font-size:22px}
 .offerta .btn{font-size:17px}
+
+/* Menu: sottomenu Offerte */
+.top .nav-drop{position:relative;display:inline-flex;padding-bottom:10px;margin-bottom:-10px}
+.top .nav-sub{display:none;position:absolute;top:100%;left:-16px;z-index:60;min-width:240px;padding:8px 0;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:12px;box-shadow:0 12px 24px rgba(20,48,58,.12)}
+.top .nav-drop:hover .nav-sub,.top .nav-drop:focus-within .nav-sub{display:block}
+.top .nav-sub a{display:block;padding:9px 16px;white-space:nowrap}
