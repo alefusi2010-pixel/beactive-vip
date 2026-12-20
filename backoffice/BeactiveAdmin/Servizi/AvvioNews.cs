@@ -45,6 +45,7 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
                         }
                     }
                 }
+                await RendiIndicizzabili(ct);
                 await generatore.GeneraTutto(ct);
                 await SeguiFoglioDiStile(ct);
                 return;
@@ -79,6 +80,36 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
             try { await generatore.GeneraTutto(ct); }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Rigenerazione news dopo l'aggiornamento del sito non riuscita"); }
         }
+    }
+
+    /// <summary>News in noindex scelte con Search Console (ModelliNews/da-indicizzare.json): diventano indicizzabili
+    /// una volta sola. Le chiavi già trattate restano nell'impostazione "indicizzateDaSearchConsole",
+    /// così un noindex rimesso dal back office non viene tolto di nuovo alla pubblicazione successiva.</summary>
+    async Task RendiIndicizzabili(CancellationToken ct)
+    {
+        var file = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "da-indicizzare.json");
+        if (!File.Exists(file)) return;
+        var chiavi = (JsonNode.Parse(await File.ReadAllTextAsync(file, ct))?["news"]?.AsArray() ?? [])
+            .Select(n => n?["chiave"]?.GetValue<string>()).OfType<string>().ToList();
+        var fatte = ((await archivio.Impostazione("indicizzateDaSearchConsole", ct))?.AsArray() ?? [])
+            .Select(n => n?.GetValue<string>()).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var nuove = chiavi.Where(c => !fatte.Contains(c)).ToList();
+        if (nuove.Count == 0) return;
+        var (news, _) = await archivio.Leggi(false, ct);
+        var perChiave = news.GroupBy(n => n.Chiave).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var cambiate = 0;
+        foreach (var c in nuove)
+        {
+            if (!perChiave.TryGetValue(c, out var n) || !n.NonIndicizzata) continue;
+            var dati = n.Dati.DeepClone().AsObject();
+            dati.Remove("noindex");
+            await archivio.Salva(dati, n.Chiave, "Search Console", ct);
+            cambiate++;
+        }
+        fatte.UnionWith(nuove);
+        await archivio.SalvaImpostazione("indicizzateDaSearchConsole", new JsonArray(fatte.Order(StringComparer.Ordinal).Select(c => (JsonNode)JsonValue.Create(c)!).ToArray()), ct);
+        if (cambiate > 0) await archivio.Leggi(true, ct);
+        log.LogInformation("News rese indicizzabili da Search Console: {N}", cambiate);
     }
 
     /// <summary>Copia una tantum le news e le impostazioni dai file del repository nella tabella.</summary>

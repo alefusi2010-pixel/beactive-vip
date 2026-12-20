@@ -16,6 +16,7 @@ Il back office (`/admin`) serve a scrivere, modificare, togliere dal sito ed eli
 - **La pubblicazione del sito non tocca** le cartelle `news` e `img_news` (robocopy con `/XD news img_news`).
 - **Le immagini caricate** sono servite su `/img_news/…`, lo stesso percorso delle immagini attuali.
 - **Le news in bozza** non vengono pubblicate. Le news nuove finiscono in cima all'elenco della loro categoria, nel riquadro "Altre news" e nella pagina `/news/`.
+- **Link interni automatici:** nel testo delle news il generatore aggiunge fino a 3 link verso le pagine commerciali da spingere, con le keyword di Search Console come ancora; alla prima esecuzione toglie il noindex alle news con keyword a potenziale. Vedi `docs/LINK-INTERNI.md`.
 - **La grafica delle pagine news** (header, footer, offerte) viene dai modelli in `strumenti/news/modelli/`, pubblicati con il back office.
 - **Avvio rapido:** l'application pool non si spegne dopo 20 minuti di inattività e si precarica dopo ogni riavvio; le news si leggono dal database in background all'avvio.
 

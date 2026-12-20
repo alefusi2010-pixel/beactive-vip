@@ -7,6 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { leggiRegole, applicaLinkInterni } from './strumenti/link-interni.mjs';
 import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiornaVersioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
@@ -73,6 +74,19 @@ const consenso = tagConsenso(OUT);
 const copertura = tagCopertura(OUT);
 const provenienza = tagProvenienza(OUT);
 
+// Link interni automatici nelle guide del blog verso le pagine da spingere (stesse regole delle news, scelte con Search Console).
+// Indirizzi assoluti di www.beactive.it: fixLinks li rende relativi se la pagina è in questo sito.
+const regoleLink = leggiRegole(join(ROOT, 'strumenti', 'news', 'modelli', 'link-interni.json'));
+regoleLink.regole = regoleLink.regole.map((r) => ({ ...r, url: WWW + r.url }));
+function linkNelleGuide(html, url) {
+  const inizio = html.indexOf('<article class="article-body">');
+  if (inizio < 0) return html;
+  let fine = html.indexOf('<section class="comments"', inizio);
+  if (fine < 0) fine = html.indexOf('</article>', inizio);
+  if (fine < 0) return html;
+  return html.slice(0, inizio) + applicaLinkInterni(html.slice(inizio, fine), url, regoleLink) + html.slice(fine);
+}
+
 const files = walk(OUT).filter((f) => f.endsWith('.html'));
 const urls = [];
 // data dell'ultima modifica di ogni pagina (lastmod della sitemap): l'ultimo commit che ha cambiato il suo file in sito/www.
@@ -100,6 +114,7 @@ for (const f of files) {
   let html = readFileSync(f, 'utf8');
   // il canonical resta quello della pagina originale (fixLinks renderebbe relativi i link a pagine di questo sito)
   const canonical = (html.match(/<link rel="canonical" href="[^"]*">/) || [])[0];
+  if (isBlog) html = linkNelleGuide(html, BLOG + urlPath(f).slice('/blog'.length));
   html = fixLinks(html, isBlog);
   if (canonical) html = html.replace(/<link rel="canonical" href="[^"]*">/, canonical);
   if (PREVIEW) {
