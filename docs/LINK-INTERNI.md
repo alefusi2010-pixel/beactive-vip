@@ -19,7 +19,9 @@ Obiettivo: spingere su Google le pagine commerciali per le keyword che Search Co
 
 `strumenti/news/modelli/da-indicizzare.json` elenca le news in `noindex` (meno di 3 clic al mese nell'ultimo anno) che comunque compaiono su Google per keyword di fibra, Wi-Fi e connessione: almeno 300 impressioni e posizione media entro 20 negli ultimi 90 giorni.
 
-All'avvio del back office (cioè dopo la pubblicazione) il `noindex` di quelle news viene tolto una sola volta, con "Search Console" come autore della modifica. Le chiavi già trattate sono salvate nell'impostazione `indicizzateDaSearchConsole`. Se un redattore rimette il `noindex` dal back office, resta.
+All'avvio del back office (cioè dopo la pubblicazione) il `noindex` di quelle news viene tolto, con "Search Console" come autore della modifica, una volta per ogni valore di `versione` del file. La versione applicata è salvata nell'impostazione `indicizzateDaSearchConsole` e l'esito (quante tolte, già indicizzabili, non trovate) compare nel **Registro** del back office. Se un redattore rimette il `noindex` dal back office, resta; per riapplicare l'elenco basta cambiare `versione`.
+
+Anche i file in `contenuti/news` di quelle news hanno `noindex: false`, così il pulsante "Importa dal repository" del back office (che allinea il noindex ai file) non lo rimette, e `strumenti/news/importa.py` le lascia sempre indicizzabili.
 
 Le news rese indicizzabili entrano nella sitemap delle news e vengono segnalate a Bing con IndexNow come ogni news cambiata.
 

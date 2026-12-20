@@ -1,5 +1,6 @@
 {
-  "nota": "News in noindex (meno di 3 clic al mese nell'ultimo anno) che Search Console mostra per keyword di fibra, Wi-Fi e connessione: almeno 300 impressioni e posizione media entro 20 negli ultimi 90 giorni al 18/12/2026. All'avvio del back office diventano indicizzabili una volta sola: se poi un redattore rimette il noindex, resta. Docs: docs/LINK-INTERNI.md",
+  "versione": "2026-12-20b",
+  "nota": "News in noindex (meno di 3 clic al mese nell'ultimo anno) che Search Console mostra per keyword di fibra, Wi-Fi e connessione: almeno 300 impressioni e posizione media entro 20 negli ultimi 90 giorni al 18/12/2026. All'avvio del back office diventano indicizzabili una volta per versione del file (cambiare \"versione\" per riapplicarlo): se poi un redattore rimette il noindex, resta. Anche i file in contenuti/news hanno noindex false. Docs: docs/LINK-INTERNI.md",
   "news": [
     {"chiave": "web/Internet-per-una-seconda-casa-fibra,-FWA-o-SIM-dati", "impressioni": 5860, "clic": 39, "posizione": 8.9},
     {"chiave": "curiosity/Perche-la-connessione-rallenta-la-sera", "impressioni": 4497, "clic": 63, "posizione": 5.3},
