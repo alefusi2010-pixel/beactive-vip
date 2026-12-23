@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir -p /tmp/img_news
           git add -N contenuti/news
-          for f in $(git diff --name-only -- contenuti/news); do
+          for f in $(git -c core.quotePath=false diff --name-only -- contenuti/news); do
             python3 - "$f" >> /tmp/img.txt <<'PY'
           import json, re, sys, urllib.parse
           n = json.load(open(sys.argv[1], encoding='utf-8'))

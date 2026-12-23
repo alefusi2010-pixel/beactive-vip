@@ -1,7 +1,8 @@
-# News pubblicate sul vecchio server dopo l'ultima importazione (controllo del 15/12/2026)
-/news/curiosity/AI-e-sostenibilita-ambientale-un-uso-consapevole/
-/news/curiosity/Regali-di-Natale-con-Gemini-Perche-no/
-# /news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/  (404 anche sul vecchio server: tolta dal sito)
-/news/entertainment/Lera-delle-live-infinite-perche-la-fibra-e-strategica/
-/news/web/Che-cosa-sono-i-Distributed-Fiber-Optic-Sensing/
-/news/web/Perche-una-videochiamata-si-blocca-anche-con-1-Giga/
+# News pubblicate sul vecchio server dopo l'ultima importazione (controllo del 23/12/2026)
+/news/app/Auguri-di-Natale-a-distanza-Si-puo/
+/news/app/Jolly,-la-mascotte-di-Meta-Muse-sbarca-su-WhatsApp/
+# /news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/  (404 sul vecchio server il 15/12/2026)
+/news/device/Natale-tech-come-scegliere-i-device-giusti-senza-stress/
+/news/entertainment/Film-di-Natale-in-streaming-fibra,-divano-e-nientaltro/
+/news/social-network/Natale-sui-social-senza-intasare-lo-smartphone/
+/news/web/A-Natale-in-famiglia-sì,-ma-tutti-connessi/
