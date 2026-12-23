@@ -270,6 +270,18 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         static string Briciole(params (string T, string? U)[] voci) =>
             "<nav aria-label=\"Percorso\" class=\"crumbs wrap\"><ol>" + string.Concat(voci.Select(v => v.U != null
                 ? $"<li><a href=\"{v.U}\">{EscTesto(v.T)}</a></li>" : $"<li aria-current=\"page\">{EscTesto(v.T)}</li>")) + "</ol></nav>";
+        // lo stesso percorso per Google: BreadcrumbList in <head> (come aggiungiBriciole in strumenti/inserti.mjs);
+        // l'ultima voce è la pagina stessa, con il titolo intero anche quando quello visibile è accorciato
+        static string ConBriciole(string html, string canonical, params (string T, string? U)[] voci)
+        {
+            var elementi = new JsonArray();
+            foreach (var (t, u) in voci)
+                elementi.Add(new JsonObject { ["@type"] = "ListItem", ["position"] = elementi.Count + 1, ["name"] = Regex.Replace(t, @"\s+", " ").Trim(), ["item"] = u == null ? canonical : Base + u });
+            var dati = new JsonObject { ["@context"] = "https://schema.org", ["@type"] = "BreadcrumbList", ["itemListElement"] = elementi };
+            var fine = html.IndexOf("</head>", StringComparison.OrdinalIgnoreCase);
+            // ToJsonString codifica < e > come \u003C e \u003E: un titolo non può chiudere lo script
+            return fine < 0 ? html : html.Insert(fine, $"<script type=\"application/ld+json\">{dati.ToJsonString()}</script>\n");
+        }
 
         string TitoloVoce(Voce x) => x.Archivio ? x["titolo"] ?? "" : (Vero(x["titoloElenco"]) ? x["titoloElenco"]! : x["titolo"] ?? "");
         string DataBreveSenzaGiorno(string iso) { var d = Giorno(iso); return $"{d.Day} {Mesi[d.Month - 1]} {d.Year}"; }
@@ -323,7 +335,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 + "</div></section>";
             var altre = (elenchi.TryGetValue(catId, out var el) ? el : new()).Where(x => x.Url != n.Url).Take(6);
             var boxAltre = $"<div class=\"aside-box\"><p class=\"h\">Altre news {EscTesto(cat)}</p><ul>{string.Concat(altre.Select(x => $"<li><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></li>"))}</ul><p style=\"margin:12px 0 0\"><a href=\"/news/{catId}/\">Tutte le news {EscTesto(cat)} →</a></p></div>";
-            pagine[$"{catId}/{n["slug"]}"] = Riempi(tplArt, new()
+            pagine[$"{catId}/{n["slug"]}"] = ConBriciole(Riempi(tplArt, new()
             {
                 ["titoloSeo"] = EscTesta(Vero(n["titoloSeo"]) ? n["titoloSeo"] : titolo),
                 // senza descrizione: sottotitolo, altrimenti l'inizio del testo (Google mostra circa 155 caratteri)
@@ -337,7 +349,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 ["hero"] = hero,
                 ["corpo"] = linkInterni.Applica(AltImmaginiLinkate(n["corpo"] ?? "", titoliPerUrl), n.Url),
                 ["altre"] = boxAltre,
-            });
+            }), Base + CodificaUrl(n.Url), ("Home", "/"), ("News", "/news/"), (cat, $"/news/{catId}/"), (titolo, null));
         }
 
         // elenchi di categoria
@@ -345,7 +357,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         foreach (var c in cats)
         {
             var id = Str(c, "id")!;
-            pagine[id] = Riempi(tplEl, new()
+            pagine[id] = ConBriciole(Riempi(tplEl, new()
             {
                 ["titoloSeo"] = EscTesta(Str(c, "titoloSeo")),
                 ["metaDescrizione"] = Meta(Str(c, "descrizione")) + (Vero(Str(c, "robots")) ? $"<meta name=\"robots\" content=\"{EscTesta(Str(c, "robots"))}\">\n" : ""),
@@ -355,7 +367,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 ["intro"] = EscTesto($"Guide e notizie della categoria {Str(c, "nome")}: {elenchi[id].Count} articoli della redazione Beactive."),
                 ["bottoni"] = Bottoni(id),
                 ["schede"] = elenchi[id].Count == 0 ? "<p class=\"nx-vuoto\">Nessuna news in questa categoria, per ora.</p>" : Griglia(elenchi[id], 24, false),
-            });
+            }), $"{Base}/news/{id}/", ("Home", "/"), ("News", "/news/"), (Str(c, "nome") ?? id, null));
         }
 
         // Guide: articoli del blog (attivazione, servizio, assistenza) e configurazione del router, dalla tabella NewsImpostazioni
@@ -397,7 +409,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
               + string.Concat(tutteOrd.Skip(1).Take(5).Select(v => $"<li><a href=\"{v.Url}\">{EscTesto(TitoloVoce(v))}</a><span>{EscTesto(NomeCat(v["categoria"] ?? ""))}{(Vero(v["data"]) ? " · " + DataBreveSenzaGiorno(v["data"]!) : "")}</span></li>"))
               + "</ul></div></div>" + SezioneGuide() + "<h2 class=\"nx-tit\">Tutte le news</h2>" + Griglia(tutteOrd.Skip(1), 24, true);
         var voci = tutteOrd;
-        pagine[""] = Riempi(Modello("indice.html"), new()
+        pagine[""] = ConBriciole(Riempi(Modello("indice.html"), new()
         {
             ["titoloSeo"] = EscTesta(Str(indiceCfg, "titoloSeo")),
             ["metaDescrizione"] = Meta(Str(indiceCfg, "descrizione")),
@@ -407,7 +419,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             ["intro"] = "Guide pratiche e notizie su fibra, Wi-Fi, app e tecnologia, scritte dalla redazione Beactive.",
             ["bottoni"] = Bottoni(null) + (guide is { Count: > 0 } ? $"<a class=\"nx-chip nx-chip-g\" href=\"#guide\">Guide <span>{guide.Count}</span></a>" : ""),
             ["schede"] = schedeIndice,
-        });
+        }), $"{Base}/news/", ("Home", "/"), ("News", null));
 
         riepilogo = $"News: {news.Count} pagine, {cats.Count} elenchi, indice con {voci.Count} news";
         return pagine;

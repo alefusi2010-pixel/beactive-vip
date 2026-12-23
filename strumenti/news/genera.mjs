@@ -10,6 +10,7 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync, rmSync, statSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { aggiungiBriciole } from '../inserti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const CONT = join(ROOT, 'contenuti', 'news');
@@ -105,7 +106,7 @@ function schedaIndice(x) {
 function scrivi(rel, html) {
   const f = join(OUT, rel, 'index.html');
   mkdirSync(dirname(f), { recursive: true });
-  writeFileSync(f, html);
+  writeFileSync(f, aggiungiBriciole(html));
 }
 
 // --- pagine articolo
