@@ -258,6 +258,21 @@ app.MapPost("/api/shop/statistiche", async (HttpContext ctx, ArchivioShop archiv
     return Results.Json(new { ricevute = righe.Count, ultimoId = ultimo });
 }).AllowAnonymous().DisableAntiforgery();
 
+// Ordini FiberEvolution BeActive arrivati con le statistiche dello shop, per il controllo automatico ogni 2 ore
+// (workflow GitHub "Controllo ordini"). Niente login: vale la stessa chiave dello shop, Percorso:ChiaveShop
+// (secret GitHub SHOP_STATISTICHE_CHIAVE), nell'header X-Chiave-Shop. ?giorni=1..14 (predefinito 3).
+app.MapGet("/api/shop/ordini", async (HttpContext ctx, ArchivioShop archivio, IOptionsMonitor<OpzioniPercorso> opz, int? giorni, CancellationToken ct) =>
+{
+    var chiave = opz.CurrentValue.ChiaveShop;
+    var data = System.Text.Encoding.UTF8.GetBytes(ctx.Request.Headers["X-Chiave-Shop"].ToString());
+    if (string.IsNullOrEmpty(chiave) || !System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(data, System.Text.Encoding.UTF8.GetBytes(chiave)))
+        return Results.StatusCode(StatusCodes.Status401Unauthorized);
+    if (!archivio.Disponibile) return Results.Json(new { errore = "Tabella ShopNavigazione assente" }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    var ordini = await archivio.OrdiniRecentiAsync(Math.Clamp(giorni ?? 3, 1, 14), ct);
+    ctx.Response.Headers.CacheControl = "no-store";
+    return Results.Json(new { adesso = DateTime.UtcNow, ordini });
+}).AllowAnonymous();
+
 foreach (var prefisso in new[] { "/indirizzo", "/api/indirizzo" })
 {
     var g = app.MapGroup(prefisso).AllowAnonymous().RequireRateLimiting("indirizzi");
