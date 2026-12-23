@@ -88,3 +88,38 @@ export function aggiungiOpzioneGaming(html) {
   if (chiude < 0) return html;
   return html.slice(0, chiude + 4) + '\n' + opzioneGaming + html.slice(chiude + 4);
 }
+
+// Percorso ("briciole"): nelle pagine dei comuni si aggiunge Home al percorso visibile e in <head> va il BreadcrumbList
+// ricavato dal percorso visibile, così i due non possono divergere. Le pagine che hanno già un BreadcrumbList restano come sono.
+const WWW = 'https://www.beactive.it';
+const decodifica = (t) => t.replace(/<[^>]+>/g, '')
+  .replace(/&#x([0-9a-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16)))
+  .replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(Number(n)))
+  .replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, ' ')
+  .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  .replace(/\s+/g, ' ').trim();
+
+export function aggiungiBriciole(html) {
+  html = html.replace(
+    /(<nav class="briciole" aria-label="Percorso"><ol>)<li><a href="[^"#]*\/copertura-fibra-comuni\/(?:index\.html)?">Copertura fibra<\/a><\/li>/,
+    '$1<li><a href="/">Home</a></li><li><a href="/copertura-fibra-comuni/">Copertura fibra comuni</a></li>');
+  if (html.includes('"BreadcrumbList"') || !/<\/head>/i.test(html)) return html;
+  const nav = html.match(/<nav[^>]*class="(?:crumbs|briciole)[^"]*"[^>]*>([\s\S]*?)<\/nav>/);
+  const canonical = (html.match(/<link rel="canonical" href="([^"]+)"/) || [])[1];
+  if (!nav || !canonical) return html;
+  const voci = [];
+  for (const [, li] of nav[1].matchAll(/<li[^>]*>([\s\S]*?)<\/li>/g)) {
+    const href = (li.match(/<a[^>]*href="([^"]+)"/) || [])[1];
+    // le voci con # (la regione nella mappa dei comuni) non sono pagine a sé: restano solo nel percorso visibile
+    if (href && href.includes('#')) continue;
+    voci.push({ name: decodifica(li), item: href ? new URL(href, WWW).href : canonical });
+  }
+  if (voci.length < 2) return html;
+  const dati = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: voci.map((v, i) => ({ '@type': 'ListItem', position: i + 1, ...v })),
+  };
+  const tag = `<script type="application/ld+json">${JSON.stringify(dati).replace(/</g, '\\u003c')}</script>\n`;
+  return html.replace(/<\/head>/i, () => tag + '</head>');
+}

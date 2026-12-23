@@ -202,6 +202,11 @@ footer .fonti{margin-top:12px;color:#8fb09d;font-size:13px;max-width:60em}
 .vuoto p+p{margin-top:14px}.vuoto form{display:block;margin-top:18px}
 .conta{font-size:15px;color:var(--pietra);margin-top:16px}
 .hero-mini{background:linear-gradient(180deg,#f5faf7 0%,#e4f2e9 100%);padding:72px 0 56px}
+.briciole{font-size:15px;color:var(--pietra);margin-bottom:22px}
+.briciole ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.briciole li+li::before{content:"\203A";margin-right:6px;color:#9ab3a5}
+.briciole a{color:var(--pietra);text-decoration:none;border-bottom:1px solid #b8cdbf}
+.briciole a:hover{color:var(--notte);border-color:var(--notte)}
 .hero-mini h1{font-size:clamp(40px,5.6vw,72px);max-width:13em;margin-bottom:20px}
 .hero-mini .lead{font-size:21px;max-width:36em;color:#2a4a3c}
 section.scegli{padding-top:64px}
@@ -269,6 +274,7 @@ section.scegli{padding-top:64px}
 <main>
   <section class="hero-mini" style="padding:72px 0 56px" aria-labelledby="titolo">
     <div class="wrap">
+      <nav class="briciole" aria-label="Percorso"><ol><li><a href="/">Home</a></li><li aria-current="page">Copertura fibra comuni</li></ol></nav>
       <p class="luogo" style="font-weight:600;color:var(--pietra);margin-bottom:18px;font-size:17px">Copertura fibra nelle aree bianche</p>
       <h1 id="titolo">Trova il tuo comune e scopri dove arriva la fibra</h1>
       <p class="lead">Nei comuni pi&#249; piccoli la fibra arriva con la rete pubblica del Piano Banda Ultralarga, costruita da Open Fiber. Scegli la regione sulla mappa, poi il tuo comune.</p>
