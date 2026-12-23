@@ -26,6 +26,8 @@ def testa(h):
     h = sostituisci(h, r'<title>.*?</title>', '<title>{{titoloSeo}}</title>')
     h = sostituisci(h, r'<meta name="description"[^>]*>\n?', '{{metaDescrizione}}')
     h = sostituisci(h, r'<link rel="canonical" href="[^"]*">', '<link rel="canonical" href="{{canonical}}">')
+    # il BreadcrumbList lo aggiunge chi genera le pagine: nel modello non deve restare quello della pagina di partenza
+    h = re.sub(r'<script type="application/ld\+json">\{"@context":"https://schema\.org","@type":"BreadcrumbList".*?</script>\n?', '', h, flags=re.S)
     h = sostituisci(h, r'<nav aria-label="Percorso" class="crumbs wrap">.*?</nav>', '{{briciole}}')
     return h
 
