@@ -1,0 +1,107 @@
+@model BeactiveAdmin.Pages.Visite.SessioneModel
+@using M = BeactiveAdmin.Pages.Visite.IndexModel
+@using V = BeactiveAdmin.Servizi.Visite
+@using P = BeactiveAdmin.Servizi.PercorsoVisita
+@{
+    var s = Model.S!;
+    var tappe = Model.Percorso.Tappe;
+    var ultima = tappe[^1];
+    var inCorso = !s.Ordine && DateTime.UtcNow - s.Fine < TimeSpan.FromMinutes(10);
+    var fine = s.Ordine ? "Ordine completato" : inCorso ? "Ancora in corso" : "Si ferma qui";
+    const string Sito = "#145a43", Shop = "#c94404";
+
+    // righe del grafico: solo quelle che servono a questa visita
+    var righe = new List<(int Riga, string Nome)> { (P.RigaSito, "Pagine del sito") };
+    if (tappe.Any(t => t.Riga == P.RigaCopertura)) righe.Add((P.RigaCopertura, "Copertura (sito)"));
+    if (tappe.Any(t => t.Shop)) for (var n = 1; n <= V.PassoOrdine; n++) righe.Add((n + 1, V.PassoShop(n)));
+    if (!tappe.Any(t => !t.Shop)) righe.RemoveAt(0);
+
+    const double RH = 44, Alto = 26, L = 150;
+    var altezza = Alto + RH * righe.Count;
+    // la scheda è larga circa 1230: con poche tappe si allarga, con tante si scorre di lato
+    var passo = Math.Clamp(960.0 / Math.Max(1, tappe.Count), 58, 130);
+    var larghezza = Math.Max(1050, passo * tappe.Count + 110);
+    double X(int i) => 34 + passo * i;
+    double Y(int riga) => Alto + RH * righe.FindIndex(r => r.Riga == riga) + RH / 2;
+    string N(double d) => d.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+    string Etichetta(P.Tappa t) => t.Passo == V.PassoOrdine ? "" : t.Copertura is { } c ? M.Esito(c) : t.Errori.Count > 0 ? "⚠ errore" : "";
+    string Pausa(TimeSpan p) => $"pausa {M.Durata((int)p.TotalSeconds)}";
+    var maxSec = Math.Max(1, tappe.Max(t => t.Secondi));
+
+    var frasi = new List<string> { tappe.Count == 1 ? "1 tappa" : $"{tappe.Count} tappe" };
+    if (s.NelloShop) frasi.Add(s.Ordine ? "arrivato fino all'ordine" : $"arrivato fino a «{V.PassoShop(s.ShopPasso)}»");
+    if (Model.Percorso.Ritorni is > 0 and var rit) frasi.Add(rit == 1 ? "tornato a un passo precedente 1 volta" : $"tornato a un passo precedente {rit} volte");
+    if (Model.Percorso.Errori is > 0 and var err) frasi.Add(err == 1 ? "1 messaggio di errore" : $"{err} messaggi di errore");
+    if (tappe.Count > 1 && Model.Percorso.PiuLunga is { } lunga) frasi.Add($"più tempo su «{lunga.Nome}» ({M.Durata(lunga.Secondi)})");
+}
+<h2>Il percorso</h2>
+<p class="nota">@string.Join(" · ", frasi).</p>
+
+@if (righe.Count > 1)
+{
+  <div class="vis-legenda">
+    <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="6" fill="@Sito"/></svg>Sito</span>
+    <span><svg width="12" height="12" aria-hidden="true"><rect width="12" height="12" rx="3" fill="@Shop"/></svg>Shop</span>
+    <span>Il numero è quello della tappa nell'elenco qui sotto; la linea che risale è un ritorno indietro, quella tratteggiata una pausa.</span>
+  </div>
+  <div class="vis-mappa">
+    <svg class="nomi" width="@N(L)" height="@N(altezza)" aria-hidden="true">
+      @foreach (var r in righe) { <!text x="12" y="@N(Y(r.Riga) + 5)" font-size="14" fill="#1f2d27">@r.Nome</!text> }
+    </svg>
+    <div class="scorri" tabindex="0" role="group" aria-label="Grafico del percorso">
+      <svg width="@N(larghezza)" height="@N(altezza)" role="img" aria-label="Percorso della visita: @string.Join(", ", tappe.Select(t => $"{t.Numero} {t.Nome}"))">
+        @foreach (var r in righe) { <line x1="0" x2="@N(larghezza)" y1="@N(Y(r.Riga))" y2="@N(Y(r.Riga))" stroke="#e3ece7" /> }
+        @for (var i = 1; i < tappe.Count; i++)
+        {
+          var (x1, y1, x2, y2) = (X(i - 1), Y(tappe[i - 1].Riga), X(i), Y(tappe[i].Riga)); var m = (x1 + x2) / 2;
+          <path d="M@(N(x1)) @(N(y1))C@(N(m)) @(N(y1)) @(N(m)) @(N(y2)) @(N(x2)) @(N(y2))" fill="none" stroke="#7d9187" stroke-width="2" stroke-dasharray="@(tappe[i].Pausa is null ? "none" : "4 5")" />
+        }
+        @for (var i = 0; i < tappe.Count; i++)
+        {
+          var t = tappe[i]; var (x, y) = (X(i), Y(t.Riga)); var et = Etichetta(t);
+          <a href="#tappa-@t.Numero">
+            <title>@t.Numero. @t.Nome · @V.Locale(t.Inizio).ToString("HH:mm:ss") · @M.Durata(t.Secondi) di tempo attivo@(t.Pausa is { } p ? $" · dopo una {Pausa(p)}" : "")@(t.Errori.Count > 0 ? $" · errore: {t.Errori[^1]}" : "")</title>
+            @if (t.Shop) { <rect x="@N(x - 13)" y="@N(y - 13)" width="26" height="26" rx="7" fill="@Shop" stroke="#fff" stroke-width="2" /> }
+            else { <circle cx="@N(x)" cy="@N(y)" r="13" fill="@Sito" stroke="#fff" stroke-width="2" /> }
+            <!text x="@N(x)" y="@N(y + 4.5)" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">@t.Numero</!text>
+            @if (et.Length > 0) { <!text x="@N(x)" y="@N(y - 17)" text-anchor="middle" font-size="12" font-weight="600" fill="@(t.Errori.Count > 0 && t.Copertura is null ? "#b3261e" : "#1f2d27")" class="alone">@et</!text> }
+          </a>
+        }
+        <!text x="@N(X(tappe.Count - 1) + 20)" y="@N(Y(ultima.Riga) + 5)" font-size="13" font-weight="700" fill="#1f2d27" class="alone">@fine</!text>
+      </svg>
+    </div>
+  </div>
+}
+
+<h3>Tappa per tappa</h3>
+<div class="vis-tappe-riquadro">
+<table class="elenco vis-tappe">
+  <thead><tr><th>N.</th><th>Ora</th><th>Dove</th><th>Tempo attivo</th><th>Cosa è successo</th></tr></thead>
+  <tbody>
+  @foreach (var t in tappe)
+  {
+    if (t.Pausa is { } p) { <tr class="pausa"><td colspan="5">@Pausa(p) senza attività</td></tr> }
+    <tr id="tappa-@t.Numero">
+      <td><b class="num @(t.Shop ? "shop" : "")">@t.Numero</b></td>
+      <td class="nowrap">@V.Locale(t.Inizio).ToString("HH:mm:ss")</td>
+      <td><b>@t.Nome</b>@if (!t.Shop && t.Pagina is { Length: > 0 }) {<small>@t.Pagina</small>}</td>
+      <td class="tempo"><svg class="barra" width="180" height="14" aria-hidden="true">@if (t.Secondi > 0) { <rect width="@N(Math.Max(2, 180.0 * t.Secondi / maxSec))" height="14" rx="3" fill="@(t.Shop ? Shop : Sito)" /> }</svg><span class="nowrap">@(t.Secondi > 0 ? M.Durata(t.Secondi) : "–")</span></td>
+      <td>
+        @if (t.Ritorno || t.Indietro) { <span class="stato bozza">↩ torna indietro</span> }
+        @if (t.Copertura is { } c) { <span class="stato pubblicata">copertura: @(M.Esito(c) is { Length: > 0 } es ? es : "verificata")</span> }
+        @if (t.Bea) { <span class="stato programmata">apre Bea</span> }
+        @foreach (var er in t.Errori.Distinct()) { <span class="stato errore">⚠ @er</span> }
+        @if (t.Numero == ultima.Numero) { <span class="stato @(s.Ordine ? "pubblicata" : "fine")">@fine</span> }
+        @{
+            var note = new List<string>();
+            if (t.Clic.Count > 0) note.Add("clic: " + string.Join(", ", t.Clic.Take(4).Select(x => $"«{x}»")) + (t.Clic.Count > 4 ? $" e altri {t.Clic.Count - 4}" : ""));
+            if (t.Campi > 0) note.Add(t.Campi == 1 ? "1 campo compilato" : $"{t.Campi} campi compilati");
+            if (t.Scroll > 0) note.Add($"scorre fino al {t.Scroll}%");
+        }
+        @if (note.Count > 0) { <small>@string.Join(" · ", note)</small> }
+      </td>
+    </tr>
+  }
+  </tbody>
+</table>
+</div>

@@ -27,7 +27,10 @@
   }
 </div>
 
-<h2>Cosa ha fatto</h2>
+@if (Model.Percorso.Tappe.Count > 0) { <partial name="_Percorso" model="Model" /> }
+
+<details class="bea-blocco vis-tutto" open="@(Model.Percorso.Tappe.Count == 0)">
+<summary><b>Tutti gli eventi, uno per uno</b> <span class="conta">@Model.Eventi.Count</span></summary>
 <ol class="vis-linea">
 @foreach (var e in Model.Eventi)
 {
@@ -38,6 +41,7 @@
   </li>
 }
 </ol>
+</details>
 
 @if (Model.Altre.Count > 0)
 {

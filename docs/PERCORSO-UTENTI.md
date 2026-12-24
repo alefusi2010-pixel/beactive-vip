@@ -43,3 +43,7 @@ Il sito (`assets/provenienza.js`) aggiunge a ogni link e modulo verso `shop.beac
 | `shop-scelte` | al riepilogo: `numero da mantenere: Sì/No · connettività da migrare: Sì/No · tecnologia FTTH` (anche le risposte proposte dallo shop) | |
 
 Chi entra direttamente nello shop riceve un codice nuovo (`sh…`) e una visita con ingresso `shop.beactive.it/Shop_Plus.aspx`. In Visite: colonna/filtri «Arrivate nello shop», «Nello shop senza ordine», «Con ordine completato», tabella del giorno «Nello shop, passo per passo» (visite arrivate e tempo medio per passo) e «Messaggi di errore nello shop». Nessuna modifica alle tabelle: il passo massimo e il tempo nello shop si calcolano da `VisiteEventi`.
+
+### Grafico del percorso di una visita
+
+In testa al dettaglio della visita c'è il percorso per tappe (`Servizi/PercorsoVisita.cs`, `Pages/Visite/_Percorso.cshtml`), calcolato dagli eventi già salvati: ogni pagina del sito e ogni passo dello shop è una tappa numerata. Nel grafico le righe sono le pagine del sito, la copertura verificata sul sito e gli 8 passi dello shop; la linea che risale è un ritorno indietro, il tratteggio una pausa di almeno 5 minuti. Sotto, la tabella «Tappa per tappa» con tempo attivo, copertura, errori, clic e numero di campi compilati. L'elenco completo degli eventi resta in «Tutti gli eventi, uno per uno». Una visita con sole pagine del sito e senza verifica della copertura mostra solo la tabella.

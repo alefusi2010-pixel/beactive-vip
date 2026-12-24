@@ -200,6 +200,22 @@ body.scrittura .editor{max-width:860px;margin:0 auto}
 .vis-azioni .pill.ordine{background:#ff5e13;color:#fff}
 .vis-imbuto td.barra{width:40%}.vis-imbuto progress{width:100%;height:12px;accent-color:#ff5e13}
 @media (max-width:900px){.vis-due{grid-template-columns:1fr}}
+/* grafico del percorso di una visita e tabella delle tappe */
+.vis-mappa{display:flex;background:#fff;border-radius:14px;box-shadow:0 1px 0 var(--linea);margin:0 0 18px;overflow:hidden}
+.vis-mappa .nomi{flex:none;border-right:1px solid var(--linea)}
+.vis-mappa .scorri{overflow-x:auto;flex:1;min-width:0}.vis-mappa svg{display:block}
+.vis-mappa .alone{paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
+.vis-tappe-riquadro{overflow-x:auto;margin-bottom:18px}
+.vis-tappe td{font-size:15px}.vis-tappe tr:target td{background:#fff7d6}
+.vis-tappe .num{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#145a43;color:#fff;font-size:13px}
+.vis-tappe .num.shop{border-radius:7px;background:#c94404}
+.vis-tappe .tempo{white-space:nowrap}.vis-tappe .barra{margin-right:8px;vertical-align:middle}
+.vis-tappe .pausa td{background:var(--nebbia);color:var(--grigio);font-size:13.5px;padding:5px 12px}
+.vis-tappe td .stato{margin:0 4px 4px 0}
+.stato.errore{background:#fde8e8;color:#9b1d1d}.stato.fine{background:#eef2f0;color:#2d3d36}
+.vis-tappe td:last-child{min-width:260px}
+.vis-tutto{margin-top:18px}
+.vis-tutto>summary::before{content:"\25B8";color:var(--verde2);transition:transform .15s}.vis-tutto[open]>summary::before{transform:rotate(90deg)}
 /* Percorso utenti */
 .riquadri{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;margin:8px 0 20px}
 .riquadro{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 0 var(--linea)}

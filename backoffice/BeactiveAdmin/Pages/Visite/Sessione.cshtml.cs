@@ -10,12 +10,14 @@ public class SessioneModel(Servizi.Visite visite, Servizi.Registro registro) : P
     public Servizi.Visite.Sessione? S { get; private set; }
     public List<Servizi.Visite.Evento> Eventi { get; private set; } = [];
     public List<Servizi.Visite.Sessione> Altre { get; private set; } = [];
+    public PercorsoVisita Percorso { get; private set; } = new([]);
 
     public IActionResult OnGet(string id)
     {
         S = visite.Leggi(id);
         if (S is null) return NotFound();
         Eventi = visite.Eventi(id);
+        Percorso = new(Eventi);
         Altre = visite.AltreSessioni(S.Visitatore, S.Id);
         return Page();
     }
