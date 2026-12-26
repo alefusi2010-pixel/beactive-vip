@@ -139,6 +139,13 @@
                     <asp:Label runat="server" id="LabelReindirizzaCarta"></asp:Label>
                 </div>
 
+                <%-- Email dell'ordine: Tag Manager la legge da #lblRiepilogoEmail per le conversioni avanzate di Google Ads --%>
+                <% if (!string.IsNullOrEmpty(objOrdineFinale.sEmail_rf_tecnico_voip)) { %>
+                <div class="col-12 text-center"><br />
+                    Email dell'ordine: <label id="lblRiepilogoEmail"><%= HttpUtility.HtmlEncode(objOrdineFinale.sEmail_rf_tecnico_voip) %></label>
+                </div>
+                <% } %>
+
                 <asp:Panel runat="server" ID="panelOrdineCompletoBonifico" Visible="false">
                     <div class="col-12 text-center">
                         <br /><b>Per finalizzare l'ordine effettuare il Bonifico Bancario di &euro; <%=Convert.ToDecimal(dtOrdine.Rows[0]["AttivazioneIvaInclusa"]).ToString("0.00") %> <br />

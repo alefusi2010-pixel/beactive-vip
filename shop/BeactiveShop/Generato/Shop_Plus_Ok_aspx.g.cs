@@ -228,6 +228,20 @@ __w.Write(@"
                 </div>
 
                 ");
+__w.Write(@"
+                ");
+ if (!string.IsNullOrEmpty(objOrdineFinale.sEmail_rf_tecnico_voip)) { 
+__w.Write(@"
+                <div class=""col-12 text-center""><br />
+                    Email dell'ordine: <label id=""lblRiepilogoEmail"">");
+__w.Write(HttpUtility.HtmlEncode(objOrdineFinale.sEmail_rf_tecnico_voip));
+__w.Write(@"</label>
+                </div>
+                ");
+ } 
+__w.Write(@"
+
+                ");
 panelOrdineCompletoBonifico.RenderControl(__w);
 __w.Write(@"
 
