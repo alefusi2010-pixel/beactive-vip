@@ -63,11 +63,7 @@ else
           {
             <div class="bea-turno">
               <div class="bea-msg utente"><small>@BeactiveAdmin.Pages.Bea.IndexModel.Ora(t.T) · visitatore</small>@t.Domanda@if (BeactiveAdmin.Pages.Bea.IndexModel.Tagliato(t.Domanda)) {<small>testo tagliato al salvataggio</small>}</div>
-              <div class="bea-msg bea">
-                <small>Bea · <span class="bea-tipo t-@t.Tipo">@Model.NomeTipo(t.Tipo)</span>@(t.Copertura ? " · verifica copertura" : "")@(t.Shop ? " · passaggio allo shop" : "")@(t.Errore ? " · errore" : "")</small>
-                @BeactiveAdmin.Pages.Bea.IndexModel.Leggibile(t.Risposta)
-                @if (BeactiveAdmin.Pages.Bea.IndexModel.Tagliato(t.Risposta)) {<small>testo tagliato al salvataggio</small>}
-              </div>
+              <div class="bea-msg bea"><small>Bea · <span class="bea-tipo t-@t.Tipo">@Model.NomeTipo(t.Tipo)</span>@(t.Copertura ? " · verifica copertura" : "")@(t.Shop ? " · passaggio allo shop" : "")@(t.Errore ? " · errore" : "")</small>@BeactiveAdmin.Pages.Bea.IndexModel.Leggibile(t.Risposta)@if (BeactiveAdmin.Pages.Bea.IndexModel.Tagliato(t.Risposta)) {<small>testo tagliato al salvataggio</small>}</div>
               <a class="btn btn-sec btn-piccolo" asp-page="/Bea/Addestramento" asp-route-categoria="@t.Tipo" asp-route-domanda="@t.Domanda" asp-fragment="cat-@t.Tipo">Migliora questa risposta</a>
             </div>
           }

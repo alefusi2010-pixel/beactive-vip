@@ -99,7 +99,7 @@ legend{font-size:20px;padding:0 6px}
 .bea-tipo.t-assistenza{background:#fde8e8;color:#9b1d1d}.bea-tipo.t-modem{background:#e6f7f7;color:#11615f}
 .bea-tipo.t-business{background:#f0f0f0;color:#333}.bea-tipo.t-altro{background:#f5f5f5;color:#666}
 .bea-turno{padding:4px 16px 14px;border-top:1px solid var(--linea)}
-.bea-msg{white-space:pre-wrap;padding:10px 14px;border-radius:14px;margin:10px 0 6px;max-width:820px}
+.bea-msg{white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 14px;border-radius:14px;margin:10px 0 6px;max-width:820px}
 .bea-msg small{display:block;font-size:12px;color:var(--grigio);margin-bottom:4px;white-space:normal}
 .bea-msg.utente{background:var(--nebbia);margin-left:auto;margin-right:0}
 .bea-msg.bea{background:#fff7f2;border:1px solid #ffd9c4}
