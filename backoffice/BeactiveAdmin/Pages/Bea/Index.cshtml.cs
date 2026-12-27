@@ -39,6 +39,14 @@ public class IndexModel(ConversazioniBea conversazioni, AddestramentoBea addestr
     public string NomeTipo(string id) => Categorie.FirstOrDefault(c => c.Id == id)?.Nome ?? id;
     public static string Ora(string iso) => DateTime.TryParse(iso, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var d)
         ? ConversazioniBea.Locale(d).ToString("HH:mm", It) : "";
+    /// <summary>Ora della prima domanda e, se la conversazione è durata, dell'ultima.</summary>
+    public static string Orario(ConversazioneBea c)
+    {
+        var (inizio, fine) = (Ora(c.Turni[0].T), Ora(c.Turni[^1].T));
+        return inizio == fine ? inizio : $"{inizio} – {fine}";
+    }
+    /// <summary>Fino al 27/12/2026 i testi si salvavano tagliati a 600 caratteri più «…».</summary>
+    public static bool Tagliato(string s) => s.Length == 601 && s[^1] == '…';
     public static string GiornoLungo(DateOnly g) => g.ToString("dddd d MMMM yyyy", It);
     /// <summary>Risposta senza i segnaposto tecnici, che diventano un'etichetta leggibile.</summary>
     public static string Leggibile(string r) => r
