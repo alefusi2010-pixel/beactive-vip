@@ -1,6 +1,7 @@
 // Shop di prova su www.beactive.it/shop (applicazione IIS /shop del sito BeactiveVIP).
 // Stesse pagine, stesse procedure SQL e stesso database (WooowEcomm) dello shop attuale; solo per le prove di silvia.
-// Niente connessione al database: i comandi SQL vanno all'API di api.beactive.it (Compat/SqlClient.cs).
+// Niente connessione al database WooowEcomm: i comandi SQL vanno all'API di api.beactive.it (Compat/SqlClient.cs).
+// Unico database aperto da qui: BeactiveVIP della VPS, per la copia delle sessioni (Compat/SessioniDatabase.cs).
 // Configurazione riservata (chiave dell'API, password di accesso) in C:\BeactiveVIP-shop\config\shop.json,
 // mai nel repository. Vedi shop/LEGGIMI.md.
 #nullable disable
@@ -226,6 +227,7 @@ async Task EseguiPagina(Core.HttpContext core, Type tipo, string nomeFile)
     } finally
     {
         System.Web.HttpContext.Current = null;
+        System.Web.ArchivioSessioni.Salva(sessione); // copia nel database, sopravvive a riavvii e pubblicazioni
         sessione.Blocco.Release();
     }
 }
@@ -282,7 +284,11 @@ async Task EseguiMetodo(Core.HttpContext core, string pagina, string metodo)
     } finally
     {
         System.Web.HttpContext.Current = null;
-        if (sessione != null) sessione.Blocco.Release();
+        if (sessione != null)
+        {
+            System.Web.ArchivioSessioni.Salva(sessione);
+            sessione.Blocco.Release();
+        }
     }
 }
 
