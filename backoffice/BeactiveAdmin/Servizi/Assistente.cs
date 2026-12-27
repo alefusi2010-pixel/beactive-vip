@@ -109,25 +109,32 @@ public sealed partial class Assistente
     /// <param name="conversazione">Identificativo casuale della conversazione (dal browser); null = prova dal back office, non registrata.</param>
     public async Task<Esito> RispondiAsync(IReadOnlyList<MessaggioChat> chat, CancellationToken ct, string? conversazione = null)
     {
+        var usataCopertura = false;
+        // Domande senza risposta: si registrano con il messaggio mostrato al visitatore, così la conversazione resta completa
+        Esito NonRiuscita(string testo)
+        {
+            if (conversazione != null) Registra(conversazione, chat[^1].Testo, testo, usataCopertura, true);
+            return new(testo, true);
+        }
+
         var oggi = DateOnly.FromDateTime(DateTime.UtcNow);
         var n = Conteggio.AddOrUpdate(oggi, 1, (_, v) => v + 1);
         foreach (var k in Conteggio.Keys.Where(k => k < oggi)) Conteggio.TryRemove(k, out _);
         if (n > _o.MaxRisposteGiorno)
-            return new("Oggi l'assistente ha risposto a moltissime domande e si è preso una pausa. Trovi tutte le informazioni nelle [offerte](/offerte-internet-casa/) o in [Supporto e contatti](/supporto-offerte-fibra-adsl/).", true);
+            return NonRiuscita("Oggi l'assistente ha risposto a moltissime domande e si è preso una pausa. Trovi tutte le informazioni nelle [offerte](/offerte-internet-casa/) o in [Supporto e contatti](/supporto-offerte-fibra-adsl/).");
 
         var messaggi = new JsonArray();
         foreach (var m in chat)
             messaggi.Add(new JsonObject { ["role"] = m.Ruolo == "assistente" ? "assistant" : "user", ["content"] = m.Testo });
 
         IndirizzoVerificato? verificato = null;
-        var usataCopertura = false;
         try
         {
             // Giro di domanda e risposta; se il modello usa gli strumenti della copertura si eseguono e si continua (al massimo 8 giri)
             for (var giro = 0; giro < 8; giro++)
             {
                 var risposta = await Chiama(messaggi, ct);
-                if (risposta is null) return new(MessaggioErrore, true);
+                if (risposta is null) return NonRiuscita(MessaggioErrore);
                 var contenuto = risposta["content"]?.AsArray() ?? new JsonArray();
                 var strumenti = contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "tool_use").ToList();
                 if ((string?)risposta["stop_reason"] == "tool_use" && strumenti.Count > 0)
@@ -148,15 +155,16 @@ public sealed partial class Assistente
                     continue;
                 }
                 var testo = string.Concat(contenuto.OfType<JsonObject>().Where(b => (string?)b["type"] == "text").Select(b => (string?)b["text"])).Trim();
-                if (conversazione != null) Registra(conversazione, chat[^1].Testo, testo, usataCopertura, testo.Length == 0);
-                return new(testo.Length > 0 ? testo : MessaggioErrore, testo.Length == 0, testo.Length > 0 ? verificato : null);
+                if (testo.Length == 0) return NonRiuscita(MessaggioErrore);
+                if (conversazione != null) Registra(conversazione, chat[^1].Testo, testo, usataCopertura, false);
+                return new(testo, false, verificato);
             }
-            return new("Non sono riuscito a trovare l'indirizzo. Prova dalla pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che ti suggerisce comune, via e civico mentre scrivi.", true);
+            return NonRiuscita("Non sono riuscito a trovare l'indirizzo. Prova dalla pagina [Verifica il tuo indirizzo](/verifica-copertura/verifica-copertura-fibra/), che ti suggerisce comune, via e civico mentre scrivi.");
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException)
         {
             _log.LogWarning(e, "Assistente non raggiungibile");
-            return new(MessaggioErrore, true);
+            return NonRiuscita(MessaggioErrore);
         }
     }
 
@@ -275,7 +283,7 @@ public sealed partial class Assistente
         s = Iban().Replace(s, "[iban]");
         s = CodiceFiscale().Replace(s, "[codice fiscale]");
         s = Telefono().Replace(s, "[telefono]");
-        return s.Length > 600 ? s[..600] + "…" : s;
+        return s;
     }
 
     [GeneratedRegex(@"[\w.+-]+@[\w-]+\.[\w.-]+")] private static partial Regex Email();
