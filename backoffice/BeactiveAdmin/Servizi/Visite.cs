@@ -335,7 +335,11 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
     const string ColonneSessione = """
         s.Sessione, s.Visitatore, s.Inizio, s.Fine, s.Pagine, s.Ingresso, s.Referrer, s.Sorgente, s.Mezzo, s.Campagna, s.CodRiv, s.Gclid,
         s.Dispositivo, s.Browser, s.Copertura, s.Verifiche, s.Shop, s.Bea, s.Indietro, s.ScrollMax, s.SecondiAttivi,
-        (SELECT COUNT(*) FROM dbo.VisiteSessioni p WHERE p.Visitatore = s.Visitatore AND p.Inizio < s.Inizio),
+        (SELECT COUNT(*) FROM dbo.VisiteSessioni p WHERE p.Visitatore = s.Visitatore AND p.Inizio < s.Inizio)
+        """;
+
+    // Passo e tempo dello shop con una ricerca per visita: va bene per poche visite (dettaglio), non per un giorno intero
+    const string ColonneShop = """
         COALESCE((SELECT MAX(Valore) FROM dbo.VisiteEventi e WHERE e.Sessione = s.Sessione AND e.Tipo = 'shop-passo'), 0),
         COALESCE((SELECT SUM(Valore) FROM dbo.VisiteEventi e WHERE e.Sessione = s.Sessione AND e.Tipo = 'shop-tempo'), 0)
         """;
@@ -348,16 +352,25 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
             r.GetInt32(22), r.GetInt32(23));
     }
 
+    /// <summary>Visite del giorno. Passo e tempo dello shop si sommano una volta sola per tutto il giorno: calcolati visita per
+    /// visita SQL Server rileggeva migliaia di volte gli eventi, e la pagina rallentava a ogni giorno di dati in più.</summary>
     public List<Sessione> SessioniGiorno(DateOnly g) => !Disponibile ? [] : Leggi($"""
-        SELECT TOP (2000) {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Giorno = @g ORDER BY s.Inizio DESC
+        WITH shop AS (
+          SELECT e.Sessione, MAX(CASE WHEN e.Tipo = 'shop-passo' THEN e.Valore END) AS Passo, SUM(CASE WHEN e.Tipo = 'shop-tempo' THEN e.Valore END) AS Secondi
+          FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni x ON x.Sessione = e.Sessione
+          WHERE x.Giorno = @g AND e.Tipo IN ('shop-passo', 'shop-tempo')
+          GROUP BY e.Sessione)
+        SELECT TOP (2000) {ColonneSessione}, COALESCE(shop.Passo, 0), COALESCE(shop.Secondi, 0)
+        FROM dbo.VisiteSessioni s LEFT JOIN shop ON shop.Sessione = s.Sessione
+        WHERE s.Giorno = @g ORDER BY s.Inizio DESC
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], RigaSessione);
 
     public Sessione? Leggi(string id) => !Disponibile || !Id(id) ? null : Leggi($"""
-        SELECT {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Sessione = @s
+        SELECT {ColonneSessione}, {ColonneShop} FROM dbo.VisiteSessioni s WHERE s.Sessione = @s
         """, [("@s", id)], RigaSessione).FirstOrDefault();
 
     public List<Sessione> AltreSessioni(string visitatore, string esclusa) => !Disponibile || !Id(visitatore) ? [] : Leggi($"""
-        SELECT TOP (30) {ColonneSessione} FROM dbo.VisiteSessioni s WHERE s.Visitatore = @v AND s.Sessione <> @s ORDER BY s.Inizio DESC
+        SELECT TOP (30) {ColonneSessione}, {ColonneShop} FROM dbo.VisiteSessioni s WHERE s.Visitatore = @v AND s.Sessione <> @s ORDER BY s.Inizio DESC
         """, [("@v", visitatore), ("@s", esclusa)], RigaSessione);
 
     public List<Evento> Eventi(string id) => !Disponibile || !Id(id) ? [] : Leggi("""
@@ -453,7 +466,12 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
             cn.Open();
             using var cmd = cn.CreateCommand();
             cmd.CommandText = sql;
-            foreach (var (n, v) in par) cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+            foreach (var (n, v) in par)
+            {
+                var p = cmd.Parameters.AddWithValue(n, v ?? DBNull.Value);
+                // i codici di visita e visitatore sono colonne varchar: con un parametro nvarchar l'indice può non essere usato
+                if (v is string) { p.SqlDbType = System.Data.SqlDbType.VarChar; p.Size = 24; }
+            }
             using var r = cmd.ExecuteReader();
             var l = new List<T>();
             while (r.Read()) l.Add(riga(r));
