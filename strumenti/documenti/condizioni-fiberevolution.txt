@@ -1,6 +1,7 @@
 % Testo delle Condizioni generali di contratto del servizio FiberEvolution.
 % Da qui si genera sito/www/normecontratti/Fiberevolution_condizioni_di_contratto.pdf con strumenti/documenti/genera.py
 % Sintassi: "# " articolo, "## " sotto-articolo, "- " elenco, "> " riga in evidenza, riga vuota = nuovo paragrafo.
+% Versione del 28/12/2026: apparato FRITZ!Box 7630 al posto del 7530 AX in tecnologia FTTC per Full, IperFiber e IperFiber Mobile (art. 1.9).
 % Versione del 12/12/2026: esempio di recesso dell'art. 3.2 riallineato ai prezzi in vigore (canone 21,90 €, attivazione 29,90 €),
 % foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
 % Allineamento alla Carta dei servizi 2026: tempi di attivazione (art. 5.10), trasloco e portabilità (art. 5.11),
@@ -45,7 +46,7 @@ L'apparato verrà spedito non appena ricevuta la notifica di avvenuta attivazion
 
 Con l'offerta Base il cliente utilizza un proprio apparato.
 
-Con le offerte Full, IperFiber e IperFiber Mobile verrà fornito apparato FRITZ!Box 4630 Wi-Fi 7 in caso di tecnologia ftth, mentre in caso di tecnologia fttc verrà fornito apparato FRITZ!Box 7530 AX.
+Con le offerte Full, IperFiber e IperFiber Mobile verrà fornito apparato FRITZ!Box 4630 Wi-Fi 7 in caso di tecnologia ftth, mentre in caso di tecnologia fttc verrà fornito apparato FRITZ!Box 7630.
 
 Con l'Opzione Gaming (art. 1.13) verrà fornito apparato FRITZ!Box 4690.
 
