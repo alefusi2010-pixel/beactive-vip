@@ -19,7 +19,8 @@ OUT = ROOT / 'sito' / 'www' / 'normecontratti'
 TXT_CONDIZIONI = Path(__file__).with_name('condizioni-fiberevolution.txt')
 LOGO = ROOT / 'sito' / 'www' / 'internet-casa' / 'loghi' / 'logo-beactive.png'
 
-AGGIORNAMENTO = '12/12/2026'
+AGGIORNAMENTO = '28/12/2026'
+AGGIORNAMENTO_CARTA = '12/12/2026'   # la Carta dei servizi ha una data propria
 
 SOCIETA = {
     'nome': 'Active Network S.p.A.',
@@ -67,7 +68,7 @@ OFFERTE = [
         'promo': 15.90, 'regime': 23.90, 'regime_ab': 22.90, 'attivazione': 29.90, 'attivazione_ab': 9.90,
         'tecnologie': 'FTTH e FTTC (VDSL/EVDSL)', 'solo_ftth': False,
         'down': 1000, 'up': 1000, 'voce': True,
-        'modem': 'FRITZ!Box 4630 Wi-Fi 7 (FTTH) o FRITZ!Box 7530 AX (FTTC), in comodato d\'uso gratuito', 'deposito': True,
+        'modem': 'FRITZ!Box 4630 Wi-Fi 7 (FTTH) o FRITZ!Box 7630 (FTTC), in comodato d\'uso gratuito', 'deposito': True,
         'assistenza': 'presa in carico delle segnalazioni entro 4 ore', 'app': 'MyBeactive Smart',
         'flexy': False, 'mobile': False, 'gaming': True,
         'tipo': 'Internet e voce fissa con modem in comodato', 'mercato': 'Internet + voce fisso',
@@ -75,9 +76,9 @@ OFFERTE = [
     {
         'id': 'IperFiber', 'nome': 'IperFiber', 'pagina': '/offerta-internet-casa-plus/',
         'promo': 17.90, 'regime': 25.90, 'regime_ab': 24.90, 'attivazione': 29.90, 'attivazione_ab': 29.90,
-        'tecnologie': 'solo FTTH, sui civici dove la rete consente i 2,5 Giga', 'solo_ftth': True,
+        'tecnologie': 'FTTH e FTTC (VDSL/EVDSL)', 'solo_ftth': False,
         'down': 2500, 'up': 1000, 'voce': True,
-        'modem': 'FRITZ!Box 4630 Wi-Fi 7, in comodato d\'uso gratuito', 'deposito': True,
+        'modem': 'FRITZ!Box 4630 Wi-Fi 7 (FTTH) o FRITZ!Box 7630 (FTTC), in comodato d\'uso gratuito', 'deposito': True,
         'assistenza': 'presa in carico delle segnalazioni entro 1 ora, anche in modo proattivo', 'app': 'MyBeactive Evoluta (con assistente AI)',
         'flexy': True, 'mobile': False, 'gaming': True,
         'tipo': 'Internet premium e voce fissa con modem in comodato', 'mercato': 'Internet + voce fisso',
@@ -85,9 +86,9 @@ OFFERTE = [
     {
         'id': 'IperFiber_Mobile', 'nome': 'IperFiber Mobile', 'pagina': '/offerta-internet-casa-plus/',
         'promo': 19.90, 'regime': 29.90, 'regime_ab': 28.90, 'attivazione': 29.90, 'attivazione_ab': 29.90,
-        'tecnologie': 'solo FTTH, sui civici dove la rete consente i 2,5 Giga', 'solo_ftth': True,
+        'tecnologie': 'FTTH e FTTC (VDSL/EVDSL)', 'solo_ftth': False,
         'down': 2500, 'up': 1000, 'voce': True,
-        'modem': 'FRITZ!Box 4630 Wi-Fi 7, in comodato d\'uso gratuito', 'deposito': True,
+        'modem': 'FRITZ!Box 4630 Wi-Fi 7 (FTTH) o FRITZ!Box 7630 (FTTC), in comodato d\'uso gratuito', 'deposito': True,
         'assistenza': 'presa in carico delle segnalazioni entro 1 ora, anche in modo proattivo', 'app': 'MyBeactive Evoluta (con assistente AI)',
         'flexy': True, 'mobile': True, 'gaming': True,
         'tipo': 'Internet premium, voce fissa e SIM o eSIM, con modem in comodato', 'mercato': 'Internet + voce fisso + mobile',
@@ -246,7 +247,7 @@ def carta_html():
     seg = {'TECNOLOGIE': tecn, 'INDENNIZZI_PRIVATI': tab_indennizzi(0), 'INDENNIZZI_PROFESSIONALI': tab_indennizzi(1),
            'OBIETTIVI': obiettivi, 'TELEFONO': SOCIETA['tel']}
     corpo = ('<h1>Carta dei servizi 2026</h1><p class="sub">Active Network S.p.A. · servizi a marchio Beactive e Active Network · versione aggiornata al '
-             + AGGIORNAMENTO + '</p>' + testo_html(TXT_CARTA, seg))
+             + AGGIORNAMENTO_CARTA + '</p>' + testo_html(TXT_CARTA, seg))
     return pagina('Carta dei servizi 2026', corpo)
 
 
@@ -418,6 +419,7 @@ DOC_QUALITA = [
     ('Condizioni generali di fornitura dei servizi Active Network', AN + 'condizioniFornitura.pdf'),
 ]
 DOC_ARCHIVIO = [
+    ('Condizioni generali FiberEvolution in vigore dal 12/12/2026 al 28/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_121226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 07/12/2026 al 12/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_071226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 05/03/2020 al 20/12/2024', '/normecontratti/Fiberevolution_condizioni_di_contratto_201224.pdf'),
     ('Scheda FiberEvolution Base, dal 07/10/2025 al 12/12/2026', AN2 + 'profili/Allegato1_Fiberevolution_Base_07102025.pdf'),
