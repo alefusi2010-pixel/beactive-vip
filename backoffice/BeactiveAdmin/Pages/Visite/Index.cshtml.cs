@@ -38,17 +38,28 @@ public class IndexModel(Servizi.Visite visite) : PageModel
     public List<(string Errore, int Volte, int Visite)> ErroriShop { get; private set; } = [];
     public List<Servizi.Visite.FermaRiepilogo> FermeRiepilogo { get; private set; } = [];
 
-    public void OnGet()
+    public async Task OnGetAsync()
     {
         Disponibile = visite.Disponibile;
         if (!Disponibile) return;
-        Giorni = visite.Giorni();
         var oggi = DateOnly.FromDateTime(Servizi.Visite.Locale(DateTime.UtcNow));
         Scelto = DateOnly.TryParseExact(Giorno, "yyyy-MM-dd", out var g) ? g : oggi;
-        Consensi = visite.ConsensiGiorno(Scelto);
-        Origini = visite.Origini(Scelto.AddDays(1 - GiorniOrigini), Scelto);
-        Tutte = visite.SessioniGiorno(Scelto);
-        var pagine = visite.PagineGiorno(Scelto);
+        // Letture indipendenti (ognuna con la sua connessione) fatte insieme: si aspetta la più lunga, non la somma
+        var giorni = Task.Run(() => visite.Giorni());
+        var consensi = Task.Run(() => visite.ConsensiGiorno(Scelto));
+        var origini = Task.Run(() => visite.Origini(Scelto.AddDays(1 - GiorniOrigini), Scelto));
+        var tutte = Task.Run(() => visite.SessioniGiorno(Scelto));
+        var pagineGiorno = Task.Run(() => visite.PagineGiorno(Scelto));
+        var shop = Task.Run(() => visite.ShopGiorno(Scelto));
+        var erroriShop = Task.Run(() => visite.ErroriShopGiorno(Scelto));
+        await Task.WhenAll(giorni, consensi, origini, tutte, pagineGiorno, shop, erroriShop);
+        Giorni = await giorni;
+        Consensi = await consensi;
+        Origini = await origini;
+        Tutte = await tutte;
+        Shop = await shop;
+        ErroriShop = await erroriShop;
+        var pagine = await pagineGiorno;
         PagineTotali = pagine.Count;
         if (!string.IsNullOrWhiteSpace(Pq))
             pagine = pagine.Where(p => p.Pagina.Contains(Pq.Trim(), StringComparison.OrdinalIgnoreCase)).ToList();
@@ -56,8 +67,6 @@ public class IndexModel(Servizi.Visite visite) : PageModel
         PaginaCorrente = Math.Clamp(Pp ?? 1, 1, PaginaUltima);
         Pagine = pagine.Skip((PaginaCorrente - 1) * Righe).Take(Righe).ToList();
         Fasce = CalcolaFasce(Tutte);
-        Shop = visite.ShopGiorno(Scelto);
-        ErroriShop = visite.ErroriShopGiorno(Scelto);
         FermeRiepilogo = visite.FermeAlRiepilogo(Tutte.Where(x => x.ShopPasso == 7));
         IEnumerable<Servizi.Visite.Sessione> e = Tutte;
         e = Filtro switch

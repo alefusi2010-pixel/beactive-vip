@@ -97,6 +97,8 @@ builder.Services.AddRazorPages(o =>
     o.Conventions.AuthorizeFolder("/Visite", "Amministratore");
     o.Conventions.AuthorizeFolder("/BusinessPlan", "Amministratore");
 });
+// Compressione solo per le pagine Visite (vedi sotto): l'elenco delle visite pesa centinaia di KB
+builder.Services.AddResponseCompression(o => o.EnableForHttps = true);
 builder.Services.AddSingleton<ArchivioUtenti>();
 builder.Services.AddSingleton<Registro>();
 builder.Services.AddSingleton<Database>();
@@ -173,6 +175,7 @@ app.Use(async (ctx, next) =>
     await next();
 });
 app.UseExceptionHandler("/Errore");
+app.UseWhen(ctx => ctx.Request.Path.StartsWithSegments("/Visite", StringComparison.OrdinalIgnoreCase), ramo => ramo.UseResponseCompression());
 app.UseStaticFiles();
 app.UseRouting();
 app.UseRateLimiter();

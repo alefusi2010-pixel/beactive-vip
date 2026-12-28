@@ -259,6 +259,9 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteEventi_Sessione
   CREATE INDEX IX_VisiteEventi_Sessione ON dbo.VisiteEventi (Sessione, Ora);
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteEventi_Ora')
   CREATE INDEX IX_VisiteEventi_Ora ON dbo.VisiteEventi (Ora);
+-- letture della pagina Visite: tutte le colonne che servono, senza rileggere la tabella intera
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_VisiteEventi_SessioneTipo')
+  CREATE INDEX IX_VisiteEventi_SessioneTipo ON dbo.VisiteEventi (Sessione, Tipo) INCLUDE (Pagina, Dettaglio, Valore);
 GO
 
 -- Scelte sul banner dei cookie: solo conteggi per giorno, senza nessun identificativo
