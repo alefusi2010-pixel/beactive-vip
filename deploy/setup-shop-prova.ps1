@@ -6,6 +6,7 @@
 #  - C:\BeactiveVIP-shop\config   shop.json con password di accesso e chiave dell'API (mai nel repository), log, chiavi
 #  - l'application pool "BeactiveVIP-shop" e l'applicazione IIS /shop nel sito che risponde a www.beactive.it
 #  - C:\BeactiveVIP-deploy\publish-shop.ps1, lanciato via SSH dal workflow
+#  - la tabella dbo.ShopSessioni nel database BeactiveVIP e l'accesso dell'application pool (sessioni che sopravvivono ai riavvii)
 #
 # Uso:
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1                 prima installazione
@@ -13,11 +14,13 @@
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -Sito BeactiveVIP   sito IIS scelto a mano
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -SenzaPassword  shop aperto a tutti (resta noindex)
 #   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -ConPassword    torna a chiedere utente e password
+#   powershell -ExecutionPolicy Bypass -File setup-shop-prova.ps1 -IstanzaSql .\SQLEXPRESS   istanza SQL per le sessioni (predefinita)
 param(
   [string] $Sito = '',
   [switch] $Configura,
   [switch] $SenzaPassword,
-  [switch] $ConPassword
+  [switch] $ConPassword,
+  [string] $IstanzaSql = '.\SQLEXPRESS'
 )
 $ErrorActionPreference = 'Stop'
 Import-Module WebAdministration
@@ -92,6 +95,37 @@ Set-ItemProperty "IIS:\AppPools\$PoolName" -Name startMode -Value 'AlwaysRunning
 
 icacls $AppDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${DeployUser}:(OI)(CI)M" "${PoolUser}:(OI)(CI)RX" 'IIS_IUSRS:(OI)(CI)RX' | Out-Null
 icacls $ConfigDir /inheritance:r /grant:r 'Administrators:(OI)(CI)F' 'SYSTEM:(OI)(CI)F' "${PoolUser}:(OI)(CI)M" | Out-Null
+
+# 2b. Sessioni nel database BeactiveVIP (SQL Server Express della VPS, lo stesso del back office): l'ordine in corso
+#     non si perde più quando lo shop viene ripubblicato o riavviato. Accesso dell'application pool solo a lettura e
+#     scrittura dati, tabella dbo.ShopSessioni (database/beactive-vip.sql). Senza SQL Server lo shop resta solo in memoria.
+try {
+  function Esegui-Sql([string] $db, [string] $sql) {
+    $cn = New-Object System.Data.SqlClient.SqlConnection "Server=$IstanzaSql;Database=$db;Integrated Security=True;TrustServerCertificate=True"
+    $cn.Open()
+    try { $cmd = $cn.CreateCommand(); $cmd.CommandText = $sql; $cmd.CommandTimeout = 60; [void]$cmd.ExecuteNonQuery() } finally { $cn.Close() }
+  }
+  Esegui-Sql 'master' "IF DB_ID(N'BeactiveVIP') IS NULL CREATE DATABASE BeactiveVIP;"
+  Esegui-Sql 'master' "IF SUSER_ID(N'$PoolUser') IS NULL CREATE LOGIN [$PoolUser] FROM WINDOWS;"
+  Esegui-Sql 'BeactiveVIP' @"
+IF USER_ID(N'$PoolUser') IS NULL CREATE USER [$PoolUser] FOR LOGIN [$PoolUser];
+ALTER ROLE db_datareader ADD MEMBER [$PoolUser];
+ALTER ROLE db_datawriter ADD MEMBER [$PoolUser];
+"@
+  Esegui-Sql 'BeactiveVIP' @"
+IF OBJECT_ID(N'dbo.ShopSessioni', N'U') IS NULL
+CREATE TABLE dbo.ShopSessioni (
+  Id            varchar(24)   NOT NULL CONSTRAINT PK_ShopSessioni PRIMARY KEY,
+  Dati          nvarchar(max) NOT NULL CONSTRAINT CK_ShopSessioni_Dati CHECK (ISJSON(Dati) = 1),
+  UltimoAccesso datetime2(0)  NOT NULL CONSTRAINT DF_ShopSessioni_UltimoAccesso DEFAULT SYSUTCDATETIME()
+);
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopSessioni_UltimoAccesso' AND object_id = OBJECT_ID(N'dbo.ShopSessioni'))
+  CREATE INDEX IX_ShopSessioni_UltimoAccesso ON dbo.ShopSessioni (UltimoAccesso);
+"@
+  Write-Output "Sessioni dello shop nel database BeactiveVIP ($IstanzaSql): tabella ShopSessioni pronta."
+} catch {
+  Write-Warning "Sessioni nel database non preparate ($($_.Exception.Message)): lo shop tiene le sessioni solo in memoria."
+}
 
 # 3. shop.json iniziale (shop chiuso finché non si lancia -Configura)
 if (-not (Test-Path $ShopJson)) {

@@ -300,3 +300,17 @@ GO
 IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_BusinessPlanVersioni_Nome' AND object_id = OBJECT_ID(N'dbo.BusinessPlanVersioni'))
   CREATE INDEX IX_BusinessPlanVersioni_Nome ON dbo.BusinessPlanVersioni (Nome, Id DESC);
 GO
+
+-- Sessioni dello shop (www.beactive.it/shop): copia di riserva di quelle in memoria, così una pubblicazione o un riavvio
+-- del programma non fanno perdere l'ordine a metà (shop/BeactiveShop/Compat/SessioniDatabase.cs). Una riga per cookie di
+-- sessione; lo shop cancella da solo le righe ferme da più di 3 ore (timeout della sessione).
+IF OBJECT_ID(N'dbo.ShopSessioni', N'U') IS NULL
+CREATE TABLE dbo.ShopSessioni (
+  Id            varchar(24)   NOT NULL CONSTRAINT PK_ShopSessioni PRIMARY KEY,
+  Dati          nvarchar(max) NOT NULL CONSTRAINT CK_ShopSessioni_Dati CHECK (ISJSON(Dati) = 1),
+  UltimoAccesso datetime2(0)  NOT NULL CONSTRAINT DF_ShopSessioni_UltimoAccesso DEFAULT SYSUTCDATETIME()
+);
+GO
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = N'IX_ShopSessioni_UltimoAccesso' AND object_id = OBJECT_ID(N'dbo.ShopSessioni'))
+  CREATE INDEX IX_ShopSessioni_UltimoAccesso ON dbo.ShopSessioni (UltimoAccesso);
+GO

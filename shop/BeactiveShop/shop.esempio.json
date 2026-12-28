@@ -11,6 +11,7 @@
     "Statistiche": false,
     "FlussoRid": false,
     "EmailSysAdmin": false,
-    "Tracciamento": false
+    "Tracciamento": false,
+    "SessioniDatabase": ""
   }
 }

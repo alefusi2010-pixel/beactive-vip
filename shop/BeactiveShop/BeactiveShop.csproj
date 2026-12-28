@@ -16,8 +16,13 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
-    <!-- niente Microsoft.Data.SqlClient: lo shop di prova non apre connessioni al database,
-         i comandi SQL vanno all'API di api.beactive.it (Compat/SqlClient.cs) -->
+    <!-- i comandi SQL dello shop (WooowEcomm) vanno all'API di api.beactive.it (Compat/SqlClient.cs);
+         Microsoft.Data.SqlClient serve solo per la copia delle sessioni nel database BeactiveVIP della VPS (Compat/SessioniDatabase.cs).
+         Alias SqlVero: Compat/SqlClient.cs ha classi con lo stesso nome (SqlConnection...) che vanno all'API, e restano quelle
+         usate da tutto il codice dello shop; il pacchetto vero si vede solo con extern alias SqlVero -->
+    <PackageReference Include="Microsoft.Data.SqlClient" Version="6.1.6" Aliases="SqlVero" />
+    <!-- versione corretta di una dipendenza di Microsoft.Data.SqlClient (la 9.0.11 ha vulnerabilità note) -->
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
     <!-- il markup originale resta nel progetto solo come sorgente del generatore -->

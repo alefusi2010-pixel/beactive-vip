@@ -16,6 +16,10 @@ namespace System.Web
         internal readonly SemaphoreSlim Blocco = new SemaphoreSlim(1, 1);
         internal DateTime UltimoAccesso = DateTime.UtcNow;
         internal bool Abbandonata;
+        // copia nel database (Compat/SessioniDatabase.cs): impronta dell'ultimo salvataggio e ora dell'ultimo aggiornamento
+        internal string FirmaSalvata;
+        internal DateTime ToccataNelDatabase;
+        internal IEnumerable<KeyValuePair<string, object>> Voci { get { return dati.ToArray(); } }
 
         public string SessionID { get; }
         public bool IsNewSession { get; internal set; }
@@ -58,7 +62,11 @@ namespace System.Web
             foreach (var kv in sessioni)
                 if (kv.Value.Abbandonata || (limite - kv.Value.UltimoAccesso).TotalMinutes > kv.Value.Timeout)
                     sessioni.TryRemove(kv.Key, out _);
+            SessioniDatabase.Pulisci(TimeoutMinuti);
         }
+
+        // Da chiamare alla fine di ogni richiesta, prima di liberare il blocco della sessione: copia nel database.
+        public static void Salva(HttpSessionState s) { SessioniDatabase.Salva(s); }
 
         // ID come quelli di ASP.NET: 24 caratteri a-z0-5
         private static string NuovoId()
@@ -82,7 +90,19 @@ namespace System.Web
                 return s;
             }
             // come InProc: un cookie con ID scaduto viene riusato (stesso ID, sessione vuota)
-            if (string.IsNullOrEmpty(id) || id.Length != 24 || id.Any(ch => !char.IsLetterOrDigit(ch))) id = NuovoId();
+            bool idValido = !string.IsNullOrEmpty(id) && id.Length == 24 && id.All(char.IsLetterOrDigit);
+            // non in memoria (programma riavviato, pubblicazione): si cerca la copia salvata nel database
+            var salvata = idValido ? SessioniDatabase.Carica(id, TimeoutMinuti) : null;
+            if (salvata != null)
+            {
+                s = new HttpSessionState(id, TimeoutMinuti) { IsNewSession = false };
+                foreach (var kv in salvata) s.Add(kv.Key, kv.Value);
+                s.FirmaSalvata = "";  // diversa da qualunque impronta: al primo salvataggio si riscrive (con la nuova ora)
+                s.ToccataNelDatabase = DateTime.UtcNow;
+                // due richieste insieme subito dopo il riavvio: vale la prima sessione ricaricata
+                return sessioni.AddOrUpdate(id, s, (k, prima) => !prima.Abbandonata && (DateTime.UtcNow - prima.UltimoAccesso).TotalMinutes <= prima.Timeout ? prima : s);
+            }
+            if (!idValido) id = NuovoId();
             s = new HttpSessionState(id, TimeoutMinuti) { IsNewSession = true };
             sessioni[id] = s;
             core.Response.Cookies.Append(NomeCookie, id, new Microsoft.AspNetCore.Http.CookieOptions

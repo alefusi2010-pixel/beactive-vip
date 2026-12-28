@@ -25,6 +25,14 @@ Dopo una modifica a un `.aspx` o al `.Master`: `node shop/strumenti/aspx2cs.mjs`
 Per portare qui una modifica fatta allo shop attuale: si copia il file nuovo in `Pagine/` e si rimettono i punti `SHOP PROVA`
 (`git diff` sul file mostra dove sono).
 
+## Sessioni (ordine in corso)
+
+La sessione (ordine, copertura, prezzi) resta in memoria come in ASP.NET, scade dopo 3 ore senza attività, e dopo ogni
+richiesta se ne salva una copia nella tabella `dbo.ShopSessioni` del database BeactiveVIP della VPS (`Compat/SessioniDatabase.cs`).
+Se il programma riparte (pubblicazione, riavvio del pool) la sessione si ricarica dal database alla prima richiesta con lo
+stesso cookie, quindi il cliente non vede più "La sessione è scaduta". Tabella e accesso dell'application pool li prepara
+`deploy/setup-shop-prova.ps1`; senza database (o in locale) lo shop funziona come prima, solo in memoria.
+
 ## Indirizzi
 
 Niente `Shop_Plus.aspx` nel browser: `/shop/` (offerte e ordine), `/shop/conferma` (ordine inviato), `/shop/errore`.
@@ -45,6 +53,7 @@ Esempio di ingresso dal sito: `/shop/?o=f_2`.
 | `Utente` / `Password` | vuoti | accesso con password del browser; senza, lo shop risponde "non configurato" |
 | `SenzaPassword` | `false` | `true` = shop aperto a tutti, senza chiedere utente e password (resta `noindex, nofollow` e in `Disallow: /shop/` nel robots.txt del sito). Vale subito, senza riavvio |
 | `ApiUrl` / `ApiChiave` | `https://api.beactive.it` / vuota | API che esegue i comandi SQL; la chiave è la stessa di `ShopProva_Chiave` nel Web.config dell'API |
+| `SessioniDatabase` | vuota | stringa di connessione per la copia delle sessioni; vuota = SQL Server Express della VPS (`.\SQLEXPRESS`, database `BeactiveVIP`), `no` = solo in memoria come prima |
 
 Inoltre l'API non accetta i comandi dell'email di conferma, del flusso RID e delle statistiche, anche se si accendessero qui.
 Il pulsante "Accedi" al contratto nella pagina finale apre `PDA.aspx` dello shop attuale (shop.beactive.it).
