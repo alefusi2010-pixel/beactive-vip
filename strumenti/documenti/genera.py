@@ -19,8 +19,8 @@ OUT = ROOT / 'sito' / 'www' / 'normecontratti'
 TXT_CONDIZIONI = Path(__file__).with_name('condizioni-fiberevolution.txt')
 LOGO = ROOT / 'sito' / 'www' / 'internet-casa' / 'loghi' / 'logo-beactive.png'
 
-AGGIORNAMENTO = '28/12/2026'
-AGGIORNAMENTO_CARTA = '12/12/2026'   # la Carta dei servizi ha una data propria
+AGGIORNAMENTO = '30/12/2026'
+AGGIORNAMENTO_CARTA = '30/12/2026'   # la Carta dei servizi ha una data propria
 
 SOCIETA = {
     'nome': 'Active Network S.p.A.',
@@ -198,7 +198,7 @@ def condizioni_html():
 TXT_CARTA = Path(__file__).with_name('carta-servizi-2026.txt')
 MASSIMALE = ('In ogni caso l\'importo complessivo degli indennizzi riconosciuti per ciascun evento non può superare sei mensilità '
              'del canone mensile dell\'offerta sottoscritta in vigore al momento dell\'evento; restano fermi i massimali inferiori indicati in tabella.')
-ATT = 'entro 20 gg solari per servizi VDSL, 75 gg solari per servizi FTTH, 90 gg solari per servizi FTTH in aree bianche, dalla conclusione del contratto*'
+ATT = 'entro 20 gg solari per servizi VDSL, 75 gg solari per servizi FTTH, 90 gg solari per servizi FTTH in aree bianche, dall\'attivazione amministrativa del contratto*'
 TRASL = 'FTTH 25 gg; FTTC (fibra mista rame), ADSL rame, GPON 40 gg; ADSL rame fuori rete Active Network 50 gg'
 RIP = 'Superato il tempo massimo di riparazione: quarto giorno solare successivo alla segnalazione'
 # (caso, impegno, privati, professionali)
@@ -221,7 +221,7 @@ INDENNIZZI = [
     ('Omessa o errata pubblicazione negli elenchi telefonici imputabile ad Active Network', '', '200 € per ogni anno di disservizio', '800 € per ogni anno di disservizio'),
     ('Mancata o ritardata risposta al reclamo', 'Entro 45 gg dalla ricezione della segnalazione', '2,50 € per ogni giorno di ritardo, fino a 300 €', '2,50 € per ogni giorno di ritardo, fino a 300 €'),
 ]
-NOTE_IND = ('<p class="note">* Attivazione amministrativa del contratto (allineamento SDD e incasso attivi). ' + MASSIMALE + ' '
+NOTE_IND = ('<p class="note">* Allineamento SDD e incasso dell\'attivazione. ' + MASSIMALE + ' '
             'Si ricorda che l\'utente che ha utilizzato i servizi di comunicazione elettronica in maniera anomala o, comunque, non conforme alla causa '
             'o alle condizioni del contratto stipulato, è escluso dagli indennizzi previsti dal regolamento di cui alla delibera n. 347/18/CONS per i '
             'disservizi conseguenti o, comunque, collegati a tale utilizzo.</p>')
@@ -319,7 +319,7 @@ def sintesi_html(o):
 <li>Pagamento con addebito diretto SEPA (SDD), carta di credito o PayPal; fatture mensili anticipate nell'area riservata {SOCIETA['area']}.</li>
 <li>Reclami e segnalazioni: area riservata, app MyBeactive o PEC {SOCIETA['pec_contratti']}; obiettivo di soluzione 15 giorni, risposta entro 45 giorni. Indennizzi secondo la Carta dei servizi e l'art. 9.2 delle Condizioni generali (es. ritardo attivazione 7,50 € al giorno, 10 € per FTTH; interruzione 6 € al giorno; malfunzionamento 3 € al giorno), con un massimale di sei mensilità di canone per evento. Se l'attivazione supera i termini e il cliente prosegue senza chiedere il rimborso, l'indennizzo per ritardata attivazione non è dovuto.</li>
 <li>Controversie: tentativo obbligatorio di conciliazione gratuito sulla piattaforma ConciliaWeb di AGCOM (conciliaweb.agcom.it).</li>
-<li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per FTTC, 75 giorni per FTTH, 90 giorni per FTTH nei comuni in area bianca. Trasloco: 25 giorni FTTH, 40 giorni FTTC. Riparazione dei guasti entro il quarto giorno solare dalla segnalazione.</li>
+<li>Tempi massimi di attivazione dall'attivazione amministrativa del contratto (allineamento SDD e incasso dell'attivazione): 20 giorni solari per FTTC, 75 giorni solari per FTTH, 90 giorni solari per FTTH nei comuni in area bianca. Trasloco: 25 giorni FTTH, 40 giorni FTTC. Riparazione dei guasti entro il quarto giorno solare dalla segnalazione.</li>
 </ul>"""
     return pagina('Sintesi contrattuale ' + o['nome'], corpo)
 
@@ -364,7 +364,7 @@ def scheda_html(o):
         ('App', o['app']),
         ('Servizio Flexy', 'Incluso: fino a 40 giorni l\'anno a 5 Mbit/s, canone giornaliero scalato' if o['flexy'] else 'Non previsto'),
         ('Opzioni a pagamento', (f"Opzione Gaming {eur(c['gaming'])}/mese (FTTH); " if o['gaming'] else '') + f"IP pubblico dinamico {eur(c['ip_dinamico'])}/mese; IP pubblico statico {eur(c['ip_statico'])}/mese"),
-        ('Tempi massimi di attivazione', 'FTTC 20 giorni; FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)' if not o['solo_ftth'] else 'FTTH 75 giorni; FTTH in area bianca 90 giorni (dalla conclusione del contratto)'),
+        ('Tempi massimi di attivazione', 'FTTC 20 giorni solari; FTTH 75 giorni solari; FTTH in area bianca 90 giorni solari, dall\'attivazione amministrativa del contratto (allineamento SDD e incasso dell\'attivazione)' if not o['solo_ftth'] else 'FTTH 75 giorni solari; FTTH in area bianca 90 giorni solari, dall\'attivazione amministrativa del contratto (allineamento SDD e incasso dell\'attivazione)'),
         ('Riparazione guasti', 'Entro il quarto giorno solare dalla segnalazione'),
         ('Indennizzi', 'Secondo la Carta dei servizi, con massimale di sei mensilità di canone per evento'),
         ('Sostituzione modem guasto', f"{eur(c['sostituzione_modem'])} di contributo spedizione" if o['modem'] else 'n.d.'),
@@ -419,7 +419,8 @@ DOC_QUALITA = [
     ('Condizioni generali di fornitura dei servizi Active Network', AN + 'condizioniFornitura.pdf'),
 ]
 DOC_ARCHIVIO = [
-    ('Condizioni generali FiberEvolution in vigore dal 12/12/2026 al 28/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_121226.pdf'),
+    ('Condizioni generali FiberEvolution in vigore dal 12/12/2026 al 30/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_121226.pdf'),
+    ('Carta dei servizi 2026 in vigore dal 12/12/2026 al 30/12/2026', '/normecontratti/Carta_dei_servizi_2026_121226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 07/12/2026 al 12/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_071226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 05/03/2020 al 20/12/2024', '/normecontratti/Fiberevolution_condizioni_di_contratto_201224.pdf'),
     ('Scheda FiberEvolution Base, dal 07/10/2025 al 12/12/2026', AN2 + 'profili/Allegato1_Fiberevolution_Base_07102025.pdf'),
@@ -504,7 +505,7 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 <h2>Assistenza, reclami e indennizzi</h2>
 <ul>
 <li>Segnalazioni di guasto e reclami: dall'<a href="https://accedi.beactive.it/app">area riservata</a>, dall'app MyBeactive o via PEC a {s['pec_contratti']}. Presa in carico entro 4 ore con Base e Full, entro 1 ora con IperFiber e IperFiber Mobile.</li>
-<li>Tempi massimi di attivazione dalla conclusione del contratto: 20 giorni per la fibra misto rame (FTTC), 75 giorni per la fibra FTTH, 90 giorni per la FTTH nei comuni in area bianca. Trasloco: 25 giorni in FTTH, 40 giorni in FTTC. Portabilità del numero: di norma 20 giorni lavorativi.</li>
+<li>Tempi massimi di attivazione dall'attivazione amministrativa del contratto (allineamento SDD e incasso dell'attivazione): 20 giorni solari per la fibra misto rame (FTTC), 75 giorni solari per la fibra FTTH, 90 giorni solari per la FTTH nei comuni in area bianca. Trasloco: 25 giorni in FTTH, 40 giorni in FTTC. Portabilità del numero: di norma 20 giorni lavorativi.</li>
 <li>Ripariamo i guasti entro il quarto giorno solare dalla segnalazione.</li>
 <li>Puntiamo a risolvere i reclami entro 15 giorni e rispondiamo comunque entro 45 giorni; se rispondiamo in ritardo ti riconosciamo {eur(2.5)} per ogni giorno, fino a {eur(300)}.</li>
 <li>Per i disservizi a noi imputabili riconosciamo gli indennizzi della Carta dei servizi, ripresi nell'art. 9.2 delle Condizioni generali e accreditati nella prima fattura utile. Clienti privati, per giorno: ritardo nell'attivazione o nel trasloco 7,50 € (10 € in FTTH); sospensione senza preavviso 7,50 € (10 € in FTTH); interruzione completa 6 €; malfunzionamento 3 €; ritardo nella portabilità 5 €. Per le partite IVA gli importi sono di norma doppi. Per ciascun evento l'indennizzo complessivo non supera sei mensilità del canone dell'offerta.</li>

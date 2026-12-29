@@ -1,7 +1,8 @@
 % Testo delle Condizioni generali di contratto del servizio FiberEvolution.
 % Da qui si genera sito/www/normecontratti/Fiberevolution_condizioni_di_contratto.pdf con strumenti/documenti/genera.py
 % Sintassi: "# " articolo, "## " sotto-articolo, "- " elenco, "> " riga in evidenza, riga vuota = nuovo paragrafo.
-% Versione del 28/12/2026: apparato FRITZ!Box 7630 al posto del 7530 AX in tecnologia FTTC per Full, IperFiber e IperFiber Mobile (art. 1.9).
+% Versione del 30/12/2026: i termini di attivazione dell'art. 5.10 decorrono dall'attivazione amministrativa (SDD e incasso), come nella Carta dei servizi.
+% Versione del 28/12/2026 (mai pubblicata su www.beactive.it): apparato FRITZ!Box 7630 al posto del 7530 AX in tecnologia FTTC per Full, IperFiber e IperFiber Mobile (art. 1.9).
 % Versione del 12/12/2026: esempio di recesso dell'art. 3.2 riallineato ai prezzi in vigore (canone 21,90 €, attivazione 29,90 €),
 % foro del consumatore all'art. 11.1, riferimento a ConciliaWeb all'art. 10.1.
 % Allineamento alla Carta dei servizi 2026: tempi di attivazione (art. 5.10), trasloco e portabilità (art. 5.11),
@@ -178,7 +179,7 @@ Active si riserva inoltre il diritto di sospendere l'erogazione del servizio dec
 Il primo incasso avverrà in corrispondenza dell'attivazione amministrativa del contratto (allineamento SDD) ed è pari all'attivazione. All'attivazione della linea unitamente al primo canone in promozione verrà incassato un importo pari ad euro 20 (venti/00). Tale importo varrà da deposito cauzionale a garanzia di potenziali insolvenze o importi dovuti futuri. Il deposito cauzionale non è previsto per l'offerta Base, che non include l'apparato. Qualora Active Network Spa non riesca ad incassare tale spettanza la stessa sarà libera di recedere immediatamente dall'accordo.
 
 ## 5.10
-In caso di successo nell'incasso della prima spettanza verrà eseguito il provisioning del servizio. In linea con la Carta dei servizi, il servizio è attivato, previo esito positivo delle verifiche tecniche, entro i seguenti termini massimi decorrenti dalla conclusione del contratto:
+In caso di successo nell'incasso della prima spettanza verrà eseguito il provisioning del servizio. In linea con la Carta dei servizi, il servizio è attivato, previo esito positivo delle verifiche tecniche, entro i seguenti termini massimi decorrenti dall'attivazione amministrativa del contratto (allineamento SDD e incasso dell'attivazione):
 - 20 giorni solari in tecnologia VDSL/EVDSL (FTTC);
 - 75 giorni solari in tecnologia FTTH;
 - 90 giorni solari in tecnologia FTTH nei comuni in area bianca.

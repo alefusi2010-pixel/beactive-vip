@@ -28,7 +28,7 @@ Sottoscrivendo il contratto on line puoi scegliere se richiedere che la procedur
 La durata dei contratti è stata pensata da Active Network in modo da garantire da un lato la possibilità per il Cliente di non avere un eccessivo vincolo con l'operatore, comunque sempre garantito anche dalla possibilità di recesso anticipato, restituendo esclusivamente i costi di gestione pratica e le promozioni fruite; dall'altro, capace di creare un rapporto continuativo tale da permettere al Cliente di essere effettivamente soddisfatto nelle sue necessità tecnologiche, soddisfazione che può essere compiutamente realizzata solamente dopo un congruo periodo di rapporto. Ovviamente per l'utenza è garantita la possibilità di avere le durate contrattuali minime e massime definite nelle norme per la tutela del consumatore.
 
 # 2 L'attivazione
-Active Network si impegna ad attivare il servizio entro 20 giorni solari in caso di VDSL, entro 75 giorni solari in caso di FTTH ed entro 90 giorni solari in caso di FTTH in aree bianche, dalla conclusione del contratto e successivamente al buon esito delle verifiche tecniche di attivazione.
+Active Network si impegna ad attivare il servizio entro 20 giorni solari in caso di VDSL, entro 75 giorni solari in caso di FTTH ed entro 90 giorni solari in caso di FTTH in aree bianche, dall'attivazione amministrativa del contratto (allineamento SDD e incasso dell'attivazione) e successivamente al buon esito delle verifiche tecniche di attivazione.
 
 I tempi di attivazione del servizio dipendono da diversi fattori:
 - tecnologia di accesso e connessione disponibile presso il tuo indirizzo;
