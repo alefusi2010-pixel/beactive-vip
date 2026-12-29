@@ -353,14 +353,15 @@ public sealed partial class Visite(Database database, ILogger<Visite> log)
     }
 
     /// <summary>Visite del giorno. Passo e tempo dello shop si sommano una volta sola per tutto il giorno: calcolati visita per
-    /// visita SQL Server rileggeva migliaia di volte gli eventi, e la pagina rallentava a ogni giorno di dati in più.</summary>
+    /// visita SQL Server rileggeva migliaia di volte gli eventi, e la pagina rallentava a ogni giorno di dati in più.
+    /// Nessun limite di righe: grafico e riquadri si calcolano da qui, e un tetto taglierebbe le prime ore dei giorni affollati.</summary>
     public List<Sessione> SessioniGiorno(DateOnly g) => !Disponibile ? [] : Leggi($"""
         WITH shop AS (
           SELECT e.Sessione, MAX(CASE WHEN e.Tipo = 'shop-passo' THEN e.Valore END) AS Passo, SUM(CASE WHEN e.Tipo = 'shop-tempo' THEN e.Valore END) AS Secondi
           FROM dbo.VisiteEventi e JOIN dbo.VisiteSessioni x ON x.Sessione = e.Sessione
           WHERE x.Giorno = @g AND e.Tipo IN ('shop-passo', 'shop-tempo')
           GROUP BY e.Sessione)
-        SELECT TOP (2000) {ColonneSessione}, COALESCE(shop.Passo, 0), COALESCE(shop.Secondi, 0)
+        SELECT {ColonneSessione}, COALESCE(shop.Passo, 0), COALESCE(shop.Secondi, 0)
         FROM dbo.VisiteSessioni s LEFT JOIN shop ON shop.Sessione = s.Sessione
         WHERE s.Giorno = @g ORDER BY s.Inizio DESC
         """, [("@g", g.ToDateTime(TimeOnly.MinValue))], RigaSessione);
