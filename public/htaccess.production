@@ -20,6 +20,10 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^news/[^/]+/(?:[^/]+/?)?$ /news/ [R=301,L,NC]
 RewriteRule ^verifica-copertura/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
+# pagine in concorrenza tra loro su Google, unite in una sola per tema (31/12/2026)
+RewriteRule ^offerte-fibra-casa/?$ /offerte-fibra/offerte-fibra-casa/ [R=301,L,NC]
+RewriteRule ^offerte-adsl/?$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
+RewriteRule ^(offerte-adsl/offerte-adsl-business|offerte-fibra/offerte-fibra-business)/?$ /offerte-internet-business/ [R=301,L,NC]
 # URL dei comuni inventati dal canonical sbagliato del vecchio sito: mai esistiti. Se il comune ha la sua pagina 301 a quella,
 # altrimenti 410 Gone (Milano, Bologna, Firenze sono pagine vere)
 RewriteCond $1 !^(milano|firenze|bologna)$ [NC]
@@ -32,7 +36,7 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^static/uploads/ - [G,L,NC]
 RewriteRule ^legacy(/|\.asp)?$ /privacy/ [R=301,L,NC]
 RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=301,L,NC]
-RewriteRule ^offerte-fibra-business/?$ /offerte-fibra/offerte-fibra-business/ [R=301,L,NC]
+RewriteRule ^offerte-fibra-business/?$ /offerte-internet-business/ [R=301,L,NC]
 RewriteRule ^offerte-internet/?$ /offerte-internet-casa/ [R=301,L,NC]
 RewriteRule ^supporto-offerte-fibra-adsl/(supporto-amministrativo|supporto-tecnico)/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
 RewriteRule ^(supportoClienti(_[a-zA-Z_]+)?|supporto-adsl-fibra|supporto-offerte-fibra-adsl-voip|supporto-(info|offerta|penali)?mega|supporto-offerte-fibra-adsl/default)\.asp$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
@@ -66,7 +70,7 @@ RewriteRule ^(accesso-areariservata-servizi-fibra|vox_areariservata|adsl_arearis
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
 RewriteRule ^beactive-news-copertura-firechat\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
-RewriteRule ^beactive-news-adsl\.asp$ /offerte-adsl/ [R=301,L,NC]
+RewriteRule ^beactive-news-adsl\.asp$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
 # indirizzi del vecchio sito visti nella scheda Pagine perse dell'admin (15/12/2026)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^copertura-fibra-comuni/[^/]+\.html$ /copertura-fibra-comuni/ [R=301,L,NC]

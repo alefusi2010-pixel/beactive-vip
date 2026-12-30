@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leggiRegole, applicaLinkInterni } from './strumenti/link-interni.mjs';
-import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni } from './strumenti/inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni, aggiornaPagineUnite } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'sito');
@@ -115,7 +115,7 @@ for (const f of files) {
   // il canonical resta quello della pagina originale (fixLinks renderebbe relativi i link a pagine di questo sito)
   const canonical = (html.match(/<link rel="canonical" href="[^"]*">/) || [])[0];
   if (isBlog) html = linkNelleGuide(html, BLOG + urlPath(f).slice('/blog'.length));
-  html = fixLinks(html, isBlog);
+  html = fixLinks(aggiornaPagineUnite(html), isBlog);
   if (canonical) html = html.replace(/<link rel="canonical" href="[^"]*">/, canonical);
   if (PREVIEW) {
     html = html.replace(/<meta name="robots" content="[^"]*">\n?/g, '');
