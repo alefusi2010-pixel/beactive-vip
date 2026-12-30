@@ -87,7 +87,7 @@ RewriteRule "^fibra-ottica-1giga-viterbo/?$" /copertura-fibra-comuni/viterbo.htm
 RewriteRule "^offerte-fibra-adsl/?$" /offerte-internet-casa/ [R=301,L,NC,QSD]
 RewriteRule "^privati/servizio\.asp$" /offerte-internet-casa/ [R=301,L,NC,QSD]
 RewriteRule "^aziende/servizio\.asp$" /offerte-internet-business/ [R=301,L,NC,QSD]
-RewriteRule "^static/legacy/adslive[^/]*(/adslive[^/]*\.html?|\.pdf)$" /offerte-adsl/ [R=301,L,NC,QSD]
+RewriteRule "^static/legacy/adslive[^/]*(/adslive[^/]*\.html?|\.pdf)$" /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC,QSD]
 RewriteRule "^static/termini/privacy_GDPR\.asp$" /privacy/ [R=301,L,NC,QSD]
 RewriteRule "^e-comm/contratti/cartaservizi\.pdf$" /normecontratti/Carta_dei_servizi_2026.pdf [R=301,L,NC,QSD]
 RewriteRule "^listini-internazionali/?$" https://shop.beactive.it/ListiniInternazionali [R=301,L,NC,QSD]
