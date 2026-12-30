@@ -25,6 +25,20 @@ Anche i file in `contenuti/news` di quelle news hanno `noindex: false`, così il
 
 Le news rese indicizzabili entrano nella sitemap delle news e vengono segnalate a Bing con IndexNow come ogni news cambiata.
 
+## Correzioni delle ancore scritte a mano
+
+`strumenti/news/modelli/correzioni-ancore.json` corregge i link scritti a mano nei testi delle news: ancore fuori tema, generiche, spezzate, vuote, con un prezzo vecchio o verso pagine spostate. All'avvio il back office le applica al database una volta per ogni `versione` del file e scrive l'esito nel **Registro**. Se un redattore ha cambiato quel punto del testo, la modifica si salta. Anche i file in `contenuti/news` sono allineati.
+
+Criteri: un link resta solo se la frase parla davvero della pagina di arrivo. Una sola volta per destinazione in ogni news.
+
+| La frase parla di | Pagina |
+|---|---|
+| connessione internet, connessione domestica | `/offerte-internet-casa/` |
+| fibra, connessione veloce, banda ultra larga | `/offerte-fibra/offerte-fibra-casa/` |
+| rete domestica, Wi-Fi, mesh | `/wi-fi-casa/` |
+| velocità o qualità della connessione | `/news/web/Qual-e-una-buona-velocita-per-la-fibra/` |
+| un modello di router | la sua guida in `/configurazione-router/` |
+
 ## Aggiornare
 
 Ogni 2-3 mesi, da Search Console (Rendimento, ultimi 3 mesi):
