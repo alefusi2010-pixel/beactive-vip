@@ -53,6 +53,26 @@ jobs:
           echo "Immagini con lettere accentate nel nome:"; sed -n 's/^ACCENTI //p' /tmp/stato.txt | base64 -d; echo
           [ "$(sed -n 's/^LIBERI //p' /tmp/stato.txt)" -gt 9000 ] || { grep LIBERI /tmp/stato.txt; echo "Spazio insufficiente sulla VPS"; exit 1; }
           grep LIBERI /tmp/stato.txt; echo "Già presenti: $(grep -c . "$PRESENTI" || true)"
+      - name: Immagini con i nomi accentati rovinati dalle copie precedenti
+        run: |
+          # "sì" era diventato "s├¼" (UTF-8 letto come CP850): aggiunge una copia con il nome giusto, se manca; non cancella nulla
+          cat > /tmp/nomi.ps1 <<'PS'
+          $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
+          $oem = [Text.Encoding]::GetEncoding(850); $utf = New-Object Text.UTF8Encoding($false, $true); $n = 0
+          foreach ($d in "C:\inetpub\BeactiveVIP\img_news", "C:\inetpub\BeactiveIT\img_news") {
+            foreach ($f in @(Get-ChildItem $d -File | Where-Object { $_.Name -match "[^\x00-\x7F]" })) {
+              $nome = $f.Name
+              for ($i = 0; $i -lt 2; $i++) {
+                $b = $oem.GetBytes($nome); if ($oem.GetString($b) -cne $nome) { break }
+                try { $nome = $utf.GetString($b) } catch { break }
+              }
+              if ($nome -cne $f.Name -and -not (Test-Path -LiteralPath "$d\$nome")) { Copy-Item -LiteralPath $f.FullName "$d\$nome"; $n++ }
+            }
+          }
+          "Copie con il nome giusto: $n"
+          PS
+          bash /tmp/ps.sh < /tmp/nomi.ps1
+          bash /tmp/ps.sh < /tmp/elenco.ps1 | tr -d '\r' | sed -n 's/^ACCENTI //p' | base64 -d; echo
       - name: Scarica dal vecchio server
         run: python3 -u strumenti/news/copia_media.py
       - name: Copia sulla VPS (senza sovrascrivere)
