@@ -123,3 +123,16 @@ export function aggiungiBriciole(html) {
   const tag = `<script type="application/ld+json">${JSON.stringify(dati).replace(/</g, '\\u003c')}</script>\n`;
   return html.replace(/<\/head>/i, () => tag + '</head>');
 }
+
+// Pagine unite in una sola per tema: i link rimasti alle vecchie (soprattutto nelle 5.900 pagine dei comuni) vanno diretti
+// alla pagina giusta, senza passare dal 301. Stesso elenco delle regole "unita-..." in public/web.production.config.
+const PAGINE_UNITE = {
+  '/offerte-fibra-casa/': '/offerte-fibra/offerte-fibra-casa/',
+  '/offerte-adsl/': '/offerte-adsl/offerte-adsl-casa/',
+  '/offerte-adsl/offerte-adsl-business/': '/offerte-internet-business/',
+  '/offerte-fibra/offerte-fibra-business/': '/offerte-internet-business/',
+};
+export function aggiornaPagineUnite(html) {
+  return html.replace(/(<a\b[^>]*\bhref=")(https:\/\/www\.beactive\.it)?(\/offerte-[^"#?]*)/g,
+    (m, a, host = '', p) => (PAGINE_UNITE[p] ? a + host + PAGINE_UNITE[p] : m));
+}
