@@ -71,9 +71,10 @@ def scarica(nome):
         return 'ok'
     dest = USCITA / nome
     dest.parent.mkdir(parents=True, exist_ok=True)
-    # titoli che finiscono con "?": il file può avere uno spazio, un _ o un - al suo posto
+    # titoli che finiscono con "?": il file può avere uno spazio, un _ o un - al suo posto; altri iniziano con uno spazio
     base, est = nome.rsplit('.', 1)
-    for prova in (nome, f'{base} .{est}', f'{base}_.{est}', f'{base}-.{est}'):
+    cart, solo = base.split('/', 1)
+    for prova in (nome, f'{base} .{est}', f'{cart}/ {solo}.{est}', f'{cart}/ {solo} .{est}', f'{base}_.{est}', f'{base}-.{est}'):
         code, _ = curl(f'https://beactive.it/img_news/{prova}', '-o', str(dest))
         time.sleep(0.4)
         if code == '200' and dest.stat().st_size > 10000:
