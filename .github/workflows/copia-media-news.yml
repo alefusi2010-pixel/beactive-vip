@@ -1,0 +1,116 @@
+# Copia nei siti della VPS OVH (anteprima e produzione) i podcast e i video delle news del vecchio sito che mancano,
+# leggendoli dal vecchio server (46.31.105.49). Non sovrascrive e non cancella nulla.
+# Salva nel ramo l'elenco dei media trovati: strumenti/news/media-news.tsv.
+name: Copia media delle news
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['strumenti/news/copia_media.py', '.github/workflows/copia-media-news.yml']
+
+permissions:
+  contents: write
+
+concurrency: { group: copia-media-news, cancel-in-progress: false }
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      VECCHIO_IP: 46.31.105.49
+      PRESENTI: /tmp/presenti.txt
+      USCITA: /tmp/media
+      HOST: ${{ secrets.VPS_HOST }}
+      USER: ${{ secrets.VPS_USER }}
+      PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: File già sulla VPS e spazio libero
+        env: { SSH_KEY: '${{ secrets.VPS_SSH_KEY }}' }
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$PORT" "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          cat > /tmp/ps.sh <<'SH'
+          ssh -i "$HOME/.ssh/deploy_key" -p "$PORT" "$USER@$HOST" powershell -NoProfile -EncodedCommand "$(iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+          SH
+          cat > /tmp/elenco.ps1 <<'PS'
+          $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
+          # solo i file presenti in tutti e due i siti; in base64 perché i nomi hanno lettere accentate
+          $conta = @{}; $byte = @{}; $siti = @("C:\inetpub\BeactiveVIP", "C:\inetpub\BeactiveIT" | Where-Object { Test-Path $_ })
+          foreach ($s in $siti) { foreach ($d in "audio_news", "vid_news") {
+            if (Test-Path "$s\img_news\$d") { Get-ChildItem "$s\img_news\$d" -File | ForEach-Object { $k = "$d/" + $_.Name; $conta[$k] = 1 + $conta[$k]; $byte[$k] = $_.Length } } } }
+          $t = ($conta.Keys | Where-Object { $conta[$_] -eq $siti.Count } | Sort-Object | ForEach-Object { "$_`t" + $byte[$_] }) -join "`n"
+          "LIBERI " + [math]::Floor((Get-PSDrive C).Free / 1MB)
+          "ELENCO " + [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes("$t`n"))
+          PS
+          bash /tmp/ps.sh < /tmp/elenco.ps1 | tr -d '\r' > /tmp/stato.txt
+          sed -n 's/^ELENCO //p' /tmp/stato.txt | base64 -d > "$PRESENTI"
+          echo "LIBERI=$(sed -n 's/^LIBERI //p' /tmp/stato.txt)" >> "$GITHUB_ENV"
+          grep LIBERI /tmp/stato.txt; echo "Già presenti: $(grep -c . "$PRESENTI" || true)"
+      - name: Scarica dal vecchio server
+        run: python3 -u strumenti/news/copia_media.py
+      - name: Copia sulla VPS (senza sovrascrivere)
+        run: |
+          mkdir -p "$USCITA"; mb=$(du -sm "$USCITA" | cut -f1)
+          echo "Da copiare: $mb MB per sito; liberi: $LIBERI MB"
+          [ "$mb" -le 1 ] && { echo "Niente da copiare"; exit 0; }
+          # due siti, più un pacchetto e la sua copia estratta alla volta, più 5 GB di margine
+          [ "$LIBERI" -gt $((mb * 2 + 1000 + 5000)) ] || { echo "Spazio insufficiente sulla VPS"; exit 1; }
+          python3 - <<'PY'
+          import os, tarfile
+          from pathlib import Path
+          base = Path(os.environ['USCITA']); n, tot, t = 0, 0, None
+          for f in sorted(p for p in base.rglob('*') if p.is_file()):
+              if t is None or tot > 300e6:
+                  if t: t.close()
+                  n += 1; tot = 0; t = tarfile.open(f'/tmp/media{n}.tar', 'w', format=tarfile.PAX_FORMAT)
+              t.add(f, str(f.relative_to(base))); tot += f.stat().st_size
+          t.close(); print(n, 'pacchetti')
+          PY
+          cat > /tmp/copia.ps1 <<'PS'
+          $ErrorActionPreference = "Stop"; $ProgressPreference = "SilentlyContinue"
+          $inc = "C:\BeactiveVIP-deploy\incoming"; $tmp = "$inc\media_news"
+          if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+          New-Item -ItemType Directory $tmp | Out-Null
+          tar -xf "$inc\media_news.tar" -C $tmp
+          if ($LASTEXITCODE -ne 0) { throw "tar errore $LASTEXITCODE" }
+          foreach ($sito in "C:\inetpub\BeactiveVIP", "C:\inetpub\BeactiveIT") {
+            if (-not (Test-Path $sito)) { continue }
+            robocopy $tmp "$sito\img_news" /E /XC /XN /XO /NFL /NDL /NJH /NJS /NP | Out-Null
+            if ($LASTEXITCODE -ge 8) { throw "robocopy errore $LASTEXITCODE" }
+          }
+          Remove-Item $tmp -Recurse -Force; Remove-Item "$inc\media_news.tar" -Force; exit 0
+          PS
+          for p in /tmp/media[0-9]*.tar; do
+            scp -q -i ~/.ssh/deploy_key -P "$PORT" "$p" "$USER@$HOST:C:/BeactiveVIP-deploy/incoming/media_news.tar"
+            bash /tmp/ps.sh < /tmp/copia.ps1; echo "$p copiato"; rm "$p"
+          done
+      - name: Controlla nomi e dimensioni sulla VPS
+        run: |
+          bash /tmp/ps.sh < /tmp/elenco.ps1 | tr -d '\r' > /tmp/stato.txt
+          sed -n 's/^ELENCO //p' /tmp/stato.txt | base64 -d > /tmp/dopo.txt; grep LIBERI /tmp/stato.txt
+          python3 - <<'PY'
+          import os, sys
+          from pathlib import Path
+          dopo = dict(r.rsplit('\t', 1) for r in Path('/tmp/dopo.txt').read_text(encoding='utf-8').splitlines() if '\t' in r)
+          base = Path(os.environ['USCITA'])
+          ko = [n for f in base.rglob('*') if f.is_file() and dopo.get(n := f.relative_to(base).as_posix()) != str(f.stat().st_size)]
+          attesi = [r.split('\t')[2] for r in Path('strumenti/news/media-news.tsv').read_text(encoding='utf-8').splitlines() if r.endswith('\tok')]
+          low = {k.lower() for k in dopo}
+          mancanti = [a for a in set(attesi) if a.lower() not in low]
+          print(f'Sulla VPS, in tutti e due i siti: {len(dopo)} media; diversi dallo scaricato: {len(ko)}; attesi e assenti: {len(mancanti)}')
+          print(*ko[:20], *mancanti[:20], sep='\n'); sys.exit(1 if ko or mancanti else 0)
+          PY
+      - name: Salva l'elenco nel ramo
+        if: ${{ !cancelled() }}
+        run: |
+          [ -f strumenti/news/media-news.tsv ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add strumenti/news/media-news.tsv
+          git diff --cached --quiet && exit 0
+          git commit -q -m "Elenco dei podcast e dei video delle news del vecchio sito"
+          git pull --rebase -q && git push
