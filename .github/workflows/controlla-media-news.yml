@@ -14,7 +14,7 @@ permissions:
 jobs:
   controlla:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Controlla

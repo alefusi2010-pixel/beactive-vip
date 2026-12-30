@@ -13,7 +13,7 @@ UA = 'BeactiveSito/1.0 (+https://www.beactive.it) controllo media news'
 
 def curl(url, *extra):
     host = urllib.parse.urlsplit(url).netloc
-    return subprocess.run(['curl', '-skL', '--max-time', '40', '--retry', '2', '--resolve', f'{host}:443:{IP}', '-A', UA, *extra,
+    return subprocess.run(['curl', '-skL', '--connect-timeout', '8', '--max-time', '15', '--resolve', f'{host}:443:{IP}', '-A', UA, *extra,
                            urllib.parse.quote(url, safe=':/?&=%,()-')], capture_output=True).stdout
 
 
@@ -43,6 +43,10 @@ def media(n):
 news = [json.loads(f.read_text(encoding='utf-8')) for f in sorted((ROOT / 'contenuti/news').glob('*/*.json')) if not f.name.startswith('_')]
 with ThreadPoolExecutor(8) as ex:
     righe = list(ex.map(media, news))
+print('Lette dal vecchio server:')
+for p, n, da, lung, m in righe:
+    if da == 'server':
+        print(f'  {n.get("data")} {p} ({lung} caratteri): {m}', flush=True)
 
 
 def verifica(r):
@@ -51,8 +55,10 @@ def verifica(r):
     presente = f'<{tipo}' in n['corpo']
     if urllib.parse.urlsplit(url).netloc not in ('beactive.it', 'www.beactive.it'):
         return percorso, da, tipo, url, presente, 'esterno', 0
-    h = curl(url, '-I', '-o', '/dev/null', '-w', '%{http_code} %header{content-length}').decode().split()
-    return percorso, da, tipo, url, presente, h[0] if h else '000', int(h[1]) if len(h) > 1 else 0
+    # un solo byte: il codice 206 dice che il file c'è e Content-Range ne dà la dimensione
+    h = curl(url, '-r', '0-0', '-o', '/dev/null', '-w', '%{http_code} %header{content-range}').decode().split()
+    code = '200' if h and h[0] == '206' else h[0] if h else '000'
+    return percorso, da, tipo, url, presente, code, int(h[-1].rpartition('/')[2] or 0) if len(h) > 1 else 0
 
 
 with ThreadPoolExecutor(8) as ex:
@@ -64,10 +70,6 @@ for t in sorted({e[2] for e in esiti}):
     e = [x for x in esiti if x[2] == t]
     print(f'{t}: {len(e)} in {len({x[0] for x in e})} news; mancano nel testo importato: {sum(not x[4] for x in e)}; '
           f'esiti {({c: sum(x[5] == c for x in e) for c in {x[5] for x in e}})}; {sum(x[6] for x in e if x[5] == "200") / 1e6:.0f} MB')
-print('Lette dal vecchio server:')
-for p, n, da, lung, m in righe:
-    if da == 'server':
-        print(f'  {n.get("data")} {p} ({lung} caratteri): {m}')
 for x in esiti:
     if x[5] not in ('200', 'esterno'):
         print('KO', x)

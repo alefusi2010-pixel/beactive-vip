@@ -2,7 +2,7 @@
 """Importa nel nuovo sito le news elencate in strumenti/news/da-importare.txt, leggendole da www.beactive.it.
 
 Per ogni news crea contenuti/news/<categoria>/<slug>.json (come le news gestite dal back office):
-title, description, H1, H2, data, immagine e testo restano quelli del sito attuale; il lettore audio viene tolto,
+title, description, H1, H2, data, immagine e testo restano quelli del sito attuale; il podcast (lettore audio) va in cima al testo,
 i link interni diventano relativi. Le pagine vengono poi generate da genera.mjs con l'aspetto del nuovo sito.
 Una news già presente nei contenuti non viene toccata.
 
@@ -102,6 +102,11 @@ def relativo(href):
     return href
 
 
+def figura_audio(src):
+    return ('<figure><figcaption>Mettiti comodo e ascolta!</figcaption>'
+            f'<audio controls="" preload="none" src="{urllib.parse.quote(urllib.parse.unquote(assoluto(src)), safe=":/")}"></audio></figure>')
+
+
 def estrai(html, cat, slug):
     soup = BeautifulSoup(html, 'html.parser')
     h1 = soup.find('h1')
@@ -114,6 +119,12 @@ def estrai(html, cat, slug):
     # testo: il blocco con più paragrafi diretti
     blocchi = sorted(soup.find_all('div'), key=lambda d: len(d.find_all('p', recursive=False)), reverse=True)
     corpo = blocchi[0]
+    # podcast: può stare anche fuori dal blocco del testo; si rimette in cima come figure con il solo lettore
+    podcast = []
+    for a in soup.find_all('audio'):
+        s = a if a.get('src') else a.find('source', src=True)
+        if s and s['src'].strip() and s['src'].strip() not in podcast:
+            podcast.append(s['src'].strip())
     for x in corpo.select('#playeraudioeditor, script, style, iframe, audio, noscript'):
         x.decompose()
     for c in corpo.find_all(string=lambda s: isinstance(s, Comment)):
@@ -122,6 +133,10 @@ def estrai(html, cat, slug):
         a['href'] = relativo(a['href'].strip())
     for i in corpo.find_all('img', src=True):
         i['src'] = assoluto(i['src'].strip())
+    # video rimasti fuori dal blocco del testo: in fondo
+    for v in soup.find_all('video', src=True):
+        if corpo not in v.parents:
+            corpo.append(v.extract())
     # video dei tutorial: restano sul sito attuale, senza partenza automatica
     for v in corpo.find_all('video', src=True):
         v['src'] = urllib.parse.quote(assoluto(v['src'].strip()), safe=':/')
@@ -132,12 +147,13 @@ def estrai(html, cat, slug):
         v['playsinline'] = ''
     # i div rimasti vuoti (lettore audio) e i contenitori si sciolgono
     for d in corpo.find_all('div'):
-        if not d.get_text(strip=True) and not d.find('img'):
+        if not d.get_text(strip=True) and not d.find(['img', 'video']):
             d.decompose()
         else:
             d.unwrap()
     testo = corpo.decode_contents().strip()
     testo = re.sub(r'\n\s*\n+', '\n', testo)
+    testo = ''.join(figura_audio(s) + '\n' for s in podcast) + testo
     meta = soup.find('meta', attrs={'name': 'description'})
     titolo = h1.get_text(' ', strip=True)
     url = f'/news/{cat}/{slug}/'
