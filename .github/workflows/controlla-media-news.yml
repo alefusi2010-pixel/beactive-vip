@@ -1,0 +1,24 @@
+# Controlla (solo lettura) podcast e video delle news del vecchio sito: quali mancano nei contenuti importati
+# e se i file sono ancora sul vecchio server.
+name: Controlla media delle news
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['strumenti/news/controlla_media.py']
+
+permissions:
+  contents: read
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Controlla
+        env: { VECCHIO_IP: 46.31.105.49 }
+        run: python3 strumenti/news/controlla_media.py
+      - uses: actions/upload-artifact@v4
+        with: { name: media-news, path: media-news.tsv, if-no-files-found: ignore }
