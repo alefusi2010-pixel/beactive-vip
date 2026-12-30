@@ -346,7 +346,7 @@ public sealed class AddestramentoBea(IOptions<Opzioni> opzioni, BeaDb db, ILogge
                 Id = "business", Nome = "Aziende e partite IVA",
                 Parole = P("azienda, aziendal, ufficio, negozio, partita iva, p iva, piva, business, professionist, studio, societa, ip statico, fattura elettronica"),
                 Istruzioni = """
-                    - Per aziende e partite IVA indica la pagina [Offerte fibra business](https://www.beactive.it/offerte-fibra/offerte-fibra-business/).
+                    - Per aziende e partite IVA indica la pagina [Offerte internet business](https://www.beactive.it/offerte-internet-business/).
                     - I servizi Business premium sono su www.activenetwork.it; i servizi integrati con l'intelligenza artificiale su www.activenetwork.ai.
                     - Le offerte internet casa possono andare bene anche per un piccolo studio: se l'utente lo chiede, confrontale in breve.
                     """,
