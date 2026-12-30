@@ -341,7 +341,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 // senza descrizione: sottotitolo, altrimenti l'inizio del testo (Google mostra circa 155 caratteri)
                 ["metaDescrizione"] = Meta(Vero(n["descrizione"]) ? n["descrizione"]
                     : Vero(n["sottotitolo"]) ? Estratto(n["sottotitolo"], 155)
-                    : Estratto(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(n["corpo"] ?? "", "<[^>]+>", " "), @"\s+", " ")), 155))
+                    : Estratto(System.Net.WebUtility.HtmlDecode(Regex.Replace(Regex.Replace(n["corpo"] ?? "", @"<figure>[\s\S]*?</figure>|<[^>]+>", " "), @"\s+", " ")), 155))
                     // news con poco traffico: visibile sul sito ma fuori da Google (e dalla sitemap delle news)
                     + (n.D["noindex"] is JsonValue ni && ni.TryGetValue<bool>(out var noi) && noi ? "<meta name=\"robots\" content=\"noindex, follow\">\n" : ""),
                 ["canonical"] = Base + CodificaUrl(n.Url),

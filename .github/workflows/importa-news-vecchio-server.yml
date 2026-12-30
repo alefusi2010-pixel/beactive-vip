@@ -1,5 +1,5 @@
 # Importa nei contenuti le news elencate in strumenti/news/da-importare-vecchio-server.txt leggendole dal vecchio server
-# (ancora acceso su 46.31.105.49) e copia le loro immagini /img_news/ mancanti nei siti della VPS OVH (anteprima e produzione).
+# (ancora acceso su 46.31.105.49) e copia le loro immagini, podcast e video /img_news/ mancanti nei siti della VPS OVH (anteprima e produzione).
 name: Importa news dal vecchio server
 
 on:
@@ -33,7 +33,7 @@ jobs:
             echo "$u -> $(curl -sk -o /tmp/p.html -w '%{http_code}' --resolve www.beactive.it:443:$VECCHIO_IP -A BeactiveSito/1.0 https://www.beactive.it$u)"
             grep -o 'href="[^"]*rivoluzione[^"]*"' /tmp/p.html | head -3 || true
           done
-      - name: Immagini delle news nuove
+      - name: Immagini, podcast e video delle news nuove
         run: |
           mkdir -p /tmp/img_news
           git add -N contenuti/news
@@ -46,16 +46,17 @@ jobs:
               print(urllib.parse.unquote(m))
           PY
           done
-          sort -u /tmp/img.txt -o /tmp/img.txt; echo "Immagini: $(wc -l < /tmp/img.txt)"
+          sort -u /tmp/img.txt -o /tmp/img.txt; echo "File: $(wc -l < /tmp/img.txt)"
           while read -r nome; do
             enc=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$nome")
             mkdir -p "/tmp/img_news/$(dirname "$nome")"
-            if curl -skfL --max-time 60 --resolve "www.beactive.it:443:$VECCHIO_IP" -A 'BeactiveSito/1.0 (+https://www.beactive.it)' \
-                 -o "/tmp/img_news/$nome" "https://www.beactive.it/img_news/$enc" && file -b --mime-type "/tmp/img_news/$nome" | grep -q '^image/'; then
+            if curl -skfL --max-time 300 --resolve "www.beactive.it:443:$VECCHIO_IP" -A 'BeactiveSito/1.0 (+https://www.beactive.it)' \
+                 -o "/tmp/img_news/$nome" "https://www.beactive.it/img_news/$enc" && file -b --mime-type "/tmp/img_news/$nome" | grep -qE '^(image|audio|video)/|^application/octet-stream'; then
               echo "ok  $nome"
             else echo "KO  $nome"; rm -f "/tmp/img_news/$nome"; fi
           done < /tmp/img.txt
-          tar -czf /tmp/img_news.tgz -C /tmp/img_news .
+          # formato pax: i nomi con lettere accentate restano giusti anche su Windows
+          tar --format=pax -czf /tmp/img_news.tgz -C /tmp/img_news .
       - name: Copia le immagini sul server (senza sovrascrivere)
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
