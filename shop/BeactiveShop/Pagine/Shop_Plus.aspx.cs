@@ -2755,6 +2755,9 @@ namespace ECommerce
 
 
 
+            // Google Ads: lega l'ordine al clic sull'annuncio (solo con consenso marketing), vedi ClicAds.cs
+            ClicAds.Registra(Context, objOrdineFinale.iOrdineID, objOrdineFinale.TipoOfferta);
+
             PanelOrdineCompletato.Visible = true;
             if (objOrdineFinale.iPagamentoID == 9)
             {

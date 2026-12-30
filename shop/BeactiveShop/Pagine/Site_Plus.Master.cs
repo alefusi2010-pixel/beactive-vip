@@ -53,6 +53,9 @@ namespace ECommerce
 
             // Visite (dic 2026): codice della visita del sito (?bv=) da tenere per tutto il giro nello shop
             LeggiCodiceVisita(Context);
+
+            // Google Ads: codice del clic sull'annuncio, solo con il consenso marketing dato sul sito (?bgc=)
+            ClicAds.Leggi(Context);
         }
 
         public static bool CalcolaTemaVip(HttpContext ctx)
