@@ -383,6 +383,13 @@ PIEDE = ('<div style="width:100%;font-family:Arial,sans-serif;font-size:7px;colo
          ' · pagina <span class="pageNumber"></span> di <span class="totalPages"></span></div>')
 
 
+def piede(nome):
+    """Piè di pagina con la data del documento: le Condizioni generali hanno la loro."""
+    if nome == 'Fiberevolution_condizioni_di_contratto.pdf':
+        return PIEDE.replace(AGGIORNAMENTO, AGGIORNAMENTO_CONDIZIONI)
+    return PIEDE
+
+
 def stampa(lavori):
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
@@ -393,7 +400,7 @@ def stampa(lavori):
             tmp.write_text(doc, encoding='utf-8')
             pg.goto(tmp.as_uri())
             pg.pdf(path=str(OUT / nome), format='A4', print_background=True,
-                   display_header_footer=True, header_template='<span></span>', footer_template=PIEDE,
+                   display_header_footer=True, header_template='<span></span>', footer_template=piede(nome),
                    margin={'top': '14mm', 'bottom': '18mm', 'left': '14mm', 'right': '14mm'})
             tmp.unlink()
             print('scritto', OUT / nome)
