@@ -20,6 +20,7 @@ TXT_CONDIZIONI = Path(__file__).with_name('condizioni-fiberevolution.txt')
 LOGO = ROOT / 'sito' / 'www' / 'internet-casa' / 'loghi' / 'logo-beactive.png'
 
 AGGIORNAMENTO = '30/12/2026'
+AGGIORNAMENTO_CONDIZIONI = '31/12/2026'   # le Condizioni generali hanno una data propria
 AGGIORNAMENTO_CARTA = '30/12/2026'   # la Carta dei servizi ha una data propria
 
 SOCIETA = {
@@ -188,7 +189,7 @@ def testo_html(path, segnaposti=None):
 
 def condizioni_html():
     corpo = ('<h1>Condizioni generali di contratto – servizio FiberEvolution</h1>'
-             '<p class="sub">Offerte Base, Full, IperFiber e IperFiber Mobile · versione aggiornata al ' + AGGIORNAMENTO + '</p>'
+             '<p class="sub">Offerte Base, Full, IperFiber e IperFiber Mobile · versione aggiornata al ' + AGGIORNAMENTO_CONDIZIONI + '</p>'
              + testo_html(TXT_CONDIZIONI))
     return pagina('Condizioni generali FiberEvolution', corpo)
 
@@ -419,6 +420,7 @@ DOC_QUALITA = [
     ('Condizioni generali di fornitura dei servizi Active Network', AN + 'condizioniFornitura.pdf'),
 ]
 DOC_ARCHIVIO = [
+    ('Condizioni generali FiberEvolution in vigore dal 30/12/2026 al 31/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_311226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 12/12/2026 al 30/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_121226.pdf'),
     ('Carta dei servizi 2026 in vigore dal 12/12/2026 al 30/12/2026', '/normecontratti/Carta_dei_servizi_2026_121226.pdf'),
     ('Condizioni generali FiberEvolution in vigore dal 07/12/2026 al 12/12/2026', '/normecontratti/Fiberevolution_condizioni_di_contratto_071226.pdf'),
@@ -488,7 +490,7 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
 <p class="mini">A tutte le offerte si aggiunge il contributo di incasso di {eur(c['contributo_incasso'])} al mese, esente IVA. Opzione Gaming (Full, IperFiber e IperFiber Mobile in FTTH): {eur(c['gaming'])} al mese. IP pubblico dinamico {eur(c['ip_dinamico'])} al mese, IP pubblico statico {eur(c['ip_statico'])} al mese.</p>
 
 <h2>Condizioni di contratto</h2>
-<ul class="doc-list"><li><a href="/normecontratti/Fiberevolution_condizioni_di_contratto.pdf">Condizioni generali di contratto FiberEvolution (Base, Full, IperFiber, IperFiber Mobile), aggiornate al {AGGIORNAMENTO}</a> <span class="pdf">PDF</span></li></ul>
+<ul class="doc-list"><li><a href="/normecontratti/Fiberevolution_condizioni_di_contratto.pdf">Condizioni generali di contratto FiberEvolution (Base, Full, IperFiber, IperFiber Mobile), aggiornate al {AGGIORNAMENTO_CONDIZIONI}</a> <span class="pdf">PDF</span></li></ul>
 
 <h2>Recesso, ripensamento e cambi di condizioni</h2>
 <ul>
