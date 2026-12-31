@@ -1,6 +1,7 @@
 % Testo delle Condizioni generali di contratto del servizio FiberEvolution.
 % Da qui si genera sito/www/normecontratti/Fiberevolution_condizioni_di_contratto.pdf con strumenti/documenti/genera.py
 % Sintassi: "# " articolo, "## " sotto-articolo, "- " elenco, "> " riga in evidenza, riga vuota = nuovo paragrafo.
+% Versione del 31/12/2026: tolta dall'art. 5.3 la frase sull'indicazione del contributo di incasso nel PDA.
 % Versione del 30/12/2026: i termini di attivazione dell'art. 5.10 decorrono dall'attivazione amministrativa (SDD e incasso), come nella Carta dei servizi.
 % Versione del 28/12/2026 (mai pubblicata su www.beactive.it): apparato FRITZ!Box 7630 al posto del 7530 AX in tecnologia FTTC per Full, IperFiber e IperFiber Mobile (art. 1.9).
 % Versione del 12/12/2026: esempio di recesso dell'art. 3.2 riallineato ai prezzi in vigore (canone 21,90 €, attivazione 29,90 €),
@@ -158,7 +159,7 @@ Il Cliente è tenuto a fornire la prestazione secondo quanto specificato nel pre
 Le fatture verranno emesse mensilmente in modalità anticipata e disponibili nella propria area riservata.
 
 ## 5.3
-Sono previsti 1,90 euro (uno/90) iva esente ex art. 10 come contributo di incasso di periodo come rimborso spese di costi sostenuti per incasso SDD, paypal, carta di credito, che rappresentano un importo forfettario inferiore a quanto sostenuto dalla Active Network Spa per costi vivi di incasso automatico. Tali costi, sostenuti per conto del cliente al fine di facilitarne le procedure di pagamento, sono comprensivi di tutti gli oneri di presentazione distinta, presentazione incasso e allineamento SEDA ove previsto. Il contributo è indicato nel PDA accanto al canone mensile.
+Sono previsti 1,90 euro (uno/90) iva esente ex art. 10 come contributo di incasso di periodo come rimborso spese di costi sostenuti per incasso SDD, paypal, carta di credito, che rappresentano un importo forfettario inferiore a quanto sostenuto dalla Active Network Spa per costi vivi di incasso automatico. Tali costi, sostenuti per conto del cliente al fine di facilitarne le procedure di pagamento, sono comprensivi di tutti gli oneri di presentazione distinta, presentazione incasso e allineamento SEDA ove previsto.
 
 ## 5.4
 Qualora si dovesse registrare un ritardo nei pagamenti dovuto a cause imputabili al Cliente verranno applicati a carico dello stesso interessi di mora calcolati in base al tasso Euribor 3 mesi maggiorato di 7 punti percentuali oltre ad un importo di euro 2,50 (due/50) iva inclusa per la gestione dell'insoluto. Tale importo sarà riepilogato nella fattura immediatamente successiva.
