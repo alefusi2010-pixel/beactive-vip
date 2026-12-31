@@ -1,0 +1,67 @@
+# Controllo ordini: ogni 2 ore legge dal back office (www.beactive.it/admin/api/shop/ordini) gli ordini
+# FiberEvolution BeActive degli ultimi 3 giorni, con la chiave dello shop già presente (SHOP_STATISTICHE_CHIAVE).
+# Il risultato viene CIFRATO con deploy/ordini-chiave-pubblica.pem (RSA-OAEP + AES-256) e salvato nel ramo
+# "notifiche-ordini" (file ordini.txt, un solo commit sovrascritto ogni volta). Solo chi ha la chiave privata
+# lo legge: il controllo di Claude nel progetto, che avvisa dei nuovi ordini. Nel log non compare nessun dato.
+name: Controllo ordini
+
+on:
+  schedule:
+    - cron: '17 */2 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: controllo-ordini
+  cancel-in-progress: false
+
+jobs:
+  controlla:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: deploy/ordini-chiave-pubblica.pem
+          sparse-checkout-cone-mode: false
+
+      - name: Leggi e cifra
+        env:
+          CHIAVE: ${{ secrets.SHOP_STATISTICHE_CHIAVE }}
+        run: |
+          set -eu
+          mkdir -p /tmp/o && cd /tmp/o
+          code=000
+          if [ -n "$CHIAVE" ]; then
+            code=$(curl -s -m 60 -o risposta.json -w '%{http_code}' -H "X-Chiave-Shop: $CHIAVE" 'https://www.beactive.it/admin/api/shop/ordini?giorni=3' || true)
+          else
+            echo "::warning::Secret SHOP_STATISTICHE_CHIAVE assente"
+          fi
+          echo "Risposta del back office: HTTP $code"
+          python3 - "$code" <<'PY'
+          import json, sys, datetime
+          code = sys.argv[1]
+          ordini = []
+          if code == "200":
+              try: ordini = json.load(open("risposta.json")).get("ordini", [])
+              except Exception: code = "json-non-valido"
+          json.dump({"http": code, "controllo": datetime.datetime.now(datetime.timezone.utc).isoformat(), "ordini": ordini}, open("dati.json", "w"))
+          PY
+          openssl rand -out k.bin 32
+          openssl pkeyutl -encrypt -pubin -inkey "$GITHUB_WORKSPACE/deploy/ordini-chiave-pubblica.pem" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 -in k.bin -out k.enc
+          openssl enc -aes-256-cbc -pbkdf2 -salt -pass file:k.bin -in dati.json -out d.enc
+          mkdir -p ramo
+          { echo "chiave:$(base64 -w0 k.enc)"; echo "dati:$(base64 -w0 d.enc)"; } > ramo/ordini.txt
+          rm -f k.bin dati.json risposta.json
+
+      - name: Salva nel ramo notifiche-ordini
+        run: |
+          set -eu
+          cd /tmp/o/ramo
+          git init -q -b notifiche-ordini
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ordini.txt && git commit -q -m "Controllo ordini (cifrato)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" notifiche-ordini

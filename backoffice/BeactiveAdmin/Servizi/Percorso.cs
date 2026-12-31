@@ -108,6 +108,21 @@ public sealed class ConteggioShop
     public int Firmati { get; set; }
 }
 
+/// <summary>Un ordine FiberEvolution BeActive arrivato con le statistiche dello shop (GET /api/shop/ordini).</summary>
+public sealed class OrdineShop
+{
+    public int Id { get; set; }
+    /// <summary>Ingresso nello shop, ora italiana.</summary>
+    public DateTime DataOra { get; set; }
+    public string? CodRiv { get; set; }
+    public string? TipoServizio { get; set; }
+    public string? Comune { get; set; }
+    public bool Mobile { get; set; }
+    public bool ContrattoFirmato { get; set; }
+    /// <summary>Ultimo invio della riga dallo shop (UTC).</summary>
+    public DateTime Ricevuta { get; set; }
+}
+
 /// <summary>Un indirizzo verificato nello shop senza esito positivo, con quante volte è stato provato.</summary>
 public sealed class IndirizzoSenzaEsito
 {
@@ -185,6 +200,36 @@ public sealed class ArchivioShop(Database database, ILogger<ArchivioShop> log)
     }
 
     static string? T(string? s, int max) => string.IsNullOrWhiteSpace(s) ? null : (s.Trim().Length > max ? s.Trim()[..max] : s.Trim());
+
+    /// <summary>Ordini fatti nello shop negli ultimi giorni (per ingresso), canale BeActive: esclusi i CodRiv di
+    /// Facile, MOL e ComputerHouse, come nei controlli SQL sugli ordini FiberEvolution.</summary>
+    public async Task<List<OrdineShop>> OrdiniRecentiAsync(int giorni, CancellationToken ct)
+    {
+        const string sql = """
+            SELECT Id, DataOra, CodRiv, TipoServizio, Comune, Mobile, ContrattoFirmato, Ricevuta
+            FROM dbo.ShopNavigazione
+            WHERE Ordine = 1 AND DataOra >= @da
+              AND ISNULL(CodRiv, '') NOT LIKE '%FACILE%'
+              AND ISNULL(CodRiv, '') NOT LIKE '%MOL'
+              AND ISNULL(CodRiv, '') NOT LIKE '%COMPUTERHOUSE%'
+            ORDER BY Id
+            """;
+        await using var cn = new SqlConnection(database.Stringa);
+        await cn.OpenAsync(ct);
+        await using var cmd = cn.CreateCommand();
+        cmd.CommandText = sql;
+        cmd.Parameters.AddWithValue("@da", DateTime.UtcNow.AddDays(-giorni));
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        var l = new List<OrdineShop>();
+        while (await r.ReadAsync(ct))
+            l.Add(new OrdineShop
+            {
+                Id = r.GetInt32(0), DataOra = r.GetDateTime(1), CodRiv = r.IsDBNull(2) ? null : r.GetString(2),
+                TipoServizio = r.IsDBNull(3) ? null : r.GetString(3), Comune = r.IsDBNull(4) ? null : r.GetString(4),
+                Mobile = r.GetBoolean(5), ContrattoFirmato = r.GetBoolean(6), Ricevuta = r.GetDateTime(7),
+            });
+        return l;
+    }
 
     /// <summary>Inserisce o aggiorna le righe ricevute (i passaggi cambiano mentre il cliente avanza). Restituisce l'ID più alto.</summary>
     public async Task<int> SalvaAsync(IReadOnlyList<RigaShop> righe, CancellationToken ct)
