@@ -1,5 +1,3 @@
-# News pubblicate sul vecchio server dopo l'ultima importazione (controllo del 30/12/2026)
-/news/app/Le-app-indispensabili-per-organizzare-il-cenone-di-Capodanno/
-/news/device/Hai-ricevuto-un-nuovo-smartphone-per-Natale-/
-# /news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/  (404 sul vecchio server il 15/12 e il 23/12/2026)
-/news/entertainment/Console-nuova-a-Natale-gioca-senza-pensieri/
+# News pubblicate sul vecchio server dopo l'ultima importazione (controllo del 31/12/2026)
+/news/curiosity/Buon-Capodanno,-rigorosamente,-su-WhatsApp-e-social/
+# /news/device/La-rivoluzione-della-fibra-negli-smartphone-mid-range/  (404 sul vecchio server il 15, 23 e 30/12/2026)

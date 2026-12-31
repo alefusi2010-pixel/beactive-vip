@@ -1,13 +1,15 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace BeactiveAdmin.Servizi;
 
 /// <summary>Importa dal repository (contenuti/news) le news che nel database non ci sono ancora, per esempio quelle
 /// del vecchio sito aggiunte dopo il primo avvio, e allinea il noindex delle news importate a quello dei file.
-/// Le news già presenti non vengono toccate (a parte il noindex) e quelle create dal back office restano come sono.</summary>
-public sealed class ImportazioneNews(ArchivioNews archivio, GeneratoreNews generatore, GitHub gh, Registro registro, ILogger<ImportazioneNews> log)
+/// Alle news importate prima che i file avessero podcast e video aggiunge quei lettori, una volta sola.
+/// Per il resto le news già presenti non vengono toccate (a parte il noindex) e quelle create dal back office restano come sono.</summary>
+public sealed partial class ImportazioneNews(ArchivioNews archivio, GeneratoreNews generatore, GitHub gh, Registro registro, ILogger<ImportazioneNews> log)
 {
-    public sealed record Esito(int Nuove, int NoindexAggiornati, int Errori);
+    public sealed record Esito(int Nuove, int NoindexAggiornati, int MediaAggiunti, int Errori);
 
     static readonly SemaphoreSlim Uno = new(1, 1);
 
@@ -20,7 +22,7 @@ public sealed class ImportazioneNews(ArchivioNews archivio, GeneratoreNews gener
             var (news, _) = await archivio.Leggi(true, ct);
             var presenti = news.ToDictionary(n => n.Chiave, StringComparer.OrdinalIgnoreCase);
             var (_, file) = await gh.Elenca(AvvioNews.CartellaGitHub, ct);
-            int nuove = 0, aggiornate = 0, errori = 0;
+            int nuove = 0, aggiornate = 0, media = 0, errori = 0;
             var daLeggere = file.Where(f => f.Percorso.EndsWith(".json") && f.Percorso.Count(c => c == '/') == 3 && !Path.GetFileName(f.Percorso).StartsWith('_')).ToList();
             foreach (var gruppo in daLeggere.Chunk(8))
             {
@@ -42,12 +44,17 @@ public sealed class ImportazioneNews(ArchivioNews archivio, GeneratoreNews gener
                             presenti[n.Chiave] = n;
                             nuove++;
                         }
-                        else if (esistente.Importata && json["noindex"] is JsonValue v && v.TryGetValue<bool>(out var ni) && esistente.NonIndicizzata != ni)
+                        else if (esistente.Importata)
                         {
+                            var cambiaNoindex = json["noindex"] is JsonValue v && v.TryGetValue<bool>(out var ni) && esistente.NonIndicizzata != ni;
+                            // "mediaImportati" resta nella news: se poi un podcast viene tolto dal back office, non torna
+                            var corpo = esistente.Dati["mediaImportati"] is null ? ConMedia(esistente.Corpo, n.Corpo) : esistente.Corpo;
+                            var cambiaMedia = corpo != esistente.Corpo;
+                            if (!cambiaNoindex && !cambiaMedia) continue;
                             var d = esistente.Dati.DeepClone().AsObject();
-                            d["noindex"] = ni;
+                            if (cambiaNoindex) { d["noindex"] = !esistente.NonIndicizzata; aggiornate++; }
+                            if (cambiaMedia) { d["corpo"] = corpo; d["mediaImportati"] = true; media++; }
                             await archivio.Salva(d, esistente.Chiave, utente, ct);
-                            aggiornate++;
                         }
                     }
                     catch (Exception e) when (e is Microsoft.Data.SqlClient.SqlException or InvalidOperationException)
@@ -57,10 +64,21 @@ public sealed class ImportazioneNews(ArchivioNews archivio, GeneratoreNews gener
                     }
                 }
             }
-            if (nuove + aggiornate > 0) await generatore.GeneraTutto(ct);
-            registro.Scrivi(utente, $"import news dal repository: {nuove} nuove, noindex aggiornato su {aggiornate}, errori {errori}");
-            return new(nuove, aggiornate, errori);
+            if (nuove + aggiornate + media > 0) await generatore.GeneraTutto(ct);
+            registro.Scrivi(utente, $"import news dal repository: {nuove} nuove, podcast o video aggiunti a {media}, noindex aggiornato su {aggiornate}, errori {errori}");
+            return new(nuove, aggiornate, media, errori);
         }
         finally { Uno.Release(); }
     }
+
+    /// <summary>Testo del database con i lettori che ha solo il file: il podcast in cima, il video in fondo.</summary>
+    static string ConMedia(string corpo, string file)
+    {
+        if (!corpo.Contains("<audio", StringComparison.OrdinalIgnoreCase) && Podcast().Match(file) is { Success: true } a) corpo = a.Value + "\n" + corpo;
+        if (!corpo.Contains("<video", StringComparison.OrdinalIgnoreCase) && Video().Match(file) is { Success: true } f) corpo += "\n" + f.Value;
+        return corpo;
+    }
+
+    [GeneratedRegex(@"<figure><figcaption>[^<]*</figcaption><audio\b[^>]*></audio></figure>")] private static partial Regex Podcast();
+    [GeneratedRegex(@"<video\b[^>]*>[^<]*</video>")] private static partial Regex Video();
 }
