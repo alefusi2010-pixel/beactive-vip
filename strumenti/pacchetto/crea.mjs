@@ -8,7 +8,7 @@ import { cpSync, rmSync, mkdirSync, readFileSync, writeFileSync, readdirSync, st
 import { join, dirname, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni, aggiornaPagineUnite } from '../inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni, aggiornaPagineUnite, aggiungiDimensioni } from '../inserti.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const OUT = process.argv[2];
@@ -40,7 +40,7 @@ for (const host of ['www', 'blog']) {
     let html = readFileSync(f, 'utf8');
     html = aggiungiConsenso(aggiungiOpzioneGaming(aggiornaPagineUnite(html)), tagCons);
     if (host === 'www') html = aggiungiBriciole(aggiungiProvenienza(aggiungiCopertura(aggiungiAssistente(html, tag), tagCov), tagProv));
-    html = aggiornaVersioni(html, join(OUT, host));
+    html = aggiungiDimensioni(aggiornaVersioni(html, join(OUT, host)), join(OUT, host));
     writeFileSync(f, html);
     pagine++;
     const rel = relative(base, f).split(sep).join('/');

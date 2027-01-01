@@ -8,7 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, rea
 import { dirname, join, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leggiRegole, applicaLinkInterni } from './strumenti/link-interni.mjs';
-import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni, aggiornaPagineUnite } from './strumenti/inserti.mjs';
+import { tagConsenso, aggiungiConsenso, tagAssistente, aggiungiAssistente, aggiungiOpzioneGaming, tagCopertura, aggiungiCopertura, tagProvenienza, aggiungiProvenienza, aggiungiBriciole, aggiornaVersioni, aggiornaPagineUnite, aggiungiDimensioni } from './strumenti/inserti.mjs';
 
 const ROOT = dirname(fileURLToPath(import.meta.url));
 const SRC = join(ROOT, 'sito');
@@ -124,7 +124,7 @@ for (const f of files) {
   html = aggiungiConsenso(aggiungiCopertura(aggiungiAssistente(aggiungiOpzioneGaming(html), assistente), copertura), consenso);
   html = aggiungiProvenienza(html, provenienza);
   if (!isBlog) html = aggiungiBriciole(html);
-  html = aggiornaVersioni(html, OUT);
+  html = aggiungiDimensioni(aggiornaVersioni(html, OUT), OUT);
   writeFileSync(f, html);
   if (!isBlog && !/name="robots" content="noindex/.test(html)) {
     urls.push(urlPath(f));

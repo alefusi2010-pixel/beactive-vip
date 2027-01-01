@@ -53,7 +53,88 @@ export function aggiornaVersioni(html, cartellaWww) {
     const k = join(cartellaWww, 'assets', f);
     if (!impronte.has(k)) impronte.set(k, existsSync(k) ? createHash('sha1').update(readFileSync(k)).digest('hex').slice(0, 10) : null);
     return impronte.get(k) ? `/assets/${f}?v=${impronte.get(k)}` : m;
+  }).replace(/(href="(?:\/copertura-fibra-comuni\/)?)((?:comuni(?:-\d+)?|velocita)\.css)\?v=[0-9a-z]+/gi, (m, a, f) => {
+    // fogli di stile delle pagine dei comuni
+    const k = join(cartellaWww, 'copertura-fibra-comuni', f);
+    if (!impronte.has(k)) impronte.set(k, existsSync(k) ? createHash('sha1').update(readFileSync(k)).digest('hex').slice(0, 10) : null);
+    return impronte.get(k) ? `${a}${f}?v=${impronte.get(k)}` : m;
   });
+}
+
+// Dimensioni delle immagini (width e height nel tag): il browser riserva lo spazio prima di scaricarle e la pagina
+// non si sposta durante il caricamento (CLS di Core Web Vitals). Stessa logica nel back office (Servizi/DimensioniImmagini.cs).
+// Nella testata (hero-media) l'altezza massima è 420px: le misure scritte rispettano già il limite. L'immagine
+// della testata si vede subito, quindi si carica senza attendere (niente loading="lazy").
+const ALTEZZA_TESTATA = 420;
+
+export function misuraImmagine(b) {
+  const ok = (w, h) => (w > 0 && h > 0 ? [Math.round(w), Math.round(h)] : null);
+  if (b.length > 24 && b.readUInt32BE(0) === 0x89504e47) return ok(b.readUInt32BE(16), b.readUInt32BE(20));
+  if (b.length > 10 && b.toString('latin1', 0, 3) === 'GIF') return ok(b.readUInt16LE(6), b.readUInt16LE(8));
+  if (b.length > 30 && b.toString('latin1', 0, 4) === 'RIFF' && b.toString('latin1', 8, 12) === 'WEBP') {
+    const tipo = b.toString('latin1', 12, 16);
+    if (tipo === 'VP8X') return ok(b.readUIntLE(24, 3) + 1, b.readUIntLE(27, 3) + 1);
+    if (tipo === 'VP8L') { const n = b.readUInt32LE(21); return ok((n & 0x3fff) + 1, ((n >>> 14) & 0x3fff) + 1); }
+    if (tipo === 'VP8 ') return ok(b.readUInt16LE(26) & 0x3fff, b.readUInt16LE(28) & 0x3fff);
+    return null;
+  }
+  if (b.length > 4 && b[0] === 0xff && b[1] === 0xd8) {
+    let girata = false;
+    for (let i = 2; i + 9 < b.length;) {
+      if (b[i] !== 0xff) return null;
+      const m = b[i + 1];
+      if (m === 0xff) { i++; continue; }
+      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
+        const h = b.readUInt16BE(i + 5), w = b.readUInt16BE(i + 7);
+        return girata ? ok(h, w) : ok(w, h);
+      }
+      const lung = b.readUInt16BE(i + 2);
+      if (m === 0xe1) girata ||= orientamentoExif(b.subarray(i + 4, i + 2 + lung)) >= 5;
+      i += 2 + lung;
+    }
+    return null;
+  }
+  const svg = b.toString('utf8', 0, 4096).match(/<svg\b[^>]*>/i);
+  if (svg) {
+    const n = (a) => Number((svg[0].match(new RegExp(`\\s${a}=["']([\\d.]+)(?:px)?["']`)) || [])[1]);
+    if (n('width') && n('height')) return ok(n('width'), n('height'));
+    const vb = (svg[0].match(/viewBox=["']([^"']+)["']/i) || [, ''])[1].trim().split(/[\s,]+/).map(Number);
+    if (vb.length === 4) return ok(vb[2], vb[3]);
+  }
+  return null;
+}
+
+// foto del telefono salvate girate: dal valore 5 in su larghezza e altezza sono scambiate
+function orientamentoExif(e) {
+  if (e.length < 14 || e.toString('latin1', 0, 4) !== 'Exif') return 1;
+  const t = e.subarray(6), le = t.toString('latin1', 0, 2) === 'II';
+  const u16 = (p) => (p + 2 <= t.length ? (le ? t.readUInt16LE(p) : t.readUInt16BE(p)) : 0);
+  const ifd = le ? t.readUInt32LE(4) : t.readUInt32BE(4);
+  for (let i = 0, n = u16(ifd); i < n; i++) if (u16(ifd + 2 + i * 12) === 0x112) return u16(ifd + 10 + i * 12);
+  return 1;
+}
+
+const misure = new Map();
+export function aggiungiDimensioni(html, cartella) {
+  const misura = (src) => {
+    const p = src.replace(/^https:\/\/www\.beactive\.it(?=\/)/, '').split(/[?#]/)[0];
+    if (!p.startsWith('/') || p.startsWith('//')) return null;
+    let f;
+    try { f = join(cartella, decodeURIComponent(p)); } catch { return null; }
+    if (!misure.has(f)) misure.set(f, existsSync(f) ? misuraImmagine(readFileSync(f)) : null);
+    return misure.get(f);
+  };
+  const scrivi = (tag, testata) => {
+    if (/\s(width|height)=/i.test(tag)) return tag;
+    const m = misura((tag.match(/\ssrc="([^"]*)"/i) || [, ''])[1]);
+    if (!m) return tag;
+    let [w, h] = m;
+    if (testata && h > ALTEZZA_TESTATA) { w = Math.max(1, Math.round((w * ALTEZZA_TESTATA) / h)); h = ALTEZZA_TESTATA; }
+    return tag.replace(/^<img\b/i, `<img width="${w}" height="${h}"`);
+  };
+  html = html.replace(/<div class="hero-media">\s*<img\b[^>]*>/gi, (m) =>
+    m.replace(/<img\b[^>]*>/i, (t) => scrivi(t.replace(/\sloading="lazy"/i, ''), true)));
+  return html.replace(/<img\b[^>]*>/gi, (t) => scrivi(t, false));
 }
 
 // Verifica copertura (comune → via → civico con autocomplete): lo script va in ogni pagina che contiene il modulo

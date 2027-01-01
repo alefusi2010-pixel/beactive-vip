@@ -331,7 +331,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
                 + (Vero(n["sottotitolo"]) ? $"<h2>{EscTesto(n["sottotitolo"])}</h2>" : "")
                 + (Vero(n["data"]) ? $"<time class=\"date\" datetime=\"{n["data"]}\">{DataBreve(n["data"]!)}</time>" : "")
                 + "</div>"
-                + (Vero(n["immagine"]) ? $"<div class=\"hero-media\"><img loading=\"lazy\" alt=\"{EscAttr(Vero(n["immagineAlt"]) ? n["immagineAlt"] : titolo)}\" src=\"{EscAttr(n["immagine"])}\"/></div>" : "")
+                + (Vero(n["immagine"]) ? $"<div class=\"hero-media\"><img alt=\"{EscAttr(Vero(n["immagineAlt"]) ? n["immagineAlt"] : titolo)}\" src=\"{EscAttr(n["immagine"])}\"/></div>" : "")
                 + "</div></section>";
             var altre = (elenchi.TryGetValue(catId, out var el) ? el : new()).Where(x => x.Url != n.Url).Take(6);
             var boxAltre = $"<div class=\"aside-box\"><p class=\"h\">Altre news {EscTesto(cat)}</p><ul>{string.Concat(altre.Select(x => $"<li><a href=\"{x.Url}\">{EscTesto(TitoloVoce(x))}</a></li>"))}</ul><p style=\"margin:12px 0 0\"><a href=\"/news/{catId}/\">Tutte le news {EscTesto(cat)} →</a></p></div>";
@@ -475,6 +475,8 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
         var versioneJs = Impronta(Path.Combine(radice, "assets", "site.js"));
         var generate = pagine.Keys.Select(k => k.Length == 0 ? "/news/" : $"/news/{k}/").ToHashSet();
         var perSitemap = new List<string>();
+        // misure delle immagini: in img_news della cartella di uscita o nel resto del sito
+        var dimensioni = new DimensioniImmagini(u.Cartella, radice);
 
         foreach (var (rel, testo) in pagine)
         {
@@ -484,6 +486,7 @@ public sealed partial class GeneratoreNews(ArchivioNews archivio, IOptions<Opzio
             html = AggiungiGaming(html, gaming);
             // immagini delle news del vecchio server, copiate in img_news del sito (workflow "Copia immagini news")
             html = Regex.Replace(html, @"https?://(www\.)?beactive\.it/img_news/", "/img_news/", RegexOptions.IgnoreCase);
+            html = dimensioni.Aggiungi(html);
             // consenso cookie: Tag Manager e Analytics solo dopo il consenso (come strumenti/inserti.mjs)
             if (tagConsenso != null && !html.Contains("/assets/consenso.js")) html = Regex.Replace(html, "</head>", tagConsenso + "</head>", RegexOptions.IgnoreCase);
             if (tagAssistente != null && !html.Contains("/assets/assistente.js")) html = Regex.Replace(html, "</body>", tagAssistente + "</body>", RegexOptions.IgnoreCase);
