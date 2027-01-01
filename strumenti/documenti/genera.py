@@ -3,8 +3,10 @@
 
 Uso:  python3 strumenti/documenti/genera.py          (PDF + pagina)
       python3 strumenti/documenti/genera.py pagina   (solo la pagina /informativa-consumatori/)
+      python3 strumenti/documenti/genera.py portali  (solo i contratti Facile.it e MutuiOnline)
 Scrive in sito/www/normecontratti/:
   - Fiberevolution_condizioni_di_contratto.pdf (e la copia con lo spazio nel nome, usata da vecchi link)
+  - Fiberevolution_cdc_facile.pdf e Fiberevolution_cdc_mutuionline.pdf (articoli propri in condizioni-portali.txt)
   - Sintesi_contrattuale_<offerta>.pdf   (modello del Regolamento di esecuzione UE 2019/2243)
   - Scheda_offerta_<offerta>.pdf         (campi della scheda offerta AGCOM, come gli "Allegato 1" di Active Network)
 
@@ -21,6 +23,7 @@ LOGO = ROOT / 'sito' / 'www' / 'internet-casa' / 'loghi' / 'logo-beactive.png'
 
 AGGIORNAMENTO = '30/12/2026'
 AGGIORNAMENTO_CONDIZIONI = '31/12/2026'   # le Condizioni generali hanno una data propria
+AGGIORNAMENTO_PORTALI = '01/01/2027'   # i contratti Facile.it e MutuiOnline hanno una data propria
 AGGIORNAMENTO_CARTA = '30/12/2026'   # la Carta dei servizi ha una data propria
 
 SOCIETA = {
@@ -149,10 +152,10 @@ def pagina(titolo, corpo):
 
 # ---------- Condizioni generali ----------
 
-def testo_html(path, segnaposti=None):
+def testo_html(path, segnaposti=None, testo=None):
     """Converte un testo con la sintassi di condizioni-fiberevolution.txt in HTML; @@NOME@@ su una riga = blocco HTML."""
     segnaposti = segnaposti or {}
-    righe = path.read_text(encoding='utf-8').split('\n')
+    righe = (testo or path.read_text(encoding='utf-8')).split('\n')
     out, lista, numero = [], False, None
     def chiudi():
         nonlocal lista
@@ -192,6 +195,62 @@ def condizioni_html():
              '<p class="sub">Offerte Base, Full, IperFiber e IperFiber Mobile · versione aggiornata al ' + AGGIORNAMENTO_CONDIZIONI + '</p>'
              + testo_html(TXT_CONDIZIONI))
     return pagina('Condizioni generali FiberEvolution', corpo)
+
+
+# ---------- Condizioni generali dei portali (Facile.it, MutuiOnline) ----------
+
+TXT_PORTALI = Path(__file__).with_name('condizioni-portali.txt')
+PORTALI = [
+    {'id': 'facile', 'nome': 'Facile.it', 'shop': 'https://shop.beactive.it/Shop_plus?CodRIV=WEBFACILE'},
+    {'id': 'mutuionline', 'nome': 'MutuiOnline', 'shop': 'https://shop.beactive.it/Shop_plus?CodRIV=WEBSEGMOL'},
+]
+
+
+def articoli(testo):
+    """Divide il testo in blocchi [(numero o None, righe)]: ogni '## n.n' apre un blocco, '# ' o la fine lo chiude."""
+    blocchi = [(None, [])]
+    for r in testo.split('\n'):
+        m = re.match(r'## (\d+\.\d+)\b', r)
+        if m:
+            blocchi.append((m.group(1), []))
+        elif r.startswith('# '):
+            blocchi.append((None, []))
+        blocchi[-1][1].append(r)
+    return blocchi
+
+
+def testo_portale(p):
+    propri = {n: '\n'.join(b) for n, b in articoli(TXT_PORTALI.read_text(encoding='utf-8')) if n}
+    out = []
+    for n, b in articoli(TXT_CONDIZIONI.read_text(encoding='utf-8')):
+        testo = propri.pop(n, None) if n else None
+        if testo is None:
+            testo = '\n'.join(b)
+            # frasi del contratto principale che riguardano offerte non vendute dai portali
+            for a, c in [
+                (', oppure dall\'app dedicata (Smart per Base e Full, Evoluta per IperFiber e IperFiber Mobile)', ''),
+                ('entro 4 ore con le offerte Base e Full ed entro 1 ora, anche in modo proattivo, con le offerte IperFiber e IperFiber Mobile', 'entro 4 ore'),
+                ('; l\'area riservata e l\'app sono sempre disponibili', '; l\'area riservata è sempre disponibile'),
+                (' Il QoS prioritario delle offerte IperFiber (art. 1.10) non modifica questa natura best effort.', ''),
+            ]:
+                testo = testo.replace(a, c)
+        elif testo.split('\n', 1)[1].strip() == 'ESCLUSO':
+            continue
+        out.append(testo)
+    if propri:
+        raise SystemExit(f'Articoli di condizioni-portali.txt assenti nel contratto principale: {sorted(propri)}')
+    testo = '\n'.join(out)
+    senza_note = '\n'.join(r for r in testo.split('\n') if not r.startswith('%'))
+    if 'IperFiber' in senza_note:
+        raise SystemExit('Nel contratto dei portali è rimasto un riferimento a IperFiber: aggiornare condizioni-portali.txt')
+    return testo
+
+
+def portale_html(p):
+    corpo = (f"<h1>Condizioni generali di contratto – servizio FiberEvolution {E(p['nome'])}</h1>"
+             f"<p class=\"sub\">Offerte Base e Full riservate ai clienti {E(p['nome'])} · versione aggiornata al {AGGIORNAMENTO_PORTALI}</p>"
+             + testo_html(None, {'SHOP': p['shop']}, testo_portale(p)))
+    return pagina(f"Condizioni generali FiberEvolution {p['nome']}", corpo)
 
 
 # ---------- Carta dei servizi ----------
@@ -387,6 +446,8 @@ def piede(nome):
     """Piè di pagina con la data del documento: le Condizioni generali hanno la loro."""
     if nome == 'Fiberevolution_condizioni_di_contratto.pdf':
         return PIEDE.replace(AGGIORNAMENTO, AGGIORNAMENTO_CONDIZIONI)
+    if nome.startswith('Fiberevolution_cdc_'):
+        return PIEDE.replace(AGGIORNAMENTO, AGGIORNAMENTO_PORTALI)
     return PIEDE
 
 
@@ -541,9 +602,14 @@ Numero verde {s['tel']} · {s['email']} · PEC contratti {s['pec_contratti']} ·
     print('scritta', PAGINA)
 
 
+def lavori_portali():
+    return [(f"Fiberevolution_cdc_{p['id']}.pdf", portale_html(p)) for p in PORTALI]
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     lavori = [('Fiberevolution_condizioni_di_contratto.pdf', condizioni_html()), ('Carta_dei_servizi_2026.pdf', carta_html())]
+    lavori += lavori_portali()
     for o in OFFERTE:
         lavori.append((f"Sintesi_contrattuale_{o['id']}.pdf", sintesi_html(o)))
         lavori.append((f"Scheda_offerta_{o['id']}.pdf", scheda_html(o)))
@@ -555,5 +621,7 @@ def main():
 if __name__ == '__main__':
     if sys.argv[1:] == ['pagina']:
         pagina_web()
+    elif sys.argv[1:] == ['portali']:
+        stampa(lavori_portali())
     else:
         main()

@@ -1,0 +1,73 @@
+% Articoli propri dei contratti venduti tramite Facile.it e MutuiOnline (offerte Base e Full con prezzi riservati).
+% genera.py parte da condizioni-fiberevolution.txt e sostituisce solo gli articoli scritti qui; un articolo con "ESCLUSO" viene tolto.
+% Così le regole comuni (ripensamento, tempi, reclami, modifiche, indennizzi, foro) restano sempre uguali al contratto principale.
+% Prezzi propri dei portali, da non uniformare: esempio dell'art. 3.2, contributo di incasso (art. 5.3), deposito cauzionale (art. 5.9).
+
+## 1.1
+Nel presente accordo vengono regolate e disciplinate le condizioni di fornitura del servizio in tecnologia VDSL, EVDSL o FTTH (Gpon) fornito e commercializzato da Active Network spa, con sede in Via Caldera, 21, Milano cap 20153 partita iva 01599530563.
+
+## 1.3
+Il servizio assume la denominazione commerciale di FIBEREVOLUTION ed è distribuito tramite il portale @@SHOP@@ o tramite altri portali autorizzati alla commercializzazione del servizio.
+
+## 1.4
+Le condizioni commerciali, tecniche e tariffarie sono disponibili sul portale di sottoscrizione indicato all'art. 1.3 e riassunte nel PDA fornito dagli operatori dei portali autorizzati alla contrattualizzazione.
+
+## 1.5
+Active Network Spa potrà avvalersi di altri operatori per l'erogazione degli eventuali servizi voce associati al servizio FIBEREVOLUTION o, viceversa, utilizzare le proprie risorse di numerazioni attribuite dal Ministero.
+
+## 1.7
+Il servizio FIBEREVOLUTION è sottoscrivibile da utenza privata per scopi non professionali o da utenze professionali per i propri fini. In questo secondo caso, per chi sottoscrive con partita IVA, i corrispettivi saranno maggiorati del 22% (ventidue percento).
+
+Il servizio FIBEREVOLUTION potrà essere erogato solo previa verifica della fattibilità tecnica dell'attivazione presso il punto di richiesta allaccio. Qualora la velocità di accesso scelta dal cliente non possa essere fornita con adeguate garanzie prestazionali, Active Network Spa erogherà il profilo a più alta velocità possibile dal quale attendersi performance sufficientemente stabili. Active Network Spa erogherà, in piena autonomia, il servizio che riterrà tecnicamente più valido e stabile in virtù di numerosi parametri tecnici a disposizione della Active Network stessa. In ogni caso il servizio FIBEREVOLUTION, volendo perseguire obiettivi prestazionali superiori alla media di mercato, non presenterà mai rapporti di concentrazione superiori a 380 clienti VDSL 100 mega ogni 100 megabit di banda internet di raccolta o superiori a 1800 clienti FTTH ogni Gigabit di banda di raccolta.
+
+## 1.9 Apparati
+In caso di selezione di servizio associato ad apparato di connessione, lo stesso viene fornito in comodato d'uso gratuito e dovrà essere mantenuto in perfette condizioni secondo le linee guida meglio specificate nei successivi articoli.
+
+L'apparato verrà spedito non appena ricevuta la notifica di avvenuta attivazione della linea.
+
+Con l'offerta Base il cliente utilizza un proprio apparato.
+
+Con l'offerta Full verrà fornito apparato FRITZ!Box 4630 Wi-Fi 7 in caso di tecnologia ftth, mentre in caso di tecnologia fttc verrà fornito apparato FRITZ!Box 7630.
+
+Ai clienti già attivi resta l'apparato ricevuto all'attivazione.
+
+Qualora si utilizzi un servizio provvisto di numerazione Voip le tariffe applicate sono quelle specificate nel PDA sottoscritto (0,20 scatto alla risposta).
+
+## 1.10
+ESCLUSO
+
+## 1.11
+ESCLUSO
+
+## 1.12
+ESCLUSO
+
+## 1.13
+ESCLUSO
+
+## 3.2
+Il servizio si intende stipulato a tempo indeterminato.
+
+Il Cliente potrà recedere in qualsiasi momento dandone comunicazione attraverso la propria area riservata o tramite invio di pec all'indirizzo: contratti.active@pec.it. Qualora il recesso avvenga entro i 36 mesi dalla data di attivazione del servizio così come definito dall'art. 3.1 il Cliente sarà tenuto alla restituzione degli importi relativi ai benefici fruiti nel corso del contratto.
+
+A titolo meramente esemplificativo ipotizzando un servizio 100 Megabit, qualora il Cliente decida di recedere dopo aver fruito del servizio per 5 mesi (ipotizzando un canone in promo di Euro 15,50 e fuori promo di Euro 23,50 e costo di attivazione in promozione pari a euro 39,00 a fronte di un costo di listino di euro 120,00), i benefici che dovrà rimborsare sono i seguenti:
+
+Benefici sui canoni di cui ha fruito:
+> 5 x (23,50 meno 15,50) = euro 40,00 iva inclusa
+Benefici sull'attivazione di cui ha fruito:
+> (120,00 meno 39,00) = euro 81,00 iva inclusa
+> costi di gestione pratica di recesso: euro 39,00 iva inclusa
+
+In aggiunta il Cliente sarà tenuto a restituire l'apparato in buone condizioni corredato di imballo originale.
+
+Il recesso si perfezionerà entro 30 giorni solari decorrenti dalla data del pagamento delle penali o, se successiva, dalla data di ricezione dell'apparato.
+
+Il Cliente sarà tenuto a corrispondere ad Active Network Spa gli importi dovuti relativamente al Servizio fino alla data di efficacia del recesso.
+
+Nelle more dei pagamenti suddetti, il contratto non si riterrà risolto e la Active Network Spa continuerà ad emettere le fatture corrispondenti al servizio ed a pretenderne il relativo incasso.
+
+## 5.3
+Sono previsti 1,50 euro (uno/50) iva esente ex art. 10 come contributo di incasso di periodo come rimborso spese di costi sostenuti per incasso SDD, paypal, carta di credito, che rappresentano un importo forfettario inferiore a quanto sostenuto dalla Active Network Spa per costi vivi di incasso automatico. Tali costi, sostenuti per conto del cliente al fine di facilitarne le procedure di pagamento, sono comprensivi di tutti gli oneri di presentazione distinta, presentazione incasso e allineamento SEDA ove previsto.
+
+## 5.9
+Il primo incasso avverrà in corrispondenza dell'attivazione amministrativa del contratto (allineamento SDD) ed è pari all'attivazione. All'attivazione della linea unitamente al primo canone in promozione verrà incassato un importo pari ad euro 15 (quindici/00). Tale importo varrà da deposito cauzionale a garanzia di potenziali insolvenze o importi dovuti futuri. Qualora Active Network Spa non riesca ad incassare tale spettanza la stessa sarà libera di recedere immediatamente dall'accordo.
