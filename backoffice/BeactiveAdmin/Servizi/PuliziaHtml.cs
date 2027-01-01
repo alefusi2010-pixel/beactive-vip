@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace BeactiveAdmin.Servizi;
 
 /// <summary>Pulisce il testo delle news: restano solo i tag e gli attributi di una lista consentita
-/// (paragrafi, titoli, grassetto, elenchi, link, immagini, tabelle). Niente script, stili, iframe o eventi.</summary>
+/// (paragrafi, titoli, grassetto, elenchi, link, immagini, video, podcast, tabelle). Niente script, stili, iframe o eventi.</summary>
 public static partial class PuliziaHtml
 {
     static readonly HashSet<string> Vuoti = new() { "br", "hr", "img" };
@@ -19,6 +19,7 @@ public static partial class PuliziaHtml
         ["blockquote"] = [], ["code"] = [], ["pre"] = [],
         ["img"] = ["src", "alt", "width", "height", "loading", "title"],
         ["video"] = ["src", "controls", "preload", "playsinline", "width", "height", "poster"],
+        ["audio"] = ["src", "controls", "preload"],
         ["figure"] = [], ["figcaption"] = [],
         ["table"] = [], ["thead"] = [], ["tbody"] = [], ["tr"] = [], ["th"] = ["colspan", "rowspan"], ["td"] = ["colspan", "rowspan"],
     };

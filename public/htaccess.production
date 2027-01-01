@@ -20,6 +20,10 @@ RewriteCond %{REQUEST_FILENAME} !-d
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^news/[^/]+/(?:[^/]+/?)?$ /news/ [R=301,L,NC]
 RewriteRule ^verifica-copertura/?$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
+# pagine in concorrenza tra loro su Google, unite in una sola per tema (31/12/2026)
+RewriteRule ^offerte-fibra-casa/?$ /offerte-fibra/offerte-fibra-casa/ [R=301,L,NC]
+RewriteRule ^offerte-adsl/?$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
+RewriteRule ^(offerte-adsl/offerte-adsl-business|offerte-fibra/offerte-fibra-business)/?$ /offerte-internet-business/ [R=301,L,NC]
 # URL dei comuni inventati dal canonical sbagliato del vecchio sito: mai esistiti. Se il comune ha la sua pagina 301 a quella,
 # altrimenti 410 Gone (Milano, Bologna, Firenze sono pagine vere)
 RewriteCond $1 !^(milano|firenze|bologna)$ [NC]
@@ -32,7 +36,7 @@ RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^static/uploads/ - [G,L,NC]
 RewriteRule ^legacy(/|\.asp)?$ /privacy/ [R=301,L,NC]
 RewriteRule ^internet-senza-linea-fissa/?$ /internet-senza-linea-telefonica/ [R=301,L,NC]
-RewriteRule ^offerte-fibra-business/?$ /offerte-fibra/offerte-fibra-business/ [R=301,L,NC]
+RewriteRule ^offerte-fibra-business/?$ /offerte-internet-business/ [R=301,L,NC]
 RewriteRule ^offerte-internet/?$ /offerte-internet-casa/ [R=301,L,NC]
 RewriteRule ^supporto-offerte-fibra-adsl/(supporto-amministrativo|supporto-tecnico)/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
 RewriteRule ^(supportoClienti(_[a-zA-Z_]+)?|supporto-adsl-fibra|supporto-offerte-fibra-adsl-voip|supporto-(info|offerta|penali)?mega|supporto-offerte-fibra-adsl/default)\.asp$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
@@ -66,7 +70,7 @@ RewriteRule ^(accesso-areariservata-servizi-fibra|vox_areariservata|adsl_arearis
 # Area clienti spostata sulla nuova app
 RewriteRule ^accesso-areariservata(/|\.asp)?$ https://accedi.beactive.it/app [R=301,L,NC]
 RewriteRule ^beactive-news-copertura-firechat\.asp$ /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC]
-RewriteRule ^beactive-news-adsl\.asp$ /offerte-adsl/ [R=301,L,NC]
+RewriteRule ^beactive-news-adsl\.asp$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
 # indirizzi del vecchio sito visti nella scheda Pagine perse dell'admin (15/12/2026)
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteRule ^copertura-fibra-comuni/[^/]+\.html$ /copertura-fibra-comuni/ [R=301,L,NC]
@@ -76,6 +80,21 @@ RewriteRule ^beactive-news-internet-fibra-ottica-come-funziona\.asp$ /fibra-otti
 RewriteRule ^offerte-adsl-casa/?$ /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC]
 RewriteRule ^gaming-online/default\.asp$ /gaming-online/ [R=301,L,NC]
 RewriteRule ^assistenza/?$ /supporto-offerte-fibra-adsl/ [R=301,L,NC]
+# indirizzi del report "Pagina non trovata (404)" di Search Console (30/12/2026); la regola generica delle news resta dopo quelle singole
+RewriteRule "^verifica-copertura/verifica-copertura-fibra/default\.asp$" /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC,QSD]
+RewriteRule "^sso_iscriviti_new(_do)?\.asp$" /verifica-copertura/verifica-copertura-fibra/ [R=301,L,NC,QSD]
+RewriteRule "^fibra-ottica-1giga-viterbo/?$" /copertura-fibra-comuni/viterbo.html [R=301,L,NC,QSD]
+RewriteRule "^offerte-fibra-adsl/?$" /offerte-internet-casa/ [R=301,L,NC,QSD]
+RewriteRule "^privati/servizio\.asp$" /offerte-internet-casa/ [R=301,L,NC,QSD]
+RewriteRule "^aziende/servizio\.asp$" /offerte-internet-business/ [R=301,L,NC,QSD]
+RewriteRule "^static/legacy/adslive[^/]*(/adslive[^/]*\.html?|\.pdf)$" /offerte-adsl/offerte-adsl-casa/ [R=301,L,NC,QSD]
+RewriteRule "^static/termini/privacy_GDPR\.asp$" /privacy/ [R=301,L,NC,QSD]
+RewriteRule "^e-comm/contratti/cartaservizi\.pdf$" /normecontratti/Carta_dei_servizi_2026.pdf [R=301,L,NC,QSD]
+RewriteRule "^listini-internazionali/?$" https://shop.beactive.it/ListiniInternazionali [R=301,L,NC,QSD]
+RewriteRule "^sp_areariservata\.asp$" https://accedi.beactive.it/app [R=301,L,NC,QSD]
+RewriteRule "^newmanager-beactive\.asp$" /lavora-con-noi/ [R=301,L,NC,QSD]
+RewriteRule "^newmanager-accesso\.asp$" /accesso-bp/ [R=301,L,NC,QSD]
+RewriteRule "^beactive-news(-[a-z0-9-]+)?\.asp$" /news/ [R=301,L,NC,QSD]
 </IfModule>
 
 <IfModule mod_headers.c>

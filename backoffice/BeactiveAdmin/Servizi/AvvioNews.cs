@@ -46,6 +46,7 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
                     }
                 }
                 await RendiIndicizzabili(ct);
+                await CorreggiAncore(ct);
                 await generatore.GeneraTutto(ct);
                 await SeguiFoglioDiStile(ct);
                 return;
@@ -118,6 +119,46 @@ public sealed class AvvioNews(ArchivioNews archivio, GeneratoreNews generatore, 
         }, ct);
         if (cambiate > 0) await archivio.Leggi(true, ct);
         var esito = $"news rese indicizzabili da Search Console ({versione}): {cambiate} tolte dal noindex, {giaIndicizzabili} già indicizzabili, {mancanti} non trovate";
+        registro.Scrivi("sistema", esito);
+        log.LogInformation("{Esito}", esito);
+    }
+
+    /// <summary>Correzioni dei link nel testo delle news (ModelliNews/correzioni-ancore.json), applicate una volta per ogni
+    /// "versione" del file. Una modifica si salta se il frammento non compare esattamente una volta: vuol dire che
+    /// un redattore ha già cambiato quel punto. L'esito va nel Registro del back office.</summary>
+    async Task CorreggiAncore(CancellationToken ct)
+    {
+        const string impostazione = "correzioniAncore";
+        var file = Path.Combine(AppContext.BaseDirectory, "ModelliNews", "correzioni-ancore.json");
+        if (!File.Exists(file)) return;
+        var json = JsonNode.Parse(await File.ReadAllTextAsync(file, ct));
+        var versione = json?["versione"]?.GetValue<string>() ?? "";
+        if (versione.Length == 0) return;
+        if ((await archivio.Impostazione(impostazione, ct) as JsonObject)?["versione"]?.GetValue<string>() == versione) return;
+        var (news, _) = await archivio.Leggi(true, ct);
+        var perChiave = news.GroupBy(n => n.Chiave, StringComparer.OrdinalIgnoreCase).ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
+        int cambiate = 0, applicate = 0, saltate = 0, mancanti = 0;
+        foreach (var voce in json?["news"]?.AsArray() ?? [])
+        {
+            if (voce?["chiave"]?.GetValue<string>() is not { } chiave || !perChiave.TryGetValue(chiave, out var n)) { mancanti++; continue; }
+            var modifiche = (voce["modifiche"]?.AsArray() ?? [])
+                .Select(m => (Da: m?["da"]?.GetValue<string>() ?? "", A: m?["a"]?.GetValue<string>() ?? ""));
+            var (corpo, fatte, no) = CorrezioniAncore.Applica(n.Corpo, modifiche);
+            applicate += fatte;
+            saltate += no;
+            if (fatte == 0) continue;
+            var dati = n.Dati.DeepClone().AsObject();
+            dati["corpo"] = corpo;
+            await archivio.Salva(dati, n.Chiave, "Correzione ancore", ct);
+            cambiate++;
+        }
+        await archivio.SalvaImpostazione(impostazione, new JsonObject
+        {
+            ["versione"] = versione,
+            ["applicata"] = DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"),
+        }, ct);
+        if (cambiate > 0) await archivio.Leggi(true, ct);
+        var esito = $"ancore corrette nelle news ({versione}): {applicate} modifiche in {cambiate} news, {saltate} saltate, {mancanti} news non trovate";
         registro.Scrivi("sistema", esito);
         log.LogInformation("{Esito}", esito);
     }
