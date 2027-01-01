@@ -23,6 +23,7 @@ LOGO = ROOT / 'sito' / 'www' / 'internet-casa' / 'loghi' / 'logo-beactive.png'
 
 AGGIORNAMENTO = '30/12/2026'
 AGGIORNAMENTO_CONDIZIONI = '31/12/2026'   # le Condizioni generali hanno una data propria
+AGGIORNAMENTO_PORTALI = '01/01/2027'   # i contratti Facile.it e MutuiOnline hanno una data propria
 AGGIORNAMENTO_CARTA = '30/12/2026'   # la Carta dei servizi ha una data propria
 
 SOCIETA = {
@@ -247,7 +248,7 @@ def testo_portale(p):
 
 def portale_html(p):
     corpo = (f"<h1>Condizioni generali di contratto – servizio FiberEvolution {E(p['nome'])}</h1>"
-             f"<p class=\"sub\">Offerte Base e Full riservate ai clienti {E(p['nome'])} · versione aggiornata al {AGGIORNAMENTO}</p>"
+             f"<p class=\"sub\">Offerte Base e Full riservate ai clienti {E(p['nome'])} · versione aggiornata al {AGGIORNAMENTO_PORTALI}</p>"
              + testo_html(None, {'SHOP': p['shop']}, testo_portale(p)))
     return pagina(f"Condizioni generali FiberEvolution {p['nome']}", corpo)
 
@@ -445,6 +446,8 @@ def piede(nome):
     """Piè di pagina con la data del documento: le Condizioni generali hanno la loro."""
     if nome == 'Fiberevolution_condizioni_di_contratto.pdf':
         return PIEDE.replace(AGGIORNAMENTO, AGGIORNAMENTO_CONDIZIONI)
+    if nome.startswith('Fiberevolution_cdc_'):
+        return PIEDE.replace(AGGIORNAMENTO, AGGIORNAMENTO_PORTALI)
     return PIEDE
 
 
